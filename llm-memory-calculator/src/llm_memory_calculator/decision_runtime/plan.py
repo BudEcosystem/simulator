@@ -28,7 +28,7 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 from ..kv.infra import DEVICE_CTX_BYTES_CUDA, GPU_UTIL_MAX_CENTI, device_model_key
 from . import calibration
-from .families import BRANCH, ONE_SEQUENCE, DecisionFacts
+from .families import BRANCH, FORK, ONE_SEQUENCE, PER_OPTION, DecisionFacts
 from .precision import CPU, FLOAT32, PRECISIONS, WEIGHT_BYTES, choose, device_kind, is_cpu
 
 MIB = 2**20
@@ -56,6 +56,11 @@ DEFAULT_STATE_CACHE_MB = 2048
 MIN_STATE_CACHE_MB = 64
 #: the runtime's own pass-time ceiling for its automatic target (``max_auto_pass_ms``)
 RUNTIME_MAX_AUTO_PASS_MS = 300.0
+#: options per question when a workload names none (FRD D-58)
+DEFAULT_OPTIONS = 4
+#: what a state cache must hold beyond one state: the golden pass's 256 tokens and three snapshots (runtime engine/README.md)
+GOLDEN_RESERVE_TOKENS = 256
+GOLDEN_RESERVE_SNAPSHOTS = 3
 
 
 @dataclass
@@ -81,6 +86,12 @@ class DecisionPlan:
     limits: Dict[str, float] = field(default_factory=dict)
     #: the state cache the replica runs with, MiB (families that keep states; None otherwise)
     state_cache_mb: Optional[int] = None
+    #: DM5: "measured" when the memory comes from the model's own benchmark peak on this device class, else "estimated"
+    memory_basis: str = "estimated"
+    #: DM5: the cost basis the throughput was computed on ("flops" or "layer_width")
+    cost_basis: str = "flops"
+    #: DM5: rows one call computes (a family whose rows run alone pays a floor per row)
+    rows_per_call: int = 0
 
     @property
     def total_bytes(self) -> int:
@@ -104,15 +115,22 @@ def call_work(facts: DecisionFacts, workload: Mapping[str, Any]) -> Tuple[int, f
     q_count = max(int(workload.get("questions_per_call") or 1), 1)
     state = max(int(workload.get("state_tokens") or 0), 0)
     question = max(int(workload.get("question_tokens") or 1), 1)
+    reads = max(int(getattr(facts, "readings", 1) or 1), 1)
+    over = int(getattr(facts, "row_overhead", 0) or 0)
+    q_over = int(getattr(facts, "question_overhead", 0) or 0)
+    if facts.layout in (FORK, PER_OPTION):
+        return _option_rows(facts, workload, q_count, state, question, reads, over)
     if facts.layout == ONE_SEQUENCE:
-        row = state + q_count * question
+        row = state + q_count * (question + q_over) + over
         if row > facts.max_len:
             return 0, 0.0, row, (
                 f"a {facts.family} call reads its {q_count} questions and the state as one sequence of {row:,} tokens, "
                 f"over the family's {facts.max_len:,}-token limit: the runtime refuses it"
             )
-        return row, row * facts.flops_per_token(row), row, None
+        return reads * row, reads * row * facts.flops_per_token(row), row, None
     if facts.layout == BRANCH:
+        state += over                                  # the state row carries the layout's fixed tokens
+        question += q_over
         row = state + question
         if facts.max_state_tokens and state > facts.max_state_tokens:
             return 0, 0.0, row, (
@@ -129,14 +147,45 @@ def call_work(facts: DecisionFacts, workload: Mapping[str, Any]) -> Tuple[int, f
                 f"a state of {state:,} tokens and a question of {question:,} tokens are over the {facts.family} "
                 f"family's {facts.max_len:,}-token limit"
             )
-        tokens = state + q_count * question
+        asked = reads * q_count * question
+        tokens = state + asked
         flops = facts.linear_flops_per_token() * tokens
         flops += state * facts.attention_flops_per_token(state, context=state / 2.0)
-        flops += q_count * question * facts.attention_flops_per_token(row, context=state + question / 2.0)
+        flops += asked * facts.attention_flops_per_token(row, context=state + question / 2.0)
         return tokens, flops, row, None
-    row = min(state + question, facts.max_len)
-    tokens = q_count * row
+    row = min(state + question + over, facts.max_len)
+    tokens = reads * q_count * row
     return tokens, tokens * facts.flops_per_token(row), row, None
+
+
+def option_tokens(question: int, options: int) -> float:
+    """An option's own text when only the question's tokens with its options are known: the question's wording counts
+    as one more piece (FRD §5.18.6 step 2)."""
+    return question / float(max(options, 1) + 1)
+
+
+def _option_rows(facts, workload, q_count, state, question, reads, over) -> Tuple[int, float, int, Optional[str]]:
+    """``fork``: per question a kept prefix ``S + q`` then one row of ``o`` tokens per option continuing it;
+    ``per_option``: per option one row of ``S + q - (O - 1) o``, nothing kept."""
+    options = max(int(workload.get("options_per_question") or DEFAULT_OPTIONS), 1)
+    o = option_tokens(question, options)
+    if facts.layout == FORK:
+        prefix = state + question + over
+        if prefix + o > facts.max_len:
+            return 0, 0.0, int(prefix + o), (
+                f"a state of {state:,} tokens and a question of {question:,} tokens are over the {facts.family} "
+                f"family's {facts.max_len:,}-token limit"
+            )
+        per_q = prefix + options * o
+        tokens = reads * q_count * per_q
+        flops = facts.linear_flops_per_token() * tokens
+        flops += reads * q_count * prefix * facts.attention_flops_per_token(prefix, context=prefix / 2.0)
+        flops += reads * q_count * options * o * facts.attention_flops_per_token(prefix + o, context=prefix + o / 2.0)
+        return int(round(tokens)), flops, int(round(prefix + o)), None
+    row = min(state + question - (options - 1) * o + over, facts.max_len)
+    rows = reads * q_count * options
+    tokens = rows * row
+    return int(round(tokens)), tokens * facts.flops_per_token(row), int(round(row)), None
 
 
 def resolve_hardware(device: Mapping[str, Any]) -> Optional[Mapping[str, Any]]:
@@ -200,10 +249,29 @@ def admission_limits(target_call_latency_ms: Optional[float]) -> Dict[str, float
     return limits
 
 
+def rows_per_call(facts: DecisionFacts, workload: Mapping[str, Any]) -> int:
+    """The rows one call computes on the family's layout (a fork counts its prefix and each option)."""
+    q = max(int(workload.get("questions_per_call") or 1), 1)
+    o = max(int(workload.get("options_per_question") or DEFAULT_OPTIONS), 1)
+    reads = max(int(getattr(facts, "readings", 1) or 1), 1)
+    if facts.layout == ONE_SEQUENCE:
+        return reads
+    if facts.layout == BRANCH:
+        return 1 + reads * q
+    if facts.layout == FORK:
+        return reads * q * (1 + o)
+    if facts.layout == PER_OPTION:
+        return reads * q * o
+    return reads * q
+
+
 def min_pass_tokens(facts: DecisionFacts, row: int) -> int:
     """The smallest pass ceiling the runtime keeps: the longest row it may be sent (it raises its ceiling to that
-    itself), which for a per-question or one-sequence family is the family's limit, and for Kev the workload's row."""
-    return max(PASS_STEP, int(row), int(facts.max_len if facts.layout != BRANCH else row))
+    itself). That is the family's limit for a per-question or one-sequence family, and the workload's row for Kev, or
+    for any model whose runtime refuses longer rows (``row_limit``: ``[limits] max_row_tokens``)."""
+    if facts.layout == BRANCH or getattr(facts, "row_limit", False):
+        return max(PASS_STEP, int(row))
+    return max(PASS_STEP, int(row), int(facts.max_len))
 
 
 def size(
@@ -223,7 +291,7 @@ def size(
 
     ``memory_budget_bytes`` is what the caller's memory gate leaves the replica's weights, activations and state; on
     a GPU the card bounds them too (94% of it, less the CUDA context reserve), whichever is smaller. ``state_cache_mb``
-    is the Kev state cache the deployment names (0 keeps no states); when it names none the plan sizes it, at most the
+    is the state cache the deployment names (0 keeps no states); when it names none the plan sizes it, at most the
     runtime's default 2 GiB, and reports it as ``state_cache_mb``.
     """
     try:
@@ -241,10 +309,62 @@ def _refused(precision: str, reason: str, precision_reason: str = "") -> Decisio
     )
 
 
+def _catalog_precision(facts, device, hardware, cpu: bool) -> Optional[Tuple[str, str]]:
+    """The precision the catalog records for the model on this device class (D-57), most specific key first:
+    the device class, then "cuda>=8.0" / "cuda" or "cpu-amx" / "cpu"."""
+    table = getattr(facts, "precision_by_device", None) or {}
+    if not table:
+        return None
+    from .precision import compute_capability, cpu_isa
+    keys = [calibration.device_class(device, hardware)]
+    if cpu:
+        keys += [f"cpu-{cpu_isa(device)}", "cpu"]
+    else:
+        cc = compute_capability(device, hardware)
+        if cc is not None:
+            keys += [f"cuda>={cc:.1f}", "cuda>=8.0" if cc >= 8.0 else "cuda<8.0"]
+        keys.append("cuda")
+    for key in keys:
+        value = table.get(key)
+        if value in PRECISIONS:
+            return value, f"{value}: the runtime's benchmark of this model on {key}"
+    return None
+
+
+def _catalog_limits(facts, device, hardware, cpu: bool) -> Dict[str, float]:
+    """The model's own default [limits] on this device (C11 ``limits_by_device``): what the runtime applies where the
+    configuration sets none."""
+    table = getattr(facts, "limits_by_device", None) or {}
+    if not table:
+        return {}
+    keys = [calibration.device_class(device, hardware)]
+    if cpu:
+        keys.append("cpu")
+    else:
+        card = _device_bytes(device, hardware)
+        if card and card <= 8 * GIB:
+            keys.append("cuda<=8GiB")
+        keys.append("cuda")
+    for key in keys:
+        if isinstance(table.get(key), Mapping):
+            return dict(table[key])
+    return {}
+
+
+def _own(facts, device, hardware, precision: str) -> Optional[Mapping[str, Any]]:
+    """The model's own benchmark on this device class and precision (C11 ``measured``), if the catalog has it."""
+    table = getattr(facts, "measured", None) or {}
+    return table.get(f"{calibration.device_class(device, hardware)}/{precision}")
+
+
 def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory_budget_bytes) -> DecisionPlan:
     hardware = resolve_hardware(device)
     kind = device_kind(device, hardware)
     chosen, reason = choose(device, hardware)
+    if kind is not None:
+        cat = _catalog_precision(facts, device, hardware, kind == CPU)
+        if cat:
+            chosen, reason = cat
     if precision:
         if precision not in PRECISIONS:
             raise ValueError(f"precision must be one of {PRECISIONS}, got '{precision}'")
@@ -257,22 +377,40 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
         return _refused(chosen, f"Bud-Decision-Runtime serves CUDA GPUs and CPUs: {name} ({kind_name}) cannot run it",
                         reason)
     cpu = kind == CPU
+    dtype = "cpu" if cpu else "cuda"
     n_threads = cpu_threads(device, threads) if cpu else None
     target = workload.get("target_call_latency_ms")
     target = float(target) if target not in (None, "", 0) else None
 
     tokens, flops, row, refusal = call_work(facts, workload)
-    entry, eff, basis = calibration.lookup(device, hardware, chosen, facts.family, facts.kind)
+    basis_kind = facts.basis_on(dtype) if hasattr(facts, "basis_on") else "flops"
+    work = flops * (facts.work_scale(dtype) if hasattr(facts, "work_scale") else 1.0)
+    entry, eff, basis = calibration.lookup(device, hardware, chosen, facts.family, facts.kind,
+                                           model=getattr(facts, "model", ""),
+                                           backbone=getattr(facts, "backbone_kind", ""), cost_basis=basis_kind)
+    own = _own(facts, device, hardware, chosen)
+    t_pass_min = entry.t_pass_min_ms if entry is not None else 0.0
+    if own:
+        if own.get("eff") and (own.get("cost_basis") or "flops") == basis_kind:
+            eff, basis = float(own["eff"]), calibration.CALIBRATED
+        if own.get("t_pass_min_ms") is not None:
+            t_pass_min = float(own["t_pass_min_ms"])
     peak = calibration.peak_flops(device, hardware, chosen, n_threads)
+    model_limits = _catalog_limits(facts, device, hardware, cpu)
 
-    memory, per_token = _memory(facts, cpu=cpu, precision=chosen, entry=entry, basis=basis,
-                                state_cache_mb=state_cache_mb, row=row)
+    memory, per_token, memory_basis = _memory(facts, cpu=cpu, precision=chosen, entry=entry, basis=basis,
+                                              state_cache_mb=state_cache_mb, row=row, own=own,
+                                              model_limits=model_limits)
+    n_rows = rows_per_call(facts, workload)
     plan = DecisionPlan(
         precision=chosen, precision_reason=reason, tokens_per_second=0.0, single_call_ms=0.0, call_latency_ms=0.0,
         calls_per_replica=0, threads=n_threads, basis=basis, calibration=entry.key if entry else None, refused=None,
         call_tokens=int(tokens), row_tokens=int(row), target_call_latency_ms=target,
-        limits=admission_limits(target), **memory,
+        limits=admission_limits(target), memory_basis=memory_basis, cost_basis=basis_kind, rows_per_call=n_rows,
+        **memory,
     )
+    if getattr(facts, "row_limit", False) and facts.layout != BRANCH:
+        plan.limits["max_row_tokens"] = int(row)
     if refusal:
         plan.refused = refusal
         return plan
@@ -283,15 +421,24 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
         if fitted:
             plan.refused = fitted
             return plan
-    if peak is None or entry is None or eff <= 0:
+    if peak is None or eff <= 0 or (entry is None and not own):
         name = device.get("name") or device.get("device_name") or "this device"
-        plan.refused = f"{name} is not in the hardware table, so its multiply rate is not known: it cannot be sized"
+        if peak is None:
+            plan.refused = f"{name} is not in the hardware table, so its multiply rate is not known: it cannot be sized"
+        else:
+            plan.refused = (f"the {getattr(facts, 'backbone_kind', '') or facts.family} backbone has no calibration on "
+                            f"{name} ({basis_kind}): it cannot be sized yet")
         return plan
 
-    flops_per_token = flops / max(tokens, 1)
-    r_tok = eff * peak / flops_per_token
-    t_pass_min = entry.t_pass_min_ms
-    t_1 = max(tokens / r_tok * 1000.0, t_pass_min)
+    r_tok = eff * peak / (work / max(tokens, 1))
+    if getattr(facts, "rows_packed", True):
+        t_1 = max(tokens / r_tok * 1000.0, t_pass_min)
+    else:
+        # rows that run alone: each pays at least the model's one-row time, and calls do not share passes
+        t_row_min = float((own or {}).get("t_row_ms") or t_pass_min)
+        per_row = tokens / max(n_rows, 1)
+        t_1 = n_rows * max(per_row / r_tok * 1000.0, t_row_min)
+        r_tok = tokens / (t_1 / 1000.0)
     plan.tokens_per_second = round(r_tok, 1)
     plan.single_call_ms = round(t_1, 2)
 
@@ -343,11 +490,20 @@ def _budget(
 
 
 def _min_state_bytes(facts: DecisionFacts, workload: Mapping[str, Any], precision: str) -> float:
-    """The smallest state cache the plan gives a family that keeps states: one of the workload's states."""
+    """The smallest state cache the plan gives a family that keeps states. The runtime refuses at start a cache that
+    cannot hold one state of ``max_state`` tokens and the golden pass's reserve (DM5 spike: Kev 0.6B at 512 MB), so
+    that is the floor where the model names a ``max_state``; one of the workload's states otherwise."""
     if not facts.keeps_state:
         return 0.0
     compute = 4.0 if precision == FLOAT32 else 2.0
-    state = max(int(workload.get("state_tokens") or 0), 0) * facts.kv_bytes_per_token(compute)
+    tokens = max(int(workload.get("state_tokens") or 0), 0)
+    if facts.layout == FORK:                           # the kept prefix holds the question and its options too
+        tokens += max(int(workload.get("question_tokens") or 0), 0)
+    if facts.max_state_tokens:
+        tokens = max(tokens, int(facts.max_state_tokens))
+    state = (tokens + GOLDEN_RESERVE_TOKENS) * facts.kv_bytes_per_token(compute)
+    # a hybrid state's snapshot, plus the runtime's three for its golden pass and segments (engine/README.md)
+    state += (1 + GOLDEN_RESERVE_SNAPSHOTS) * getattr(facts, "snapshot_bytes", 0.0)
     return float(max(MIN_STATE_CACHE_MB, math.ceil(state / MIB)) * MIB)
 
 
@@ -391,12 +547,15 @@ def _float(value: Any) -> float:
 
 def _memory(
     facts: DecisionFacts, *, cpu: bool, precision: str, entry, basis: str, state_cache_mb, row: int,
-) -> Tuple[Dict[str, Any], float]:
-    """The replica's memory terms (FRD §5.16.3) at the runtime's defaults, and the activation bytes per pass token:
-    weights, activations at the pass ceiling, Kev's state cache, and the process overhead. There is no KV term.
+    own: Optional[Mapping[str, Any]] = None, model_limits: Optional[Mapping[str, float]] = None,
+) -> Tuple[Dict[str, Any], float, str]:
+    """The replica's memory terms (FRD §5.16.3, §5.18.6), the activation bytes per pass token, and the memory basis.
 
-    A measured activation figure is used only from this family's entry in this precision (another model's per-token
-    bytes say nothing about this one); a measured CUDA context only from the device's own class.
+    Measured (the model's own benchmark peak on this device class and precision, C11 ``measured.peak_bytes``): the
+    peak, with the benchmark's state cache replaced by the plan's; what is not weights, state or the context counts as
+    activations. Estimated otherwise: weights, activations at the pass ceiling, the state cache and the process
+    overhead. On a CPU a checkpoint stored wider than the precision is first
+    loaded whole (``safetensors.load_file`` is eager): that transient is added to the overhead.
     """
     weights = facts.params_total * WEIGHT_BYTES[precision]
     if cpu and precision != FLOAT32:
@@ -404,10 +563,10 @@ def _memory(
         weights += facts.linear_params * 2.0
     compute = 4.0 if precision == FLOAT32 else 2.0
     pass_tokens = max(MAX_PASS_TOKENS, min_pass_tokens(facts, row))
-    own = entry is not None and entry.family == facts.family and entry.precision == precision
-    measured = entry.act_bytes_per_token if own and basis != calibration.ESTIMATED else None
-    per_token = float(measured) if measured else facts.activation_bytes_per_token(compute) * ACTIVATION_MARGIN
-    activation = per_token * pass_tokens
+    default_pass = (model_limits or {}).get("max_pass_tokens")
+    if default_pass and facts.layout == BRANCH:
+        # the model's own ceiling (Kev on a small GPU: 2,048), which the runtime applies where the plan writes none
+        pass_tokens = max(min(pass_tokens, int(default_pass)), min_pass_tokens(facts, row))
     state, cache_mb = 0.0, None
     if facts.keeps_state:
         cache_mb = float(state_cache_mb) if state_cache_mb is not None else float(DEFAULT_STATE_CACHE_MB)
@@ -415,12 +574,32 @@ def _memory(
         state = cache_mb * MIB
     if cpu:
         overhead = DEFAULT_CPU_PROCESS_BYTES
+        stored = float(getattr(facts, "stored_bytes", 2.0) or 2.0)
+        if stored > WEIGHT_BYTES[precision]:
+            overhead += facts.params_total * stored
     else:
         context = entry.context_bytes if entry is not None and basis == calibration.CALIBRATED else None
         overhead = max(float(context or 0.0), float(CUDA_CONTEXT_BYTES))
+
+    peak = (own or {}).get("peak_bytes")
+    if peak:
+        bench_state = float((own or {}).get("state_cache_mb") or 0.0) * MIB if facts.keeps_state else 0.0
+        activation = max(float(peak) - weights - overhead - bench_state, 0.0)
+        bench_pass = float((own or {}).get("max_pass_tokens") or pass_tokens)
+        per_token = activation / max(bench_pass, 1.0)
+        pass_tokens = int(bench_pass)
+        memory_basis = "measured"
+    else:
+        own_family = entry is not None and entry.family == facts.family and entry.precision == precision
+        measured = entry.act_bytes_per_token if own_family and basis != calibration.ESTIMATED else None
+        per_token = float(measured) if measured else facts.activation_bytes_per_token(compute) * ACTIVATION_MARGIN
+        # no graph-pool term: the runtime captures the graph classes that fit what it is given and skips the rest
+        # (engine/README.md "Graphs"), so a pool larger than this is memory it found free, not memory it needs
+        activation = per_token * pass_tokens
+        memory_basis = "estimated"
     terms = {
         "weight_bytes": int(weights), "activation_bytes": int(activation), "state_bytes": int(state),
         "overhead_bytes": int(overhead), "max_pass_tokens": int(pass_tokens),
         "state_cache_mb": int(cache_mb) if cache_mb is not None else None,
     }
-    return terms, per_token
+    return terms, per_token, memory_basis

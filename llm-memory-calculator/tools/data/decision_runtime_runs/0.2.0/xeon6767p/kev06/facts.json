@@ -1,0 +1,36 @@
+{
+ "repo": "jaredpalmer/kev-0.6b",
+ "family": "kev",
+ "keeps_state": true,
+ "max_row_tokens": null,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "qwen3",
+  "model_type": "qwen3",
+  "params_total": 606142464,
+  "params_embedding": 155582464,
+  "params_active": 450560000,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 1024,
+  "intermediate": 3072,
+  "vocab": 151936,
+  "layers": {
+   "full": 28
+  },
+  "linear": {},
+  "attn": {
+   "heads": 16,
+   "kv_heads": 8,
+   "head_dim": 128
+  },
+  "bidirectional": false,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 2.033
+ },
+ "layout": {
+  "kind": "branch",
+  "readings": 1
+ }
+}

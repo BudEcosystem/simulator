@@ -1,0 +1,321 @@
+{
+ "model": "m",
+ "started": "2026-12-01T09:20:10",
+ "workloads": {
+  "P": {
+   "singles": {
+    "shape": {
+     "state_tokens": 16,
+     "questions": 1,
+     "options": 2,
+     "question_tokens": 9
+    },
+    "calls": 10,
+    "status": {
+     "200": 10
+    },
+    "median_ms": 67.28,
+    "p10_ms": 62.85,
+    "tokens_per_call": 105.6,
+    "passes_per_call": 1.0,
+    "padding_per_call": 6.4
+   },
+   "curve": []
+  },
+  "W1": {
+   "singles": {
+    "shape": {
+     "state_tokens": 256,
+     "questions": 3,
+     "options": 3,
+     "question_tokens": 33
+    },
+    "calls": 15,
+    "status": {
+     "200": 15
+    },
+    "median_ms": 317.4,
+    "p10_ms": 307.29,
+    "tokens_per_call": 2844.0,
+    "passes_per_call": 3.0,
+    "padding_per_call": 36.0
+   },
+   "curve": [
+    {
+     "clients": 1,
+     "seconds": 9.96,
+     "calls_per_s": 3.112,
+     "p50_ms": 322.86,
+     "p95_ms": 336.62,
+     "served": 31,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 8848.1
+    },
+    {
+     "clients": 2,
+     "seconds": 10.43,
+     "calls_per_s": 3.068,
+     "p50_ms": 645.12,
+     "p95_ms": 771.47,
+     "served": 32,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 8724.3
+    },
+    {
+     "clients": 4,
+     "seconds": 10.99,
+     "calls_per_s": 3.094,
+     "p50_ms": 1290.36,
+     "p95_ms": 1341.4,
+     "served": 34,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 8798.0
+    },
+    {
+     "clients": 8,
+     "seconds": 12.47,
+     "calls_per_s": 2.967,
+     "p50_ms": 2639.96,
+     "p95_ms": 2856.39,
+     "served": 37,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 8435.4
+    }
+   ]
+  },
+  "W2": {
+   "singles": {
+    "shape": {
+     "state_tokens": 48,
+     "questions": 1,
+     "options": 2,
+     "question_tokens": 17
+    },
+    "calls": 15,
+    "status": {
+     "200": 15
+    },
+    "median_ms": 72.47,
+    "p10_ms": 71.0,
+    "tokens_per_call": 185.9,
+    "passes_per_call": 1.0,
+    "padding_per_call": 6.1
+   },
+   "curve": [
+    {
+     "clients": 1,
+     "seconds": 9.97,
+     "calls_per_s": 13.745,
+     "p50_ms": 71.86,
+     "p95_ms": 84.12,
+     "served": 137,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 2555.2
+    },
+    {
+     "clients": 2,
+     "seconds": 10.1,
+     "calls_per_s": 14.553,
+     "p50_ms": 136.88,
+     "p95_ms": 147.37,
+     "served": 147,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 2705.6
+    },
+    {
+     "clients": 4,
+     "seconds": 10.16,
+     "calls_per_s": 14.271,
+     "p50_ms": 278.87,
+     "p95_ms": 305.37,
+     "served": 145,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 2652.5
+    },
+    {
+     "clients": 8,
+     "seconds": 10.46,
+     "calls_per_s": 14.347,
+     "p50_ms": 524.48,
+     "p95_ms": 716.81,
+     "served": 150,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 2666.4
+    }
+   ]
+  },
+  "W3": {
+   "singles": {
+    "shape": {
+     "state_tokens": 1536,
+     "questions": 8,
+     "options": 4,
+     "question_tokens": 41
+    },
+    "calls": 5,
+    "status": {
+     "200": 5
+    },
+    "median_ms": 4494.34,
+    "p10_ms": 4479.18,
+    "tokens_per_call": 51296.0,
+    "passes_per_call": 32.0,
+    "padding_per_call": 1952.0
+   },
+   "curve": [
+    {
+     "clients": 1,
+     "seconds": 9.11,
+     "calls_per_s": 0.22,
+     "p50_ms": 4557.81,
+     "p95_ms": 4557.81,
+     "served": 2,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 11263.9
+    },
+    {
+     "clients": 2,
+     "seconds": 18.04,
+     "calls_per_s": 0.222,
+     "p50_ms": 9003.2,
+     "p95_ms": 9037.75,
+     "served": 4,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 11372.4
+    },
+    {
+     "clients": 4,
+     "seconds": 22.78,
+     "calls_per_s": 0.22,
+     "p50_ms": 13624.12,
+     "p95_ms": 18249.81,
+     "served": 5,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 11259.7
+    },
+    {
+     "clients": 8,
+     "seconds": 32.09,
+     "calls_per_s": 0.218,
+     "p50_ms": 18358.92,
+     "p95_ms": 25302.79,
+     "served": 7,
+     "refused": 306,
+     "failed": 0,
+     "tokens_per_s": 11188.7
+    }
+   ]
+  },
+  "W4": {
+   "singles": {
+    "shape": {
+     "state_tokens": 256,
+     "questions": 2,
+     "options": 8,
+     "question_tokens": 65
+    },
+    "calls": 15,
+    "status": {
+     "200": 15
+    },
+    "median_ms": 572.53,
+    "p10_ms": 550.65,
+    "tokens_per_call": 5488.0,
+    "passes_per_call": 4.0,
+    "padding_per_call": 144.0
+   },
+   "curve": [
+    {
+     "clients": 1,
+     "seconds": 10.01,
+     "calls_per_s": 1.698,
+     "p50_ms": 581.04,
+     "p95_ms": 650.85,
+     "served": 17,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 9314.7
+    },
+    {
+     "clients": 2,
+     "seconds": 10.88,
+     "calls_per_s": 1.747,
+     "p50_ms": 1143.93,
+     "p95_ms": 1189.25,
+     "served": 19,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 9584.8
+    },
+    {
+     "clients": 4,
+     "seconds": 11.79,
+     "calls_per_s": 1.697,
+     "p50_ms": 2322.45,
+     "p95_ms": 2461.3,
+     "served": 20,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 9309.7
+    },
+    {
+     "clients": 8,
+     "seconds": 13.81,
+     "calls_per_s": 1.738,
+     "p50_ms": 4571.51,
+     "p95_ms": 4689.33,
+     "served": 24,
+     "refused": 0,
+     "failed": 0,
+     "tokens_per_s": 9537.8
+    }
+   ]
+  }
+ },
+ "metrics_end": {
+  "basal_requests_total": 1195.0,
+  "basal_tokens_total": 2424361.0,
+  "basal_refusals_total": 306.0,
+  "basal_faults_total": 0.0,
+  "basal_cancelled_total": 0.0,
+  "basal_passes_total": 2197.0,
+  "basal_pass_tokens_total": 2424361.0,
+  "basal_pass_work_total": 2424361.0,
+  "basal_pass_padding_tokens_total": 102695.0,
+  "basal_pass_splits_total": 0.0,
+  "basal_pass_budget_tokens": 512.0,
+  "basal_pass_target_milliseconds": 69.0,
+  "basal_memo_rows_total": 0.0,
+  "basal_memo_requests_total": 0.0,
+  "basal_waiting_tokens": 0.0,
+  "basal_row_cost_span_tokens": 0.0,
+  "basal_state_cache_hits_total": 0.0,
+  "basal_state_cache_hit_tokens_total": 0.0,
+  "basal_state_cache_stored_total": 0.0,
+  "basal_state_cache_evicted_total": 0.0,
+  "basal_state_cache_unstored_total": 0.0,
+  "basal_front_seconds_bucket": 14733.0,
+  "basal_front_seconds_sum": 7.887686,
+  "basal_front_seconds_count": 1195.0,
+  "basal_queue_seconds_bucket": 7425.0,
+  "basal_queue_seconds_sum": 449.691051,
+  "basal_queue_seconds_count": 889.0,
+  "basal_pass_seconds_bucket": 13642.0,
+  "basal_pass_seconds_sum": 267.521842,
+  "basal_pass_seconds_count": 2197.0,
+  "basal_request_seconds_bucket": 7095.0,
+  "basal_request_seconds_sum": 770.261395,
+  "basal_request_seconds_count": 1195.0
+ }
+}

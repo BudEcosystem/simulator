@@ -23,6 +23,17 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 #: - ``one_sequence``: every question of a call and the state in one row (GLiNER);
 #: - ``branch``: the state once, each question continuing it (Kev).
 PER_QUESTION, ONE_SEQUENCE, BRANCH = "per_question", "one_sequence", "branch"
+#: DM5 (Bud spec 031 FRD §5.18.6) adds two layouts whose work grows with the options:
+#: - ``fork``: per question a kept prefix (the state, the question and its options listed), then one row per option
+#:   continuing it (Sieve's option fork, Wyat, Saif, Sifr);
+#: - ``per_option``: one row per option, each holding the state, the question's wording and that option, nothing
+#:   kept (Gevva's NLI rows, system-one-gemma, EmbeddingGemma 2).
+FORK, PER_OPTION = "fork", "per_option"
+LAYOUTS = (PER_QUESTION, ONE_SEQUENCE, BRANCH, FORK, PER_OPTION)
+#: the fixed width that gives layer-width work FLOP-like units (any constant: the calibration's eff absorbs it)
+LAYER_WIDTH_UNIT = 1024
+#: the convolution inputs a DeltaNet state keeps per layer (kernel 4: the last 3), ``ops.reference.WINDOW``
+DELTANET_WINDOW = 3
 
 
 @dataclass(frozen=True)
@@ -99,10 +110,63 @@ class DecisionFacts:
     keeps_state: bool = False
     max_state_tokens: Optional[int] = None     # the longest state the family takes (Kev), beside max_len
     max_question_tokens: Optional[int] = None  # the longest question the family takes (Kev)
+    # --- DM5 (FRD §5.18.6): facts the runtime's catalog gives (C11 ``backbone``); defaults keep DM4's families as they were
+    backbone_kind: str = ""          # "qwen3_5", "modernbert", "gemma4_e", ... (calibration step 3)
+    model: str = ""                  # the repository id (calibration step 1)
+    readings: int = 1                # rows read twice (two orders, both ways): 2
+    row_overhead: int = 0            # a layout's fixed tokens per row (template, markers)
+    question_overhead: int = 0       # per question inside a one_sequence row
+    linear_layers: int = 0           # Gated DeltaNet layers (Qwen3.5)
+    linear_heads: int = 0
+    linear_key_dim: int = 0
+    linear_value_dim: int = 0
+    linear_channels: int = 0         # q, k and v before the short convolution, per token
+    kv_layers: Optional[int] = None  # layers that own their keys and values (None: every layer)
+    weight_params: Optional[int] = None  # every weight loaded, when it is not the sum of the terms (MoE, unread heads)
+    attn_width_full: Optional[int] = None    # heads x head dim of a full layer, when it differs from a window layer's
+    attn_width_window: Optional[int] = None
+    # --- facts the DM5 spike showed the sizing needs (FRD §5.18.6 step 9, C11)
+    rows_packed: bool = True         # False: the family runs each row alone (Gevva): a per-row floor, no batching gain
+    #: the runtime's code path per device type: "flops" (the multiplies set the cost) or "layer_width" (per-layer vector
+    #: work does: Qwen3.5 on a CPU). Absent: "flops".
+    cost_basis: Optional[Mapping[str, str]] = None
+    #: per "<device class>/<precision>": the model's own benchmark (peak_bytes, state_cache_mb, tokens_per_second,
+    #: t_pass_min_ms, t_row_ms, eff, cost_basis)
+    measured: Optional[Mapping[str, Mapping[str, Any]]] = None
+    precision_by_device: Optional[Mapping[str, str]] = None   # "cuda>=8.0", "cuda", "cpu-amx", "cpu" -> precision
+    limits_by_device: Optional[Mapping[str, Mapping[str, float]]] = None   # "cuda<=8GiB", "cuda", "cpu" -> [limits]
+    stored_bytes: float = 2.0        # bytes per parameter as the checkpoint stores them (a CPU loads it whole first)
+    row_limit: bool = False          # the runtime takes [limits] max_row_tokens (refuses longer rows): v0.2.0 does not
+
+    def basis_on(self, device_type: str) -> str:
+        """The cost basis on ``cuda`` or ``cpu``: the catalog's, else "flops"."""
+        return str((self.cost_basis or {}).get(device_type) or "flops")
+
+    def work_scale(self, device_type: str) -> float:
+        """What the plan multiplies a call's FLOPs by to get its work on the device type's cost basis. "flops": 1;
+        "layer_width": layers x hidden (x a fixed 2 x 1,024, so that the work keeps FLOP-like units) over the
+        multiplies' FLOPs per token, so that a token's work follows the per-layer vector work and keeps the attention's
+        share of it (FRD §5.18.6 step 9; the spike: d3-mini against d3-lite on the Xeon 3.2x, layers x hidden 3.3x)."""
+        if self.basis_on(device_type) != "layer_width":
+            return 1.0
+        linear = self.linear_flops_per_token()
+        width = 2.0 * self.num_layers * self.hidden_size * LAYER_WIDTH_UNIT
+        return width / linear if linear > 0 else 1.0
 
     @property
     def params_total(self) -> int:
+        if self.weight_params is not None:
+            return int(self.weight_params)
         return int(self.embedding_params + self.layer_params + self.head_params + self.lora_params)
+
+    @property
+    def snapshot_bytes(self) -> float:
+        """A kept state's fixed part on a hybrid backbone: per DeltaNet layer its float32 recurrent state and last
+        convolution inputs (``ops.reference.Snapshot``). 0 for attention-only backbones."""
+        if not self.linear_layers:
+            return 0.0
+        per_layer = self.linear_heads * self.linear_key_dim * self.linear_value_dim + DELTANET_WINDOW * self.linear_channels
+        return float(self.linear_layers * per_layer * 4)
 
     @property
     def linear_params(self) -> int:
@@ -121,22 +185,29 @@ class DecisionFacts:
         most 2 x buckets relative distances.
         """
         width = self.num_heads * self.head_dim
+        full_w = self.attn_width_full or width
+        window_w = self.attn_width_window or width
         if self.bidirectional:
             ctx = float(max(int(row), 1))
         else:
             ctx = float(context) if context is not None else max(int(row), 1) / 2.0
         window = float(self.window or ctx)
-        attn = 4.0 * width * (self.full_layers * ctx + self.window_layers * min(ctx, window))
+        attn = 4.0 * (full_w * self.full_layers * ctx + window_w * self.window_layers * min(ctx, window))
         if self.relative_buckets:
             attn += 4.0 * width * self.num_layers * min(ctx, 2.0 * self.relative_buckets)
+        # Gated DeltaNet: each token reads and updates a fixed [K, V] state per head, whatever the context
+        attn += 4.0 * self.linear_layers * self.linear_heads * self.linear_key_dim * self.linear_value_dim
         return attn
 
     def flops_per_token(self, row: int, context: Optional[float] = None) -> float:
         return self.linear_flops_per_token() + self.attention_flops_per_token(row, context)
 
     def kv_bytes_per_token(self, compute_bytes: float) -> float:
-        """Keys and values of one token over every layer: what a decoder keeps of a state (Kev's state cache)."""
-        return 2.0 * self.num_layers * self.num_kv_heads * self.head_dim * compute_bytes
+        """Keys and values of one token over every layer that owns them: what a decoder keeps of a state (Kev's state
+        cache). A hybrid backbone's DeltaNet layers keep none per token (their state is ``snapshot_bytes``), nor do
+        Gemma 4 E's shared-KV layers."""
+        layers = self.num_layers if self.kv_layers is None else self.kv_layers
+        return 2.0 * layers * self.num_kv_heads * self.head_dim * compute_bytes
 
     def activation_bytes_per_token(self, compute_bytes: float) -> float:
         """Live activation bytes per token of a pass, from the backbones' forward (``basal_engine.backbones``).
@@ -151,6 +222,9 @@ class DecisionFacts:
         per = 4.0 * 2 * h + compute_bytes * (3 * h + h + mlp)
         if self.relative_buckets:
             per += 2 * 4.0 * self.num_heads * 2 * self.relative_buckets
+        if self.linear_layers:
+            # the chunked delta rule's float32 workspace per token: q, k, v, and its w and u blocks, per head
+            per += 4.0 * self.linear_heads * (3 * self.linear_key_dim + 2 * self.linear_value_dim)
         return per
 
 
@@ -289,3 +363,60 @@ def detect(files: Any) -> Optional[str]:
         if all(req in present for req in FAMILIES[name].required_files):
             return name
     return None
+
+
+def facts_from_catalog(entry: Mapping[str, Any]) -> DecisionFacts:
+    """A model's facts from its catalog entry (Bud spec 031 C11): the runtime counts them from the model it builds, so
+    Bud needs no parser per backbone. ``entry`` carries ``repo``, ``family``, ``backbone`` (kind, parameter counts,
+    layers by kind, the DeltaNet and attention shapes, ``bidirectional``), ``layout`` (kind, ``readings``,
+    ``row_overhead``, ``question_overhead``), ``keeps_state`` and the row and state limits."""
+    bb = dict(entry.get("backbone") or {})
+    lay = dict(entry.get("layout") or {})
+    layers = dict(bb.get("layers") or {})
+    lin = dict(bb.get("linear") or {})
+    attn = dict(bb.get("attn") or {})
+    layout = str(lay.get("kind") or PER_QUESTION)
+    if layout not in LAYOUTS:
+        raise FamilyError(f"layout '{layout}' is not one the sizing knows ({', '.join(LAYOUTS)})")
+    try:
+        total = int(bb["params_total"])
+        embedding = int(bb.get("params_embedding") or 0)
+        active = int(bb.get("params_active") or (total - embedding))
+        hidden = int(bb["hidden"])
+        intermediate = int(bb.get("intermediate") or 4 * hidden)
+        heads = int(attn.get("heads") or 0)
+        head_dim = int(attn.get("head_dim") or (hidden // heads if heads else 0))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise FamilyError(f"the catalog entry of {entry.get('repo')} lacks {exc}") from exc
+    full = int(layers.get("full") or 0)
+    sliding = int(layers.get("sliding") or 0)
+    linear = int(layers.get("linear") or 0)
+    conv = int(layers.get("conv") or 0)
+    bidir = bool(bb.get("bidirectional", False))
+    max_row = int(entry.get("max_row_tokens") or 0) or 32768
+    return DecisionFacts(
+        family=str(entry.get("family") or ""), kind="encoder" if bidir else "decoder", layout=layout,
+        backbone=str(bb.get("model_type") or bb.get("kind") or ""), hidden_size=hidden,
+        intermediate_size=intermediate, num_layers=full + sliding + linear + conv, num_heads=heads,
+        num_kv_heads=int(attn.get("kv_heads") or heads), head_dim=head_dim, vocab_size=int(bb.get("vocab") or 0),
+        full_layers=full, window_layers=sliding, window=int(layers.get("window") or 0) or None, relative_buckets=0,
+        max_len=max_row, embedding_params=embedding, layer_params=active, head_params=0, lora_params=0,
+        bidirectional=bidir, glu=True, keeps_state=bool(entry.get("keeps_state", False)),
+        max_state_tokens=int(entry["max_state_tokens"]) if entry.get("max_state_tokens") else None,
+        backbone_kind=str(bb.get("kind") or ""), model=str(entry.get("repo") or ""),
+        readings=max(int(lay.get("readings") or 1), 1), row_overhead=max(int(lay.get("row_overhead") or 0), 0),
+        question_overhead=max(int(lay.get("question_overhead") or 0), 0), linear_layers=linear,
+        linear_heads=int(lin.get("heads") or 0), linear_key_dim=int(lin.get("key_dim") or 0),
+        linear_value_dim=int(lin.get("value_dim") or 0), linear_channels=int(lin.get("channels") or 0),
+        kv_layers=int(attn["kv_layers"]) if attn.get("kv_layers") is not None else full + sliding,
+        weight_params=total, attn_width_full=int(attn["width_full"]) if attn.get("width_full") else None,
+        attn_width_window=int(attn["width_window"]) if attn.get("width_window") else None,
+        rows_packed=bool(lay.get("rows_packed", True)),
+        cost_basis=dict(entry["cost_basis"]) if isinstance(entry.get("cost_basis"), Mapping) else None,
+        measured={str(k): dict(v) for k, v in entry["measured"].items()} if isinstance(entry.get("measured"), Mapping) else None,
+        precision_by_device=dict(entry["precision_by_device"]) if isinstance(entry.get("precision_by_device"), Mapping) else None,
+        limits_by_device={str(k): dict(v) for k, v in entry["limits_by_device"].items()}
+        if isinstance(entry.get("limits_by_device"), Mapping) else None,
+        stored_bytes=float(bb.get("stored_bytes") or 2.0),
+        row_limit=bool(entry.get("row_limit", False)),
+    )

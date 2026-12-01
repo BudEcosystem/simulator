@@ -1,0 +1,10 @@
+2026-12-01T07:49:05Z
+v0.2.0 2c68d17bdb78596d5b5e3c4364ac44226728939b
+Model name:                           Intel(R) Xeon(R) 6767P
+NUMA node0 CPU(s):                    0-31,64-95
+NUMA node1 CPU(s):                    32-63,96-127
+ 07:49:05 up 347 days,  2:32,  0 users,  load average: 22.87, 24.97, 22.99
+status 0, 693 s
+basal-engine: device cpu Intel(R) Xeon(R) 6767P (x86_64), portable operators, int8 on onednn, packed bfloat16 weights
+basal-engine: precision mixed16: Intel(R) Xeon(R) 6767P (x86_64) multiplies bfloat16 7.8x as fast as float32
+basal-engine: serving 'm' on 127.0.0.1:8420 (cpu, mixed16, 1 executors of 16 threads)

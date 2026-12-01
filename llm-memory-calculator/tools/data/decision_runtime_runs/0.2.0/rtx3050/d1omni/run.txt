@@ -1,0 +1,10 @@
+2026-12-01T09:02:10Z
+v0.2.0 2c68d17bdb78596d5b5e3c4364ac44226728939b
+name, memory.total [MiB], memory.used [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 0 MiB, 0 %
+[HAMI-core Msg(3304:135293383380416:multiprocess_memory_limit.c:862)]: Cleanup on exit for PID 3304
+[HAMI-core Msg(3304:135293383380416:multiprocess_memory_limit.c:898)]: Exit cleanup complete for PID 3304
+status 0, 598 s
+basal-engine: device cuda NVIDIA GeForce RTX 3050 Laptop GPU (sm_86), cuda operators, pinned multiply, graphs, same bits in every pass
+basal-engine: precision mixed16: NVIDIA GeForce RTX 3050 Laptop GPU (sm_86) multiplies bfloat16 3.3x as fast as float32
+basal-engine: serving 'm' on 127.0.0.1:8420 (cuda, mixed16)
