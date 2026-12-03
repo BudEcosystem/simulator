@@ -118,6 +118,11 @@ def call_work(facts: DecisionFacts, workload: Mapping[str, Any]) -> Tuple[int, f
     reads = max(int(getattr(facts, "readings", 1) or 1), 1)
     over = int(getattr(facts, "row_overhead", 0) or 0)
     q_over = int(getattr(facts, "question_overhead", 0) or 0)
+    if facts.layout != PER_OPTION:
+        # a template that writes each option with markers of its own (Saina's JSON, d3's codes) grows with the options:
+        # the catalog's option_overhead is per option past the two its row_overhead was probed with
+        options = max(int(workload.get("options_per_question") or DEFAULT_OPTIONS), 1)
+        question += int(getattr(facts, "option_overhead", 0) or 0) * max(options - 2, 0)
     if facts.layout in (FORK, PER_OPTION):
         return _option_rows(facts, workload, q_count, state, question, reads, over)
     if facts.layout == ONE_SEQUENCE:

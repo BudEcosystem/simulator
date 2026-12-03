@@ -302,3 +302,15 @@ def test_a_models_small_gpu_limit_in_the_runtimes_key_is_applied(cal):
     m, engine = _runtime_entry()
     kev = facts("kev08", max_state_tokens=8192, limits_by_device={"gpu_small": {"max_pass_tokens": 2048}})
     assert plan.size(kev, RTX3050, workload=wl(), state_cache_mb=1024).max_pass_tokens <= 2048
+
+
+def test_option_template_tokens_count_per_option_past_two():
+    """Saina's template writes each option as JSON: the DM5 spike measured 50 per row + 49 per question + 11 per option
+    past two, reproducing all four workloads (1-8 questions, 2-8 options) exactly."""
+    f = facts("d3lite", layout={"kind": ONE_SEQUENCE, "row_overhead": 50, "question_overhead": 49, "option_overhead": 11})
+    for q, o, state, qt, measured_overhead in ((1, 2, 19, 9, 99), (3, 3, 259, 33, 230), (8, 4, 1539, 41, 618), (2, 8, 259, 65, 280)):
+        tokens, _, _, _ = plan.call_work(f, wl(questions_per_call=q, options_per_question=o, state_tokens=state, question_tokens=qt))
+        assert tokens - (state + q * qt) == pytest.approx(measured_overhead, abs=1)
+    per_option = facts("gevvae2b", layout={"kind": PER_OPTION, "option_overhead": 11})
+    plain = facts("gevvae2b")
+    assert plan.call_work(per_option, wl())[0] == plan.call_work(plain, wl())[0]   # one option a row: nothing to add

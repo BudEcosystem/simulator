@@ -116,6 +116,7 @@ class DecisionFacts:
     readings: int = 1                # rows read twice (two orders, both ways): 2
     row_overhead: int = 0            # a layout's fixed tokens per row (template, markers)
     question_overhead: int = 0       # per question inside a one_sequence row
+    option_overhead: int = 0         # template tokens per option past two, where a row lists its question's options
     linear_layers: int = 0           # Gated DeltaNet layers (Qwen3.5)
     linear_heads: int = 0
     linear_key_dim: int = 0
@@ -407,7 +408,8 @@ def facts_from_catalog(entry: Mapping[str, Any], engine: Optional[Mapping[str, A
         max_state_tokens=int(entry["max_state_tokens"]) if entry.get("max_state_tokens") else None,
         backbone_kind=str(bb.get("kind") or ""), model=str(entry.get("repo") or ""),
         readings=max(int(lay.get("readings") or 1), 1), row_overhead=max(int(lay.get("row_overhead") or 0), 0),
-        question_overhead=max(int(lay.get("question_overhead") or 0), 0), linear_layers=linear,
+        question_overhead=max(int(lay.get("question_overhead") or 0), 0),
+        option_overhead=max(int(lay.get("option_overhead") or 0), 0), linear_layers=linear,
         linear_heads=int(lin.get("heads") or 0), linear_key_dim=int(lin.get("key_dim") or 0),
         linear_value_dim=int(lin.get("value_dim") or 0), linear_channels=int(lin.get("channels") or 0),
         kv_layers=int(attn["kv_layers"]) if attn.get("kv_layers") is not None else full + sliding,
