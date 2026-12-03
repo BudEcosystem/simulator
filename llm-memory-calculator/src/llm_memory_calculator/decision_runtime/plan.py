@@ -318,12 +318,12 @@ def _catalog_precision(facts, device, hardware, cpu: bool) -> Optional[Tuple[str
     from .precision import compute_capability, cpu_isa
     keys = [calibration.device_class(device, hardware)]
     if cpu:
-        keys += [f"cpu-{cpu_isa(device)}", "cpu"]
+        keys += [f"cpu-{cpu_isa(device)}"] + (["cpu_amx"] if cpu_isa(device) == "amx" else []) + ["cpu"]
     else:
         cc = compute_capability(device, hardware)
         if cc is not None:
             keys += [f"cuda>={cc:.1f}", "cuda>=8.0" if cc >= 8.0 else "cuda<8.0"]
-        keys.append("cuda")
+        keys += [_gpu_size_class(device, hardware), "cuda"]
     for key in keys:
         value = table.get(key)
         if value in PRECISIONS:
@@ -339,16 +339,24 @@ def _catalog_limits(facts, device, hardware, cpu: bool) -> Dict[str, float]:
         return {}
     keys = [calibration.device_class(device, hardware)]
     if cpu:
-        keys.append("cpu")
+        from .precision import cpu_isa
+        keys += (["cpu_amx"] if cpu_isa(device) == "amx" else []) + ["cpu"]
     else:
         card = _device_bytes(device, hardware)
         if card and card <= 8 * GIB:
             keys.append("cuda<=8GiB")
-        keys.append("cuda")
+        keys += [_gpu_size_class(device, hardware), "cuda"]
     for key in keys:
         if isinstance(table.get(key), Mapping):
             return dict(table[key])
     return {}
+
+
+def _gpu_size_class(device, hardware) -> str:
+    """The runtime catalog's GPU class (models.json ``precision_by_device`` / ``limits_by_device``): ``gpu_small`` for
+    a card of 8 GiB or less, the runtime's own small-GPU line (``hardware.small_gpu``), ``gpu_large`` above it."""
+    card = _device_bytes(device, hardware)
+    return "gpu_small" if card and card <= 8 * GIB else "gpu_large"
 
 
 def _own(facts, device, hardware, precision: str) -> Optional[Mapping[str, Any]]:

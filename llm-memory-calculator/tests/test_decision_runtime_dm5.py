@@ -265,3 +265,40 @@ def test_the_tool_regenerates_the_shipped_entries():
     with open(os.path.join(here, "src", "llm_memory_calculator", "decision_runtime", "calibration.json")) as f:
         shipped = {k: v for k, v in json.load(f)["entries"].items() if v.get("model")}
     assert made == shipped and len(made) == 25
+
+
+# --- the runtime's own models.json (Bud-Decision-Runtime PR #15's format) -----------------------------------------
+
+def _runtime_entry():
+    with open(os.path.join(HERE, "runtime-models-json-d3lite.json")) as f:
+        doc = json.load(f)
+    return doc["model"], doc["engine"]
+
+
+def test_the_runtimes_deltanet_block_is_read():
+    """models.json names the DeltaNet block "deltanet" (C11 first wrote "linear"): the snapshot is the runtime's 20 MB."""
+    m, engine = _runtime_entry()
+    f = facts_from_catalog(m, engine)
+    assert f.linear_layers == 18 and f.snapshot_bytes == 20_201_472
+    assert f.num_layers == 24                               # layers.total is not counted twice
+
+
+def test_row_limit_support_comes_from_the_engine_features():
+    m, engine = _runtime_entry()
+    assert facts_from_catalog(m, engine).row_limit is True
+    assert facts_from_catalog(m, {"version": "0.2.0", "features": []}).row_limit is False
+    assert facts_from_catalog(m).row_limit is False
+
+
+def test_the_runtimes_device_class_keys_are_read(cal):
+    m, engine = _runtime_entry()
+    m = {**m, "precision_by_device": {"gpu_small": "float32", "gpu_large": "mixed16", "cpu_amx": "mixed16"}}
+    f = facts_from_catalog(m, engine)
+    assert plan.size(f, RTX3050, workload=wl()).precision == "float32"     # 4 GiB: gpu_small
+    assert plan.size(f, L40S, workload=wl()).precision == "mixed16"        # 46 GiB: gpu_large
+
+
+def test_a_models_small_gpu_limit_in_the_runtimes_key_is_applied(cal):
+    m, engine = _runtime_entry()
+    kev = facts("kev08", max_state_tokens=8192, limits_by_device={"gpu_small": {"max_pass_tokens": 2048}})
+    assert plan.size(kev, RTX3050, workload=wl(), state_cache_mb=1024).max_pass_tokens <= 2048

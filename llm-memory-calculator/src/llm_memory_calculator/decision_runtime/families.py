@@ -365,15 +365,17 @@ def detect(files: Any) -> Optional[str]:
     return None
 
 
-def facts_from_catalog(entry: Mapping[str, Any]) -> DecisionFacts:
+def facts_from_catalog(entry: Mapping[str, Any], engine: Optional[Mapping[str, Any]] = None) -> DecisionFacts:
     """A model's facts from its catalog entry (Bud spec 031 C11): the runtime counts them from the model it builds, so
     Bud needs no parser per backbone. ``entry`` carries ``repo``, ``family``, ``backbone`` (kind, parameter counts,
     layers by kind, the DeltaNet and attention shapes, ``bidirectional``), ``layout`` (kind, ``readings``,
-    ``row_overhead``, ``question_overhead``), ``keeps_state`` and the row and state limits."""
+    ``row_overhead``, ``question_overhead``), ``keeps_state`` and the row and state limits. ``engine`` is the
+    catalog's top-level ``engine`` block (its ``features``), when the caller has it."""
     bb = dict(entry.get("backbone") or {})
     lay = dict(entry.get("layout") or {})
     layers = dict(bb.get("layers") or {})
-    lin = dict(bb.get("linear") or {})
+    # the runtime's models.json names the DeltaNet block "deltanet" (C11 first wrote "linear"); either is read
+    lin = dict(bb.get("linear") or bb.get("deltanet") or {})
     attn = dict(bb.get("attn") or {})
     layout = str(lay.get("kind") or PER_QUESTION)
     if layout not in LAYOUTS:
@@ -418,5 +420,6 @@ def facts_from_catalog(entry: Mapping[str, Any]) -> DecisionFacts:
         limits_by_device={str(k): dict(v) for k, v in entry["limits_by_device"].items()}
         if isinstance(entry.get("limits_by_device"), Mapping) else None,
         stored_bytes=float(bb.get("stored_bytes") or 2.0),
-        row_limit=bool(entry.get("row_limit", False)),
+        # max_row_tokens support is a property of the runtime release: models.json lists it in engine.features
+        row_limit=bool(entry.get("row_limit", False)) or "max_row_tokens" in ((engine or {}).get("features") or ()),
     )
