@@ -1,0 +1,42 @@
+{
+ "repo": "vllm-sr/d3-lite",
+ "family": "code_readout",
+ "keeps_state": false,
+ "max_row_tokens": null,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "qwen3_5",
+  "model_type": "qwen3_5_text",
+  "params_total": 752654144,
+  "params_embedding": 254279680,
+  "params_active": 498374464,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 1024,
+  "intermediate": 3584,
+  "vocab": 248320,
+  "layers": {
+   "full": 6,
+   "linear": 18
+  },
+  "linear": {
+   "heads": 16,
+   "key_dim": 128,
+   "value_dim": 128,
+   "channels": 6144
+  },
+  "attn": {
+   "heads": 8,
+   "kv_heads": 2,
+   "head_dim": 256,
+   "kv_layers": 6
+  },
+  "bidirectional": true,
+  "layers_cut": null,
+  "params_cut_away": 0
+ },
+ "layout": {
+  "kind": "per_question",
+  "readings": 1
+ }
+}

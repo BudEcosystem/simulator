@@ -1,0 +1,41 @@
+{
+ "repo": "davidburhans/gevva-e2b@1cfb4c4c7688cb7febd20e8d451619dbc2323a7d",
+ "family": "gevva",
+ "keeps_state": false,
+ "max_row_tokens": null,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "gemma4_e",
+  "model_type": "gemma4_text",
+  "params_total": 4628575523,
+  "params_embedding": 2751463424,
+  "params_active": 1877112099,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 1536,
+  "intermediate": 6144,
+  "vocab": 262144,
+  "layers": {
+   "full": 7,
+   "sliding": 28,
+   "window": 512
+  },
+  "linear": {},
+  "attn": {
+   "heads": 8,
+   "kv_heads": 1,
+   "head_dim": 256,
+   "width_full": 2048,
+   "width_window": 2048,
+   "kv_layers": 15
+  },
+  "bidirectional": false,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 2.0
+ },
+ "layout": {
+  "kind": "per_option",
+  "readings": 1
+ }
+}

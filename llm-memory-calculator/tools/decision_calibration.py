@@ -15,6 +15,20 @@ a sample. Such a result makes no entry (``unclean``); the tests apply the same r
 
 Peak memory (``memory``, recorded from runtime v0.1.1) becomes ``act_bytes_per_token`` and ``context_bytes`` when a
 result carries it; without it the sizing keeps its analytic activation figure.
+
+DM5 (Bud spec 031 FRD §5.18.6): ``--runs DIR`` adds one entry per model and device class from sizing runs laid out as
+``DIR/<machine>/<model>/{facts.json, measured.json, run.txt}`` (the DM5 spike's ``measure.py``: a probe P and the
+workloads W1-W4, each with single calls and a closed-loop curve; ``facts.json`` is the model's catalog entry, C11).
+An entry carries the model, its backbone kind and the cost basis its ``eff`` divides, so the sizing uses it for that
+model (calibration step 1) and, at the lowest efficiency of the kind, for other models of the backbone (step 3):
+
+    python tools/decision_calibration.py --runtime 0.2.0 --keep \
+        --runs tools/data/decision_runtime_runs/0.2.0 --cost-basis qwen3_5:cpu=layer_width --rows-alone gevva
+
+``eff`` = W1's best calls/s x the call's work (its FLOPs, x the layer-width scale where the basis says so) / the
+device's peak; ``t_pass_min_ms`` = the probe's single-call median (per row for a family whose rows run alone). The
+probe also sets the layout's per-row template tokens, and W1 a one_sequence model's per-question ones, before the
+call's work is counted: the same facts the runtime's catalog will carry.
 """
 
 from __future__ import annotations
@@ -155,10 +169,118 @@ def entry_from_result(result: Dict[str, Any], source: str, runtime: str, configs
     return key, entry
 
 
+def _run_device(run_txt: str) -> tuple:
+    """(device, precision, threads) from a run's ``run.txt``: nvidia-smi's GPU line or lscpu's model name, and the
+    engine's ``precision`` and ``executors of N threads`` lines."""
+    gpu = re.search(r"^(NVIDIA [^,]+), \d+ MiB", run_txt, re.M)
+    cpu = re.search(r"^Model name:\s+(.+)$", run_txt, re.M)
+    prec = re.search(r"basal-engine: precision (\w+)", run_txt)
+    threads = re.search(r"executors of (\d+) threads", run_txt)
+    precision = prec.group(1) if prec else None
+    if gpu:
+        return {"type": "cuda", "name": gpu.group(1).strip()}, precision, None
+    name = cpu.group(1).strip() if cpu else "cpu"
+    # the runtime takes mixed16 on a CPU only where its bfloat16 multiply is native (AMX: D-35)
+    features = ["amx_bf16", "avx512f"] if precision == "mixed16" else ["avx512f"]
+    device = {"type": "cpu", "name": name, "cpu_features": features, "cpu_amx": precision == "mixed16"}
+    return device, precision, int(threads.group(1)) if threads else None
+
+
+def _shape_workload(shape: Dict[str, Any], prefix: int) -> Dict[str, Any]:
+    return {"calls": 1, "questions_per_call": shape["questions"], "state_tokens": shape["state_tokens"] + prefix,
+            "question_tokens": shape["question_tokens"], "options_per_question": shape["options"]}
+
+
+#: the unique number measure.py writes before each state (so that no kept state or remembered answer serves it)
+RUN_PREFIX_TOKENS = 3
+
+
+def entries_from_runs(root: str, runtime: str, cost_basis: Dict[str, Dict[str, str]], rows_alone: List[str]) -> Dict[str, Any]:
+    """One entry per model and device class from DM5 sizing runs (see the module docstring)."""
+    from llm_memory_calculator.decision_runtime.families import facts_from_catalog
+    from llm_memory_calculator.decision_runtime.plan import rows_per_call
+
+    out: Dict[str, Any] = {}
+    for machine in sorted(os.listdir(root)):
+        for model in sorted(os.listdir(os.path.join(root, machine))):
+            d = os.path.join(root, machine, model)
+            try:
+                with open(os.path.join(d, "facts.json")) as f:
+                    entry = json.load(f)
+                with open(os.path.join(d, "measured.json")) as f:
+                    meas = json.load(f)["workloads"]
+                with open(os.path.join(d, "run.txt")) as f:
+                    run_txt = f.read()
+            except (OSError, ValueError) as exc:
+                print(f"skip {d}: {exc}", file=sys.stderr)
+                continue
+            if "P" not in meas or "W1" not in meas or not meas["W1"].get("curve"):
+                print(f"skip {d}: no probe or no W1 curve", file=sys.stderr)
+                continue
+            device, precision, threads = _run_device(run_txt)
+            hardware = resolve_hardware(device)
+            dtype = calibration.device_type(device, hardware)
+            kind = entry["backbone"]["kind"]
+            entry["cost_basis"] = cost_basis.get(kind)
+            entry.setdefault("layout", {})
+            if entry.get("family") in rows_alone:
+                entry["layout"]["rows_packed"] = False
+            probe = meas["P"]["singles"]
+            facts = facts_from_catalog(entry)
+            w0, _, _, _ = call_work(facts, _shape_workload(probe["shape"], RUN_PREFIX_TOKENS))
+            rows = rows_per_call(facts, _shape_workload(probe["shape"], RUN_PREFIX_TOKENS))
+            over_rows = 1 if facts.layout == BRANCH else rows
+            entry["layout"]["row_overhead"] = max(int(round((probe["tokens_per_call"] - w0) / over_rows)), 0)
+            if facts.layout == ONE_SEQUENCE:
+                f1 = facts_from_catalog(entry)
+                s1 = meas["W1"]["singles"]
+                w1, _, _, _ = call_work(f1, _shape_workload(s1["shape"], RUN_PREFIX_TOKENS))
+                entry["layout"]["question_overhead"] = max(
+                    int(round((s1["tokens_per_call"] - w1) / s1["shape"]["questions"])), 0)
+            facts = facts_from_catalog(entry)
+            w1 = meas["W1"]
+            best = max(c["calls_per_s"] for c in w1["curve"])
+            _, flops, _, refused = call_work(facts, _shape_workload(w1["singles"]["shape"], RUN_PREFIX_TOKENS))
+            peak = calibration.peak_flops(device, hardware, precision, threads)
+            if refused or not peak or not precision:
+                print(f"skip {d}: {refused or 'no peak or precision for ' + str(device)}", file=sys.stderr)
+                continue
+            basis = facts.basis_on(dtype)
+            eff = best * flops * facts.work_scale(dtype) / peak
+            t_min = float(probe["median_ms"])
+            if not facts.rows_packed:
+                t_min /= max(rows, 1)                    # one row: what each row of a call pays at least
+            cls = calibration.device_class(device, hardware)
+            key = f"{cls}/{precision}/{entry['repo']}"
+            out[key] = {
+                "device_class": cls, "device_type": dtype, "architecture": calibration.architecture(device, hardware),
+                "precision": precision, "family": entry.get("family") or "", "kind": facts.kind,
+                "eff": round(eff, 5), "t_pass_min_ms": round(t_min, 2),
+                "measured_tokens_per_s": round(max(c.get("tokens_per_s", 0.0) for c in w1["curve"]), 1),
+                "act_bytes_per_token": None, "context_bytes": None, "threads": threads, "runtime": runtime,
+                "source": f"{machine}/{model}", "model": entry["repo"], "backbone": kind, "cost_basis": basis,
+            }
+    return out
+
+
+def _parse_basis(items: List[str]) -> Dict[str, Dict[str, str]]:
+    """``qwen3_5:cpu=layer_width`` -> {"qwen3_5": {"cpu": "layer_width"}}."""
+    out: Dict[str, Dict[str, str]] = {}
+    for item in items:
+        kind, _, rest = item.partition(":")
+        dev, _, basis = rest.partition("=")
+        out.setdefault(kind, {})[dev] = basis
+    return out
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("results", nargs="+", help="decision_bench result files")
+    ap.add_argument("results", nargs="*", help="decision_bench result files")
+    ap.add_argument("--runs", help="DM5 sizing runs: DIR/<machine>/<model>/{facts.json, measured.json, run.txt}")
+    ap.add_argument("--cost-basis", nargs="*", default=[], help="backbone:device_type=basis, e.g. qwen3_5:cpu=layer_width")
+    ap.add_argument("--rows-alone", nargs="*", default=[], help="families whose rows run alone (gevva)")
+    ap.add_argument("--keep", action="store_true", help="keep the output file's entries this run does not rewrite")
     ap.add_argument("--runtime", required=True, help="the runtime release the results were measured on")
     ap.add_argument("--configs", default=os.path.join(here, "..", "tests", "fixtures", "decision_runtime"),
                     help="a directory with one checkpoint's config files per family (laya/, julia/, gliner/, kev/ and "
@@ -173,6 +295,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         "kev": families.facts(os.path.join(args.configs, "kev"), "kev", base_dir=os.path.join(args.configs, "qwen2.5-0.5b")),
     }
     entries: Dict[str, Any] = {}
+    if args.keep and os.path.exists(args.out):
+        with open(args.out) as f:
+            entries.update(json.load(f).get("entries") or {})
+    if args.runs:
+        entries.update(entries_from_runs(args.runs, args.runtime, _parse_basis(args.cost_basis), args.rows_alone))
     for path in args.results:
         with open(path) as f:
             made = entry_from_result(json.load(f), path, args.runtime, configs)

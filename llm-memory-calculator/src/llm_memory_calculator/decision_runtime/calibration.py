@@ -47,6 +47,8 @@ _FP32_SHARE_TENSOR, _FP32_SHARE_NO_TENSOR = 0.25, 0.5
 _CPU_NOISE = re.compile(r"\(r\)|\(tm\)|@.*$|\b\d+(st|nd|rd|th)\s+gen\b|\b(intel|amd|cpu|processor|\d+-core)\b")
 
 CALIBRATED, SAME_ARCHITECTURE, ESTIMATED = "calibrated", "same-architecture", "estimated"
+#: DM5 (FRD §5.18.6 step 7): another model of the same backbone kind measured on this device class
+SAME_BACKBONE = "same-backbone"
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,9 @@ class Entry:
     threads: Optional[int]
     runtime: str
     source: str
+    model: str = ""                # DM5: the repository measured, when the entry is a model's own
+    backbone: str = ""             # DM5: the backbone kind (``qwen3_5``, ``modernbert``, ...)
+    cost_basis: str = "flops"      # DM5: what ``eff`` divides: FLOPs, or the layer-width work (FRD §5.18.6 step 9)
 
 
 @lru_cache(maxsize=4)
@@ -78,7 +83,8 @@ def load(path: str = _PATH) -> Tuple[Entry, ...]:
             precision=e["precision"], family=e["family"], kind=e["kind"], eff=float(e["eff"]),
             t_pass_min_ms=float(e["t_pass_min_ms"]), act_bytes_per_token=e.get("act_bytes_per_token"),
             context_bytes=e.get("context_bytes"), threads=e.get("threads"), runtime=str(e.get("runtime") or ""),
-            source=str(e.get("source") or ""),
+            source=str(e.get("source") or ""), model=str(e.get("model") or ""), backbone=str(e.get("backbone") or ""),
+            cost_basis=str(e.get("cost_basis") or "flops"),
         ))
     return tuple(entries)
 
@@ -167,13 +173,49 @@ def fp32_share(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]])
 
 def lookup(
     device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]], precision: str, family: str, kind: str,
-    *, path: str = _PATH,
+    *, path: str = _PATH, model: str = "", backbone: str = "", cost_basis: str = "flops",
 ) -> Tuple[Optional[Entry], float, str]:
     """(entry, efficiency to use, basis). The entry is None only when the calibration holds nothing for the device
-    type at all."""
-    entries = load(path)
+    type at all.
+
+    DM5 order (FRD §5.18.6 step 7), first hit wins: this model on this device class and precision; this family; this
+    backbone kind (``same-backbone``); DM4's same-architecture step; the estimate. With a ``backbone`` given, the
+    estimate never borrows another backbone kind's entry: a kind measured nowhere is refused by the caller (an
+    entry of None)."""
+    # an efficiency divides one kind of work: an entry measured on another cost basis says nothing here
+    entries = tuple(e for e in load(path) if (e.cost_basis or "flops") == (cost_basis or "flops"))
     dtype = device_type(device, hardware)
     dclass, arch = device_class(device, hardware), architecture(device, hardware)
+    here = [e for e in entries if e.device_type == dtype and e.device_class == dclass and e.precision == precision]
+    if model:
+        own = [e for e in here if e.model == model]
+        if own:
+            return own[0], own[0].eff, CALIBRATED
+    fam = [e for e in here if e.family == family and not e.model]
+    if fam:
+        return fam[0], fam[0].eff, CALIBRATED
+    if backbone:
+        kin = [e for e in here if e.backbone == backbone]
+        if kin:
+            low = min(kin, key=lambda e: e.eff)
+            return low, low.eff, SAME_BACKBONE
+        arch_kin = [e for e in entries if e.device_type == dtype and e.architecture == arch and e.precision == precision
+                    and e.backbone == backbone]
+        if arch_kin:
+            low = min(arch_kin, key=lambda e: e.eff)
+            return low, low.eff, SAME_ARCHITECTURE
+        any_kin = [e for e in entries if e.device_type == dtype and e.backbone == backbone]
+        if any_kin:
+            low = min(any_kin, key=lambda e: e.eff)
+            return low, low.eff * ESTIMATE_FACTOR, ESTIMATED
+        return None, 0.0, ESTIMATED
+    # DM4's families are sized from their configs (no backbone kind): only DM4's per-family entries describe them; a DM5
+    # entry is one model's on its own backbone and cost basis (Kev 0.8B is Qwen3.5, Kev 0.5B Qwen2.5)
+    return _lookup_dm4(tuple(e for e in entries if not e.model), dtype, dclass, arch, precision, family, kind)
+
+
+def _lookup_dm4(entries, dtype, dclass, arch, precision, family, kind) -> Tuple[Optional[Entry], float, str]:
+    """DM4's lookup for the four families sized from their configs (no backbone kind)."""
 
     def best(cands, *, lowest: bool = False, any_kind: bool = False) -> Optional[Entry]:
         cands = list(cands)
