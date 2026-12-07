@@ -1,7 +1,7 @@
 {
  "schema": "bud-decision-runtime/models/1",
  "engine": {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "features": [
    "max_row_tokens",
    "cache_salt",
@@ -760,7 +760,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -836,7 +837,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -905,14 +907,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -981,14 +984,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1024,10 +1028,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 25624600064,
+    "params_total": 25625905664,
     "params_embedding": 1271398400,
     "params_lm_head": 0,
-    "params_active": 24353201664,
+    "params_active": 24354507264,
     "hidden": 5120,
     "intermediate": 17408,
     "layers": {
@@ -1057,14 +1061,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1131,7 +1136,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -1198,7 +1204,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -1265,7 +1272,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -1332,7 +1340,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -1406,14 +1415,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1480,7 +1490,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -1558,14 +1569,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1634,14 +1646,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1708,7 +1721,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -1742,10 +1756,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 4238216192,
+    "params_total": 4238868992,
     "params_embedding": 635699200,
     "params_lm_head": 0,
-    "params_active": 3602516992,
+    "params_active": 3603169792,
     "hidden": 2560,
     "intermediate": 9216,
     "layers": {
@@ -1760,7 +1774,7 @@
      "kv_layers": 8
     },
     "bidirectional": true,
-    "stored_bytes": 2.015,
+    "stored_bytes": 2.016,
     "deltanet": {
      "heads": 32,
      "key_heads": 16,
@@ -1775,14 +1789,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1851,14 +1866,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -1934,7 +1950,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2003,14 +2020,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2076,7 +2094,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -2142,7 +2161,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -2208,7 +2228,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -2284,14 +2305,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2367,14 +2389,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2446,7 +2469,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -2516,7 +2540,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -2587,14 +2612,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2663,14 +2689,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2739,14 +2766,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2782,10 +2810,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 4205751296,
+    "params_total": 4207067905,
     "params_embedding": 635699200,
     "params_lm_head": 0,
-    "params_active": 3570052096,
+    "params_active": 3571368705,
     "hidden": 2560,
     "intermediate": 9216,
     "layers": {
@@ -2800,7 +2828,7 @@
      "kv_layers": 8
     },
     "bidirectional": false,
-    "stored_bytes": 2.0,
+    "stored_bytes": 2.001,
     "deltanet": {
      "heads": 32,
      "key_heads": 16,
@@ -2815,14 +2843,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -2891,7 +2920,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -2952,14 +2982,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -3034,7 +3065,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -3105,14 +3137,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -3185,14 +3218,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -3257,14 +3291,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -3299,9 +3334,9 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 8058447364,
+    "params_total": 9075566084,
     "params_embedding": 1017118720,
-    "params_lm_head": 0,
+    "params_lm_head": 1017118720,
     "params_active": 7041328644,
     "hidden": 4096,
     "intermediate": 12288,
@@ -3332,14 +3367,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -3408,14 +3444,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -3482,7 +3519,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3544,14 +3582,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -3616,7 +3655,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3683,7 +3723,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3750,7 +3791,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3817,7 +3859,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3884,7 +3927,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -3951,7 +3995,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -4027,7 +4072,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4096,14 +4142,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4181,7 +4228,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4252,14 +4300,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4328,14 +4377,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4402,7 +4452,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -4471,14 +4522,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -4545,7 +4597,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -4619,7 +4672,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -4684,14 +4738,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -4761,7 +4816,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -4835,7 +4891,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -4900,7 +4957,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -4967,14 +5025,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5048,14 +5107,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5124,14 +5184,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5166,10 +5227,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "gemma4_e",
-    "params_total": 4628569379,
+    "params_total": 4628575523,
     "params_embedding": 2751463424,
     "params_lm_head": 0,
-    "params_active": 1877105955,
+    "params_active": 1877112099,
     "hidden": 1536,
     "intermediate": 6144,
     "layers": {
@@ -5199,7 +5260,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -5232,10 +5294,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "gemma4_e",
-    "params_total": 7463013418,
+    "params_total": 7463023658,
     "params_embedding": 3489660928,
     "params_lm_head": 0,
-    "params_active": 3973352490,
+    "params_active": 3973362730,
     "hidden": 2560,
     "intermediate": 10240,
     "layers": {
@@ -5258,14 +5320,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -5328,7 +5391,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -5393,7 +5457,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -5469,7 +5534,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5538,14 +5604,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5621,7 +5688,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5690,14 +5758,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5763,7 +5832,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -5837,7 +5907,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5913,7 +5984,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -5982,14 +6054,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6058,14 +6131,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6127,14 +6201,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -6206,14 +6281,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6278,14 +6354,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -6360,7 +6437,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6437,7 +6515,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6507,14 +6586,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6583,14 +6663,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6666,7 +6747,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6742,7 +6824,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6809,7 +6892,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -6876,14 +6960,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -6952,14 +7037,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7028,14 +7114,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7104,14 +7191,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7178,7 +7266,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -7245,7 +7334,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -7310,7 +7400,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -7377,14 +7468,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7460,7 +7552,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7536,7 +7629,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7605,14 +7699,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7678,7 +7773,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -7745,14 +7841,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7788,10 +7885,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 8109797888,
+    "params_total": 8110842368,
     "params_embedding": 1017118720,
     "params_lm_head": 0,
-    "params_active": 7092679168,
+    "params_active": 7093723648,
     "hidden": 4096,
     "intermediate": 12288,
     "layers": {
@@ -7821,14 +7918,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -7896,14 +7994,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -7979,7 +8078,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8050,14 +8150,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8129,14 +8230,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8215,7 +8317,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8287,14 +8390,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8366,14 +8470,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8440,7 +8545,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -8502,14 +8608,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -8585,7 +8692,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -8661,7 +8769,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -8746,7 +8855,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8823,7 +8933,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -8833,7 +8943,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -8911,7 +9022,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -8986,7 +9098,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -8996,7 +9108,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9072,7 +9185,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9148,7 +9262,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9210,14 +9325,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -9284,14 +9400,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9360,14 +9477,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9436,14 +9554,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9479,10 +9598,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "modernbert",
-    "params_total": 1044119559,
-    "params_embedding": 90259456,
+    "params_total": 3132358677,
+    "params_embedding": 270778368,
     "params_lm_head": 0,
-    "params_active": 953860103,
+    "params_active": 2861580309,
     "hidden": 1792,
     "intermediate": 0,
     "layers": {
@@ -9510,7 +9629,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -9591,7 +9711,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9665,14 +9786,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -9739,7 +9861,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -9806,7 +9929,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -9873,7 +9997,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -9940,7 +10065,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -10014,14 +10140,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10090,7 +10217,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10149,12 +10277,13 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10217,7 +10346,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10286,14 +10416,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10362,7 +10493,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10421,12 +10553,13 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10493,7 +10626,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10557,7 +10691,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10624,14 +10759,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10718,7 +10854,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10787,14 +10924,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10865,14 +11003,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -10935,14 +11074,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -10977,10 +11117,10 @@
    "max_questions": 16,
    "backbone": {
     "kind": "mobilemoe",
-    "params_total": 5330962817,
+    "params_total": 5330964097,
     "params_embedding": 164167680,
     "params_lm_head": 0,
-    "params_active": 762775937,
+    "params_active": 762777217,
     "hidden": 1280,
     "intermediate": 640,
     "layers": {
@@ -11006,12 +11146,13 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11046,10 +11187,10 @@
    "max_questions": 16,
    "backbone": {
     "kind": "mobilemoe",
-    "params_total": 2823386649,
+    "params_total": 2823387673,
     "params_embedding": 131334144,
     "params_lm_head": 0,
-    "params_active": 401962521,
+    "params_active": 401963545,
     "hidden": 1024,
     "intermediate": 512,
     "layers": {
@@ -11075,12 +11216,13 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11115,10 +11257,10 @@
    "max_questions": 16,
    "backbone": {
     "kind": "mobilemoe",
-    "params_total": 1268107953,
+    "params_total": 1268108721,
     "params_embedding": 98500608,
     "params_lm_head": 0,
-    "params_active": 178703025,
+    "params_active": 178703793,
     "hidden": 768,
     "intermediate": 384,
     "layers": {
@@ -11149,7 +11291,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11215,7 +11358,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -11283,7 +11427,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -11352,14 +11497,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -11431,7 +11577,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -11441,7 +11587,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -11511,14 +11658,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -11590,7 +11738,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -11600,7 +11748,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -11672,7 +11821,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11733,14 +11883,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11800,14 +11951,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -11881,7 +12033,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -11950,14 +12103,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12026,14 +12180,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12102,14 +12257,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12178,14 +12334,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12260,14 +12417,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12330,14 +12488,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -12405,14 +12564,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12481,14 +12641,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12557,14 +12718,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12633,14 +12795,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12709,14 +12872,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12785,14 +12949,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -12828,7 +12993,7 @@
    "max_options": 64,
    "max_questions": 64,
    "backbone": {
-    "kind": "pickencoder",
+    "kind": "modernbert",
     "params_total": 149015809,
     "params_embedding": 38682624,
     "params_lm_head": 0,
@@ -12847,7 +13012,7 @@
      "head_dim": 64,
      "kv_layers": 22
     },
-    "bidirectional": false,
+    "bidirectional": true,
     "stored_bytes": 4.0,
     "counted": "build"
    },
@@ -12860,9 +13025,12 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
-   "cost_basis": {},
+   "cost_basis": {
+    "cpu": "flops"
+   },
    "measured": {}
   },
   {
@@ -12934,7 +13102,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13010,7 +13179,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13086,7 +13256,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13162,7 +13333,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13201,10 +13373,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "qwen3_5",
-    "params_total": 7945079296,
+    "params_total": 7945083392,
     "params_embedding": 1017118720,
     "params_lm_head": 0,
-    "params_active": 6927960576,
+    "params_active": 6927964672,
     "hidden": 4096,
     "intermediate": 12288,
     "layers": {
@@ -13234,14 +13406,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13313,14 +13486,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13394,14 +13568,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13468,7 +13643,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -13553,7 +13729,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13622,14 +13799,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13698,14 +13876,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13777,14 +13956,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13860,7 +14040,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -13931,14 +14112,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14015,7 +14197,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14092,7 +14275,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14169,7 +14353,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -14179,7 +14363,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14248,14 +14433,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14327,14 +14513,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14405,14 +14592,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14492,7 +14680,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14569,7 +14758,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -14579,7 +14768,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14659,7 +14849,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14746,7 +14937,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14822,14 +15014,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14906,7 +15099,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -14916,7 +15109,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -14993,7 +15187,7 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
@@ -15003,7 +15197,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15078,7 +15273,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15147,14 +15343,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15215,14 +15412,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -15281,14 +15479,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -15363,7 +15562,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15433,14 +15633,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15516,7 +15717,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15585,14 +15787,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15668,7 +15871,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15737,14 +15941,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15813,14 +16018,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15896,7 +16102,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -15977,7 +16184,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16046,7 +16254,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -16106,14 +16315,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -16189,7 +16399,8 @@
      "pass_overhead_ms": 6.0,
      "max_pass_tokens": 2048
     },
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -16261,7 +16472,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -16326,7 +16538,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -16404,7 +16617,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16475,14 +16689,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16559,7 +16774,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16628,14 +16844,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16710,7 +16927,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16778,14 +16996,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16860,7 +17079,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -16928,14 +17148,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17003,14 +17224,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17086,7 +17308,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17155,14 +17378,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17231,14 +17455,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17305,7 +17530,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -17372,7 +17598,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -17444,14 +17671,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17524,14 +17752,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17600,14 +17829,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17676,14 +17906,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17752,14 +17983,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17835,7 +18067,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17904,14 +18137,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -17987,7 +18221,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18056,14 +18291,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18139,7 +18375,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18208,14 +18445,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18284,14 +18522,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18367,7 +18606,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18434,7 +18674,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -18501,14 +18742,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18577,14 +18819,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18660,7 +18903,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -18725,7 +18969,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -18759,10 +19004,10 @@
    "max_questions": 64,
    "backbone": {
     "kind": "ultrabert",
-    "params_total": 151130880,
+    "params_total": 151723777,
     "params_embedding": 37847040,
     "params_lm_head": 0,
-    "params_active": 113283840,
+    "params_active": 113876737,
     "hidden": 768,
     "intermediate": 1024,
     "layers": {
@@ -18790,7 +19035,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -18854,7 +19100,8 @@
    "limits_by_device": {
     "cpu_amx": {},
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "flops"
@@ -18922,14 +19169,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -18996,14 +19244,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -19065,14 +19314,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {},
    "measured": {}
@@ -19139,14 +19389,15 @@
     "cpu_amx": "mixed16",
     "gpu_small": "mixed16",
     "gpu_large": "mixed16",
-    "gpu_no_kernels": "float32"
+    "gpu_no_kernels": "mixed16"
    },
    "limits_by_device": {
     "cpu_amx": {
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"
@@ -19221,7 +19472,8 @@
      "max_auto_backlog_ms": 2000.0
     },
     "gpu_small": {},
-    "gpu_large": {}
+    "gpu_large": {},
+    "gpu_no_kernels": {}
    },
    "cost_basis": {
     "cpu": "layer_width"

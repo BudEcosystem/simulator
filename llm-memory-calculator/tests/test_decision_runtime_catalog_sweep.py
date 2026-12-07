@@ -1,6 +1,6 @@
 """Every model of the runtime's catalog, on every device class Bud serves and some it does not (Bud spec 031 DM5).
 
-``catalog_full/models.json`` is runtime PR #15's ``models.json`` (250 models, 74 families, 19 backbone kinds, 5
+``catalog_full/models.json`` is runtime v0.2.1's released ``models.json`` (250 models, 74 families, 19 backbone kinds, 5
 layouts), as bud-connect seeds it. For each model, device and workload the plan either sizes the replica with
 positive, finite figures or refuses with a reason. Never an exception, never a refusal without words, never a
 sized plan with no calls. Facts are read as budsim reads them: with the catalog's engine features.
