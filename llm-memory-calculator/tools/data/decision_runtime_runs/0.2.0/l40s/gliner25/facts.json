@@ -1,0 +1,70 @@
+{
+ "name": "GLiNER2.5-Decide",
+ "repo": "fastino/GLiNER2.5-Decide",
+ "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+ "family": "gliner",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "apache-2.0",
+ "layout": {
+  "kind": "one_sequence",
+  "engine_layout": "schema_prompt",
+  "readings": 1,
+  "row_overhead": 9,
+  "rows_packed": true,
+  "question_overhead": 8,
+  "option_overhead": 1
+ },
+ "keeps_state": false,
+ "max_row_tokens": 4096,
+ "max_state_tokens": 0,
+ "max_row_readouts": 3200,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 50,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "deberta",
+  "params_total": 436022273,
+  "params_embedding": 131083264,
+  "params_lm_head": 0,
+  "params_active": 304939009,
+  "hidden": 1024,
+  "intermediate": 4096,
+  "layers": {
+   "total": 24,
+   "full": 24
+  },
+  "attn": {
+   "heads": 16,
+   "kv_heads": 16,
+   "head_dim": 64,
+   "kv_layers": 24
+  },
+  "bidirectional": true,
+  "stored_bytes": 4.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "mixed16"
+ },
+ "limits_by_device": {
+  "cpu_amx": {},
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

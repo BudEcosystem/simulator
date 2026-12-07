@@ -1,0 +1,73 @@
+{
+ "name": "Lev1 3.7B",
+ "repo": "theaviv/Lev1-3.7B",
+ "revision": "a713e34a53c6009f4af0cd3c1a1c7c127d4ca63a",
+ "family": "lev1",
+ "options": {
+  "state_cache_mb": 6144
+ },
+ "bases": {},
+ "source": "huggingface",
+ "licence": "apache-2.0",
+ "layout": {
+  "kind": "branch",
+  "engine_layout": "lev1_prompt",
+  "readings": 2,
+  "row_overhead": 29,
+  "rows_packed": true,
+  "option_overhead": 15
+ },
+ "keeps_state": true,
+ "max_row_tokens": 24576,
+ "max_state_tokens": 16384,
+ "max_row_readouts": 255,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 255,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "k2_horizon",
+  "params_total": 5058255360,
+  "params_embedding": 641597440,
+  "params_lm_head": 641597440,
+  "params_active": 3775060480,
+  "hidden": 2560,
+  "intermediate": 10240,
+  "layers": {
+   "total": 36,
+   "full": 36
+  },
+  "attn": {
+   "heads": 32,
+   "kv_heads": 8,
+   "head_dim": 128,
+   "kv_layers": 36
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "mixed16"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

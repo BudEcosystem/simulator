@@ -1,0 +1,71 @@
+{
+ "name": "vLLM-SR vela3-fast-vision (Vela 3.0, 0.25B)",
+ "repo": "vllm-sr/vela3-fast-vision",
+ "revision": "c1f651cafddca43860a855ee434a35697949bce1",
+ "family": "vela",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "mit",
+ "layout": {
+  "kind": "per_question",
+  "engine_layout": "span_prompt",
+  "readings": 1,
+  "row_overhead": 7,
+  "rows_packed": true,
+  "option_overhead": 1
+ },
+ "keeps_state": false,
+ "max_row_tokens": 32768,
+ "max_state_tokens": 0,
+ "max_row_readouts": 511,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 255,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "ultrabert",
+  "params_total": 151130880,
+  "params_embedding": 37847040,
+  "params_lm_head": 0,
+  "params_active": 113283840,
+  "hidden": 768,
+  "intermediate": 1024,
+  "layers": {
+   "total": 24,
+   "sliding": 16,
+   "full": 8,
+   "window": 128
+  },
+  "attn": {
+   "heads": 6,
+   "kv_heads": 6,
+   "head_dim": 128,
+   "kv_layers": 24
+  },
+  "bidirectional": true,
+  "stored_bytes": 4.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {},
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

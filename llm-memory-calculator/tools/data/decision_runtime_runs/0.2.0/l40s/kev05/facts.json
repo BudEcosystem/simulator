@@ -1,0 +1,82 @@
+{
+ "name": "Kev 0.5B",
+ "repo": "jaredpalmer/kev-0.5b",
+ "revision": "9ce2fd39db3a397c89733f94af948e3d1fdfffcd",
+ "family": "kev",
+ "options": {
+  "max_state": 8192,
+  "state_cache_mb": 2048
+ },
+ "bases": {
+  "base": {
+   "repo": "Qwen/Qwen2.5-0.5B",
+   "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987"
+  }
+ },
+ "source": "huggingface",
+ "licence": "apache-2.0",
+ "layout": {
+  "kind": "branch",
+  "engine_layout": "branch",
+  "readings": 1,
+  "row_overhead": 6,
+  "rows_packed": true,
+  "option_overhead": 2
+ },
+ "keeps_state": true,
+ "max_row_tokens": 16384,
+ "max_state_tokens": 8192,
+ "max_row_readouts": 255,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 255,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "qwen2",
+  "params_total": 502830976,
+  "params_embedding": 136134656,
+  "params_lm_head": 0,
+  "params_active": 366696320,
+  "hidden": 896,
+  "intermediate": 4864,
+  "layers": {
+   "total": 24,
+   "full": 24
+  },
+  "attn": {
+   "heads": 14,
+   "kv_heads": 2,
+   "head_dim": 64,
+   "kv_layers": 24
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.035,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "mixed16"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {
+   "pass_overhead_ms": 6.0,
+   "max_pass_tokens": 2048
+  },
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

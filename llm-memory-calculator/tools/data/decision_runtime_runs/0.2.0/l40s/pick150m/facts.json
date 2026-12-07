@@ -1,0 +1,72 @@
+{
+ "name": "PICK-150M v5",
+ "repo": "lCREEl/pick-150m",
+ "revision": "9980b9adcc14331a9b9d44bb936aca0f7deb221d",
+ "family": "pick",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "cc-by-nc-4.0",
+ "layout": {
+  "kind": "one_sequence",
+  "engine_layout": "span_prompt",
+  "readings": 1,
+  "row_overhead": 11,
+  "rows_packed": true,
+  "question_overhead": 7,
+  "option_overhead": 1
+ },
+ "keeps_state": false,
+ "max_row_tokens": 7999,
+ "max_state_tokens": 0,
+ "max_row_readouts": 4225,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 64,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "pickencoder",
+  "params_total": 149015809,
+  "params_embedding": 38682624,
+  "params_lm_head": 0,
+  "params_active": 110333185,
+  "hidden": 768,
+  "intermediate": 1152,
+  "layers": {
+   "total": 22,
+   "full": 8,
+   "sliding": 14,
+   "window": 128
+  },
+  "attn": {
+   "heads": 12,
+   "kv_heads": 12,
+   "head_dim": 64,
+   "kv_layers": 22
+  },
+  "bidirectional": false,
+  "stored_bytes": 4.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "mixed16"
+ },
+ "limits_by_device": {
+  "cpu_amx": {},
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

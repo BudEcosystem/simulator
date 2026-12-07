@@ -1,0 +1,72 @@
+{
+ "name": "Standard One 3B SH (v4)",
+ "repo": "StandardThinking/StandardOne-3B-SH",
+ "revision": "7f56f73be882bc3fb2b69abe609bab1de8297d77",
+ "family": "standardone",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "apache-2.0",
+ "layout": {
+  "kind": "one_sequence",
+  "engine_layout": "head_prompt",
+  "readings": 1,
+  "row_overhead": 43,
+  "rows_packed": true,
+  "question_overhead": 17,
+  "option_overhead": 2
+ },
+ "keeps_state": false,
+ "max_row_tokens": 32768,
+ "max_state_tokens": 0,
+ "max_row_readouts": 33088,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 255,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "ministral3",
+  "params_total": 3498520327,
+  "params_embedding": 402653184,
+  "params_lm_head": 0,
+  "params_active": 3095867143,
+  "hidden": 3072,
+  "intermediate": 9216,
+  "layers": {
+   "total": 26,
+   "full": 26
+  },
+  "attn": {
+   "heads": 32,
+   "kv_heads": 8,
+   "head_dim": 128,
+   "kv_layers": 26
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.04,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

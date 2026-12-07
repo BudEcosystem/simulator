@@ -1,0 +1,76 @@
+{
+ "name": "Nirnaya 0.4B",
+ "repo": "kshitijthakkar/nirnaya-0.4b-0.2a-decision",
+ "revision": "8d81850e41ae31a423d89aaf0b8bd77e946df502",
+ "family": "nirnaya",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "",
+ "layout": {
+  "kind": "per_question",
+  "engine_layout": "code_prompt",
+  "readings": 1,
+  "row_overhead": 91,
+  "rows_packed": true,
+  "option_overhead": 10
+ },
+ "keeps_state": false,
+ "max_row_tokens": 4096,
+ "max_state_tokens": 0,
+ "max_row_readouts": 174,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 174,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "qwen3_moe",
+  "params_total": 389956608,
+  "params_embedding": 77743616,
+  "params_lm_head": 77743616,
+  "params_active": 36288512,
+  "hidden": 512,
+  "intermediate": 1536,
+  "layers": {
+   "total": 12,
+   "full": 12
+  },
+  "attn": {
+   "heads": 8,
+   "kv_heads": 2,
+   "head_dim": 64,
+   "kv_layers": 12
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.0,
+  "experts": {
+   "count": 16,
+   "per_token": 2,
+   "intermediate": 768
+  },
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}
