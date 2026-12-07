@@ -1,0 +1,9 @@
+2026-12-05T13:33:52Z
+v0.2.0 2c68d17bdb78596d5b5e3c4364ac44226728939b
+name, memory.total [MiB], memory.used [MiB], utilization.gpu [%]
+NVIDIA L40S, 24576 MiB, 0 MiB, 0 %
+[HAMI-core Msg(12073:134772295302912:multiprocess_memory_limit.c:862)]: Cleanup on exit for PID 12073
+[HAMI-core Msg(12073:134772295302912:multiprocess_memory_limit.c:898)]: Exit cleanup complete for PID 12073
+status 0, 583 s
+basal-engine: device cuda NVIDIA L40S (sm_89), cuda operators, pinned multiply, graphs, same bits in every pass
+basal-engine: precision mixed16: NVIDIA L40S (sm_89) multiplies bfloat16 3.0x as fast as float32

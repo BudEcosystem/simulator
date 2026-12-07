@@ -1,0 +1,38 @@
+{
+ "repo": "convaiinnovations/laya",
+ "family": "laya",
+ "keeps_state": false,
+ "max_row_tokens": 512,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "modernbert",
+  "model_type": "modernbert",
+  "params_total": 421293830,
+  "params_embedding": 51576832,
+  "params_active": 369716998,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 1024,
+  "intermediate": 2624,
+  "vocab": 50368,
+  "layers": {
+   "full": 10,
+   "sliding": 18,
+   "window": 128
+  },
+  "linear": {},
+  "attn": {
+   "heads": 16,
+   "kv_heads": 16,
+   "head_dim": 64
+  },
+  "bidirectional": true,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 2.0
+ },
+ "layout": {
+  "kind": "per_question",
+  "readings": 1
+ }
+}

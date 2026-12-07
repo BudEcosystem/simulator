@@ -1,0 +1,71 @@
+{
+ "name": "Aurelis-2B",
+ "repo": "Leptos-ai/Aurelis-2B",
+ "revision": "1b56513618a9de9378440d3bca5e4e163f142279",
+ "family": "aurelis",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "apache-2.0",
+ "layout": {
+  "kind": "per_question",
+  "engine_layout": "code_prompt",
+  "readings": 1,
+  "row_overhead": 61,
+  "rows_packed": true,
+  "option_overhead": 19
+ },
+ "keeps_state": false,
+ "max_row_tokens": 32768,
+ "max_state_tokens": 0,
+ "max_row_readouts": 24,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 24,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "llama",
+  "params_total": 2516756480,
+  "params_embedding": 267386880,
+  "params_lm_head": 267386880,
+  "params_active": 1981982720,
+  "hidden": 2048,
+  "intermediate": 6144,
+  "layers": {
+   "total": 42,
+   "full": 42
+  },
+  "attn": {
+   "heads": 16,
+   "kv_heads": 2,
+   "head_dim": 128,
+   "kv_layers": 42
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

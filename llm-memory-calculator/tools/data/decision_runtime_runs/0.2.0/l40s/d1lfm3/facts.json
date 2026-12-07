@@ -1,0 +1,73 @@
+{
+ "name": "LiquidAI d1-2B",
+ "repo": "LiquidAI/d1-2B",
+ "revision": "a6bce774e6dde338dcc3036ceb5d91f78bf4c19e",
+ "family": "d1lfm3",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "other",
+ "layout": {
+  "kind": "one_sequence",
+  "engine_layout": "span_prompt",
+  "readings": 1,
+  "row_overhead": 27,
+  "rows_packed": true,
+  "question_overhead": 22,
+  "option_overhead": 2
+ },
+ "keeps_state": false,
+ "max_row_tokens": 32768,
+ "max_state_tokens": 0,
+ "max_row_readouts": 2097,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 128,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "lfm3",
+  "params_total": 1728801536,
+  "params_embedding": 262144000,
+  "params_lm_head": 0,
+  "params_active": 1466657536,
+  "hidden": 2048,
+  "intermediate": 7680,
+  "layers": {
+   "total": 24,
+   "conv": 13,
+   "full": 6,
+   "sliding": 5,
+   "window": 256
+  },
+  "attn": {
+   "heads": 16,
+   "kv_heads": 4,
+   "head_dim": 128,
+   "kv_layers": 11
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "mixed16"
+ },
+ "limits_by_device": {
+  "cpu_amx": {},
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

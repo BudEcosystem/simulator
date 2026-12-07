@@ -1,0 +1,43 @@
+{
+ "repo": "vllm-sr/d3-mini",
+ "family": "code_readout",
+ "keeps_state": false,
+ "max_row_tokens": null,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "qwen3_5",
+  "model_type": "qwen3_5_text",
+  "params_total": 4206404096,
+  "params_embedding": 635699200,
+  "params_active": 3570704896,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 2560,
+  "intermediate": 9216,
+  "vocab": 248320,
+  "layers": {
+   "full": 8,
+   "linear": 24
+  },
+  "linear": {
+   "heads": 32,
+   "key_dim": 128,
+   "value_dim": 128,
+   "channels": 8192
+  },
+  "attn": {
+   "heads": 16,
+   "kv_heads": 4,
+   "head_dim": 256,
+   "kv_layers": 8
+  },
+  "bidirectional": true,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 2.0
+ },
+ "layout": {
+  "kind": "per_question",
+  "readings": 1
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "name": "EXAONE-4.0-1.2B-JEV v0.3",
+ "repo": "carrtesy/EXAONE-4.0-1.2B-JEV",
+ "revision": "bc5012eabb1c5231cafec849843e51bbb5fb9630",
+ "family": "exaone",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "other",
+ "layout": {
+  "kind": "per_question",
+  "engine_layout": "code_prompt",
+  "readings": 2,
+  "row_overhead": 101,
+  "rows_packed": true,
+  "option_overhead": 39
+ },
+ "keeps_state": false,
+ "max_row_tokens": 65536,
+ "max_state_tokens": 0,
+ "max_row_readouts": 24,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 24,
+ "max_questions": 64,
+ "backbone": {
+  "kind": "exaone4",
+  "params_total": 1279391488,
+  "params_embedding": 209715200,
+  "params_lm_head": 0,
+  "params_active": 1069676288,
+  "hidden": 2048,
+  "intermediate": 4096,
+  "layers": {
+   "total": 30,
+   "full": 30
+  },
+  "attn": {
+   "heads": 32,
+   "kv_heads": 8,
+   "head_dim": 64,
+   "kv_layers": 30
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.0,
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {
+   "max_auto_backlog_ms": 2000.0
+  },
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

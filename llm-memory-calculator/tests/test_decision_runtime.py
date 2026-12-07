@@ -196,7 +196,8 @@ def test_calibration_file_is_reproduced_by_the_tool(tmp_path):
     results = sorted(os.path.join(BASELINES, f) for f in os.listdir(BASELINES))
     assert _tool().main([*results, "--runtime", "0.1.0", "--out", str(out)]) == 0
     shipped = json.load(open(calibration._PATH))["entries"]
-    assert json.load(open(out))["entries"] == shipped
+    # DM4's per-family entries (runtime 0.1.0 baselines); DM5's per-model ones are checked in test_decision_runtime_dm5
+    assert json.load(open(out))["entries"] == {k: v for k, v in shipped.items() if not v.get("model")}
 
 
 def test_calibration_seeds():
@@ -234,8 +235,9 @@ def test_the_tool_refuses_an_unknown_precision():
 
 
 def test_calibration_runtime_not_newer_than_the_engine_row():
-    # TC-DO-07: the bud-connect row lists Bud-Decision-Runtime 0.1.0
-    assert calibration._version_key(dr.runtime_version()) <= calibration._version_key("0.1.0")
+    # TC-DO-07: the calibration is never newer than the runtime the engine rows list. DM5's entries were measured on
+    # 0.2.0, so this release ships with the rows' move to 0.2.0 (spec 031 D-48, wave 5a), not before it
+    assert calibration._version_key(dr.runtime_version()) <= calibration._version_key("0.2.0")
 
 
 @pytest.mark.parametrize("device,family,basis", [
@@ -289,7 +291,8 @@ def test_gpu_peak(device, precision, tflops):
 
 def test_estimate_is_below_every_measured_entry_of_its_type():
     entries = calibration.load()
-    low = min(e.eff for e in entries if e.device_type == "cuda" and e.precision == "mixed16")
+    # DM4's families are estimated from DM4's per-family entries only (a DM5 entry is one model's own backbone)
+    low = min(e.eff for e in entries if e.device_type == "cuda" and e.precision == "mixed16" and not e.model)
     _, eff, basis = calibration.lookup(H100, plan.resolve_hardware(H100), "mixed16", "laya", "encoder")
     assert basis == dr.ESTIMATED and eff == pytest.approx(low * calibration.ESTIMATE_FACTOR)
 
@@ -418,13 +421,23 @@ def test_kev_fits_the_card_it_was_measured_on():
     p = dr.size(_facts("kev"), RTX3050, workload=_kev_wl())
     assert p.refused is None and p.calls_per_replica > 0
     assert plan.MIN_STATE_CACHE_MB <= p.state_cache_mb < plan.DEFAULT_STATE_CACHE_MB
-    assert p.state_bytes == p.state_cache_mb * 2**20 and p.max_pass_tokens == plan.MAX_PASS_TOKENS
+    # DM5 spike: the runtime refuses at start a cache that cannot hold one state of max_state tokens (Kev 0.6B at
+    # 512 MB). Kev's max_state is 65,536 unless the deployment names one, so the cache keeps that much and the pass
+    # ceiling gives way instead
+    one_state = (65_536 + plan.GOLDEN_RESERVE_TOKENS) * _facts("kev").kv_bytes_per_token(2.0)
+    assert p.state_bytes >= one_state and p.state_bytes == p.state_cache_mb * 2**20
+    assert p.max_pass_tokens < plan.MAX_PASS_TOKENS and "max_pass_tokens" in p.limits
     assert p.total_bytes <= plan.GPU_UTIL_MAX * 4 * GIB
 
 
-def test_a_named_state_cache_is_kept():
+def test_a_named_state_cache_is_kept_down_to_one_max_state():
+    """Runtime 0.2.0 refuses at start a cache that cannot hold one state of max_state tokens (``models/kev.py``), 0
+    included: a smaller named cache is raised to that floor, a larger one is kept (and refused when it does not fit)."""
     k = _facts("kev")
-    assert dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=0).state_bytes == 0
+    from llm_memory_calculator.decision_runtime.plan import _min_state_bytes
+
+    zero = dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=0)
+    assert zero.state_bytes >= _min_state_bytes(k, _kev_wl(), zero.precision) > 0
     p = dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=2048)
     assert p.calls_per_replica == 0 and "state cache of 2,048 MiB" in p.refused
 

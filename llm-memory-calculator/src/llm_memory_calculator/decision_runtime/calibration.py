@@ -35,7 +35,12 @@ ESTIMATE_FACTOR = 0.8
 #: ``estimated``) the plan assumes that CPU sustains the measured one's clock, which a laptop's turbo overstates
 CPU_NOMINAL_GHZ = 2.0
 #: multiply FLOPs per cycle per core: AMX bfloat16 tiles, AVX-512 (two FMA ports) and AVX2 float32
-_CPU_FLOPS_PER_CYCLE = {("amx", "mixed16"): 1024.0, "avx512": 64.0, "avx2": 32.0}
+#: AVX-512 BF16's vdpbf16ps does two bfloat16 products per float32 lane, so twice the float32 rate
+_CPU_FLOPS_PER_CYCLE = {("amx", "mixed16"): 1024.0, ("avx512", "mixed16"): 128.0, "avx512": 64.0, "avx2": 32.0}
+
+
+def _per_cycle(isa: str, precision: str) -> float:
+    return _CPU_FLOPS_PER_CYCLE.get((isa, precision)) or _CPU_FLOPS_PER_CYCLE["avx512" if isa != "avx2" else "avx2"]
 #: float32 (no TF32) over the dense 16-bit tensor rate the hardware table holds, by compute capability: the
 #: data-center dies keep far fewer float32 lanes per tensor FLOP than the GA10x / AD10x parts (0.25).
 #: V100 15.7 of 125, T4 8.1 of 65, A100 19.5 of 312, H100 SXM 67 of 989.5, B200 80 of 2250 TFLOPS.
@@ -47,6 +52,8 @@ _FP32_SHARE_TENSOR, _FP32_SHARE_NO_TENSOR = 0.25, 0.5
 _CPU_NOISE = re.compile(r"\(r\)|\(tm\)|@.*$|\b\d+(st|nd|rd|th)\s+gen\b|\b(intel|amd|cpu|processor|\d+-core)\b")
 
 CALIBRATED, SAME_ARCHITECTURE, ESTIMATED = "calibrated", "same-architecture", "estimated"
+#: DM5 (FRD §5.18.6 step 7): another model of the same backbone kind measured on this device class
+SAME_BACKBONE = "same-backbone"
 
 
 @dataclass(frozen=True)
@@ -65,6 +72,9 @@ class Entry:
     threads: Optional[int]
     runtime: str
     source: str
+    model: str = ""                # DM5: the repository measured, when the entry is a model's own
+    backbone: str = ""             # DM5: the backbone kind (``qwen3_5``, ``modernbert``, ...)
+    cost_basis: str = "flops"      # DM5: what ``eff`` divides: FLOPs, or the layer-width work (FRD §5.18.6 step 9)
 
 
 @lru_cache(maxsize=4)
@@ -78,7 +88,8 @@ def load(path: str = _PATH) -> Tuple[Entry, ...]:
             precision=e["precision"], family=e["family"], kind=e["kind"], eff=float(e["eff"]),
             t_pass_min_ms=float(e["t_pass_min_ms"]), act_bytes_per_token=e.get("act_bytes_per_token"),
             context_bytes=e.get("context_bytes"), threads=e.get("threads"), runtime=str(e.get("runtime") or ""),
-            source=str(e.get("source") or ""),
+            source=str(e.get("source") or ""), model=str(e.get("model") or ""), backbone=str(e.get("backbone") or ""),
+            cost_basis=str(e.get("cost_basis") or "flops"),
         ))
     return tuple(entries)
 
@@ -102,11 +113,41 @@ def device_type(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]
     return device_kind(device, hardware) or "unsupported"
 
 
+#: "Intel Family 6 Model 173 CPU": NFD's CPUID family and model, which budcluster reports in place of the marketing name
+_CPUID = re.compile(r"\b(intel|amd)\s+family\s+(\d+)\s+model\s+(\d+)", re.I)
+#: the CPUs calibrated by marketing name (lscpu), mapped to their CPUID family and model, so a node NFD reports by
+#: CPUID matches the measurement of its microarchitecture (pde-ditto 2026-12-05: the PNAP Xeon 6767P never matched)
+_SKU_CPUID = {"xeon-6767p": "intel-6-173"}   # Granite Rapids, P-core
+
+
 def cpu_model(device: Mapping[str, Any]) -> str:
-    """A CPU's model from its name: ``Intel(R) Xeon(R) 6767P`` -> ``xeon-6767p``; ``unknown`` when it has none."""
+    """A CPU's class: its CPUID family and model where known (``intel-6-173``), else its name (``Intel(R) Xeon(R)
+    6767P`` -> ``xeon-6767p``); ``unknown`` when it has neither. Compare classes through ``canonical_class``."""
+    for key in ("model", "raw_name", "name", "cpu", "model_name"):
+        found = _CPUID.search(str(device.get(key) or ""))
+        if found:
+            return f"{found.group(1).lower()}-{int(found.group(2))}-{int(found.group(3))}"
     name = str(device.get("raw_name") or device.get("name") or device.get("cpu") or device.get("model_name") or "")
-    words = re.findall(r"[a-z0-9]+", _CPU_NOISE.sub(" ", name.lower()))
-    return "-".join(words) or "unknown"
+    return "-".join(re.findall(r"[a-z0-9]+", _CPU_NOISE.sub(" ", name.lower()))) or "unknown"
+
+
+def canonical_class(device_class: str) -> str:
+    """A recorded device class in today's naming (``cpu-xeon-6767p`` -> ``cpu-intel-6-173``); GPUs unchanged."""
+    if device_class.startswith("cpu-"):
+        return "cpu-" + _SKU_CPUID.get(device_class[4:], device_class[4:])
+    return device_class
+
+
+def class_aliases(device_class: str) -> Tuple[str, ...]:
+    """Every name a device class may be recorded under: itself, its canonical class, and the marketing names that map
+    to it (``cpu-intel-6-173`` -> also ``cpu-xeon-6767p``), so a catalog keyed either way matches."""
+    out = [device_class]
+    canon = canonical_class(device_class)
+    if canon not in out:
+        out.append(canon)
+    if canon.startswith("cpu-"):
+        out += [f"cpu-{sku}" for sku, cpuid in _SKU_CPUID.items() if f"cpu-{cpuid}" == canon and f"cpu-{sku}" not in out]
+    return tuple(out)
 
 
 def device_class(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]) -> str:
@@ -137,8 +178,7 @@ def peak_flops(
         return None
     if kind == CPU:
         isa = cpu_isa(device)
-        per_cycle = _CPU_FLOPS_PER_CYCLE.get((isa, precision)) or _CPU_FLOPS_PER_CYCLE["avx512" if isa != "avx2" else "avx2"]
-        return max(int(threads or 1), 1) * CPU_NOMINAL_GHZ * 1e9 * per_cycle
+        return max(int(threads or 1), 1) * CPU_NOMINAL_GHZ * 1e9 * _per_cycle(isa, precision)
     tflops = (hardware or {}).get("Flops")
     try:
         tflops = float(tflops)
@@ -167,13 +207,78 @@ def fp32_share(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]])
 
 def lookup(
     device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]], precision: str, family: str, kind: str,
-    *, path: str = _PATH,
+    *, path: str = _PATH, model: str = "", backbone: str = "", cost_basis: str = "flops",
 ) -> Tuple[Optional[Entry], float, str]:
     """(entry, efficiency to use, basis). The entry is None only when the calibration holds nothing for the device
-    type at all."""
-    entries = load(path)
+    type at all.
+
+    DM5 order (FRD §5.18.6 step 7), first hit wins: this model on this device class and precision; this family; this
+    backbone kind (``same-backbone``); DM4's same-architecture step; the estimate from this backbone kind elsewhere;
+    and, for a kind measured nowhere (D-54 as amended 2026-12-05), the estimate from the lowest efficiency measured on
+    the device type. The entry is None only when nothing at all is measured on the device type."""
+    # an efficiency divides one kind of work: an entry measured on another cost basis says nothing here
+    entries = tuple(e for e in load(path) if (e.cost_basis or "flops") == (cost_basis or "flops"))
     dtype = device_type(device, hardware)
     dclass, arch = device_class(device, hardware), architecture(device, hardware)
+    here = [
+        e for e in entries
+        if e.device_type == dtype and canonical_class(e.device_class) == canonical_class(dclass)
+        and e.precision == precision
+    ]
+    if model:
+        own = [e for e in here if e.model == model]
+        if own:
+            return own[0], own[0].eff, CALIBRATED
+    # a family entry (DM4's, no model) describes one backbone: a catalog model of another backbone never takes it
+    fam = [e for e in here if e.family == family and not e.model and (not backbone or e.backbone == backbone)]
+    if fam:
+        return fam[0], fam[0].eff, CALIBRATED
+    if backbone:
+        kin = [e for e in here if e.backbone == backbone]
+        if kin:
+            low = min(kin, key=lambda e: e.eff)
+            return low, low.eff, SAME_BACKBONE
+        arch_kin = [e for e in entries if e.device_type == dtype and e.architecture == arch and e.precision == precision
+                    and e.backbone == backbone]
+        if arch_kin:
+            low = min(arch_kin, key=lambda e: e.eff)
+            return low, low.eff, SAME_ARCHITECTURE
+        any_kin = [e for e in entries if e.device_type == dtype and e.backbone == backbone]
+        if any_kin:
+            low = min(any_kin, key=lambda e: e.eff)
+            return low, _carried(low, dtype, arch, precision, cost_basis) * ESTIMATE_FACTOR, ESTIMATED
+        # FRD D-54 as amended 2026-12-05: a backbone kind measured nowhere is sized from its own architecture (the
+        # work is its counted FLOPs or layer widths); only the efficiency is borrowed, the lowest measured on this
+        # device type and cost basis, of any kind, x the estimate factor. Its memory stays the analytic estimate.
+        any_device = [e for e in entries if e.device_type == dtype]
+        if any_device:
+            low = min(any_device, key=lambda e: e.eff)
+            return low, _carried(low, dtype, arch, precision, cost_basis) * ESTIMATE_FACTOR, ESTIMATED
+        return None, 0.0, ESTIMATED
+    # DM4's families are sized from their configs (no backbone kind): only DM4's per-family entries describe them; a DM5
+    # entry is one model's on its own backbone and cost basis (Kev 0.8B is Qwen3.5, Kev 0.5B Qwen2.5)
+    return _lookup_dm4(tuple(e for e in entries if not e.model), dtype, dclass, arch, precision, family, kind)
+
+
+def _carried(entry: Entry, dtype: str, arch: str, precision: str, cost_basis: str) -> float:
+    """The entry's efficiency as it applies on this device.
+
+    A ``layer_width`` cost on a CPU is per-token vector arithmetic (norms, the DeltaNet recurrence, activations), not
+    the matrix units: on another instruction set the measured rate per thread carries over, not the efficiency of the
+    measured CPU's matrix peak. Efficiencies are against ``peak_flops`` (threads x clock x the ISA's multiply FLOPs per
+    cycle), so carrying the rate rescales the efficiency by the two ISAs' per-cycle ratio. Without this an AMX Xeon's
+    entry sized d3-lite on Zen 4 at 21.65 s a call against ~0.28 s measured (pde-ditto 2026-12-05). A ``flops`` cost is
+    matrix-bound and keeps its efficiency of the device's own peak.
+    """
+    if dtype != CPU or (cost_basis or "flops") != "layer_width" or entry.architecture == arch:
+        return entry.eff
+    there = str(entry.architecture or "").removeprefix("cpu-") or "avx512"
+    here = str(arch or "").removeprefix("cpu-") or "avx512"
+    return entry.eff * _per_cycle(there, entry.precision) / _per_cycle(here, precision)
+
+
+def _lookup_dm4(entries, dtype, dclass, arch, precision, family, kind) -> Tuple[Optional[Entry], float, str]:
+    """DM4's lookup for the four families sized from their configs (no backbone kind)."""
 
     def best(cands, *, lowest: bool = False, any_kind: bool = False) -> Optional[Entry]:
         cands = list(cands)
@@ -183,7 +288,11 @@ def lookup(
         of_kind = [e for e in cands if e.kind == kind] or (cands if any_kind else [])
         return min(of_kind, key=lambda e: e.eff) if of_kind else None
 
-    exact = best(e for e in entries if e.device_type == dtype and e.device_class == dclass and e.precision == precision)
+    exact = best(
+        e for e in entries
+        if e.device_type == dtype and canonical_class(e.device_class) == canonical_class(dclass)
+        and e.precision == precision
+    )
     if exact:
         return exact, exact.eff, CALIBRATED
     arch_match = best(e for e in entries if e.device_type == dtype and e.architecture == arch and e.precision == precision)

@@ -1,0 +1,38 @@
+{
+ "repo": "LiquidAI/d1-omni-600M",
+ "family": "d1omni",
+ "keeps_state": false,
+ "max_row_tokens": null,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "lfm2",
+  "model_type": "d1_omni",
+  "params_total": 501317906,
+  "params_embedding": 67108864,
+  "params_active": 434209042,
+  "params_lm_head": 0,
+  "tied_embeddings": false,
+  "hidden": 1024,
+  "intermediate": 6656,
+  "vocab": 65536,
+  "layers": {
+   "full": 6,
+   "conv": 10
+  },
+  "linear": {},
+  "attn": {
+   "heads": 16,
+   "kv_heads": 8,
+   "head_dim": 64,
+   "kv_layers": 6
+  },
+  "bidirectional": true,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 4.0
+ },
+ "layout": {
+  "kind": "per_question",
+  "readings": 1
+ }
+}

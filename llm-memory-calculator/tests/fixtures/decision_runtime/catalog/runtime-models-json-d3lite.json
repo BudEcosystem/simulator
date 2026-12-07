@@ -1,0 +1,86 @@
+{
+ "schema": "bud-decision-runtime/models/1",
+ "engine": {
+  "version": "0.2.0",
+  "features": [
+   "max_row_tokens",
+   "cache_salt",
+   "peak_memory",
+   "pass_curve_metric"
+  ]
+ },
+ "model": {
+  "name": "vLLM-SR d3-lite (0.8B)",
+  "repo": "vllm-sr/d3-lite",
+  "revision": "6c01fba14e74f63b70e1ef442b0b6d1b934339d5",
+  "family": "code_readout",
+  "options": {},
+  "bases": {},
+  "source": "huggingface",
+  "licence": "apache-2.0",
+  "layout": {
+   "kind": "per_question",
+   "engine_layout": "code_prompt",
+   "readings": 1,
+   "row_overhead": 84,
+   "rows_packed": true
+  },
+  "keeps_state": false,
+  "max_row_tokens": 16384,
+  "max_state_tokens": 0,
+  "max_row_readouts": 255,
+  "types": [
+   "choice",
+   "noul"
+  ],
+  "max_options": 255,
+  "max_questions": 64,
+  "backbone": {
+   "kind": "qwen3_5",
+   "params_total": 752654144,
+   "params_embedding": 254279680,
+   "params_active": 752654144,
+   "hidden": 1024,
+   "intermediate": 3584,
+   "layers": {
+    "total": 24,
+    "linear": 18,
+    "full": 6
+   },
+   "attn": {
+    "heads": 8,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "kv_layers": 6
+   },
+   "bidirectional": true,
+   "stored_bytes": 2.001,
+   "deltanet": {
+    "heads": 16,
+    "key_heads": 16,
+    "key_dim": 128,
+    "value_dim": 128,
+    "channels": 6144,
+    "conv": 4
+   },
+   "counted": "build"
+  },
+  "precision_by_device": {
+   "cpu_amx": "mixed16",
+   "gpu_small": "mixed16",
+   "gpu_large": "mixed16",
+   "gpu_no_kernels": "float32"
+  },
+  "limits_by_device": {
+   "cpu_amx": {
+    "max_auto_backlog_ms": 2000.0
+   },
+   "gpu_small": {},
+   "gpu_large": {}
+  },
+  "cost_basis": {
+   "cpu": "layer_width"
+  },
+  "measured": {}
+ }
+}

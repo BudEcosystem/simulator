@@ -1,0 +1,75 @@
+{
+ "name": "MoDe-S",
+ "repo": "newrexlabs/MoDe-S",
+ "revision": "7a0d5c2b4e3b8e0f2d7f53ec27055e4db7e202a8",
+ "family": "mode",
+ "options": {},
+ "bases": {},
+ "source": "huggingface",
+ "licence": "other",
+ "layout": {
+  "kind": "one_sequence",
+  "engine_layout": "slot_prompt",
+  "readings": 1,
+  "row_overhead": 19,
+  "rows_packed": true,
+  "question_overhead": 15,
+  "option_overhead": 4
+ },
+ "keeps_state": false,
+ "max_row_tokens": 8192,
+ "max_state_tokens": 0,
+ "max_row_readouts": 4112,
+ "types": [
+  "choice",
+  "noul"
+ ],
+ "max_options": 255,
+ "max_questions": 16,
+ "backbone": {
+  "kind": "mobilemoe",
+  "params_total": 1268107953,
+  "params_embedding": 98500608,
+  "params_lm_head": 0,
+  "params_active": 178703025,
+  "hidden": 768,
+  "intermediate": 384,
+  "layers": {
+   "total": 20,
+   "full": 20
+  },
+  "attn": {
+   "heads": 12,
+   "kv_heads": 4,
+   "head_dim": 64,
+   "kv_layers": 20
+  },
+  "bidirectional": false,
+  "stored_bytes": 2.007,
+  "experts": {
+   "count": 60,
+   "per_token": 4,
+   "intermediate": 0
+  },
+  "counted": "build"
+ },
+ "precision_by_device": {
+  "cpu_amx": "mixed16",
+  "gpu_small": "mixed16",
+  "gpu_large": "mixed16",
+  "gpu_no_kernels": "float32"
+ },
+ "limits_by_device": {
+  "cpu_amx": {},
+  "gpu_small": {},
+  "gpu_large": {}
+ },
+ "cost_basis": {},
+ "measured": {},
+ "engine_features": [
+  "max_row_tokens",
+  "cache_salt",
+  "peak_memory",
+  "pass_curve_metric"
+ ]
+}

@@ -646,6 +646,50 @@ HARDWARE_CONFIGS: Dict[str, Dict[str, Any]] = {
         'tdp_watts': 170,
         'aliases': ['RTX3060', 'RTX 3060', 'rtx_3060', 'NVIDIA RTX 3060', 'GeForce RTX 3060', 'RTX3060 12GB']
     },
+    'T4_GPU': {
+        'name': 'T4_GPU',
+        'Flops': 65,  # Tensor Core FP16 TFLOPS, dense (8.1 FP32 TFLOPS); NVIDIA T4 datasheet
+        'Memory_size': 16,
+        'Memory_BW': 320,
+        'ICN': 32,  # PCIe 3.0 x16
+        'tdp_watts': 70,
+        'real_values': True,
+        'type': 'gpu',
+        'manufacturer': 'NVIDIA',
+        'architecture': 'TURING',
+        'generation': 'Data Center GPU',
+        'compute_capability': '7.5',
+        'release_year': 2018,
+        'tensor_cores': 'gen2',  # Turing: float16 tensor cores, no bfloat16
+        'rt_cores': 'gen1',
+        'memory_type': 'GDDR6',
+        'interconnect': 'pcie3',
+        'interconnect_bandwidth_gbps': 32,
+        'pci_ids': ['1eb8'],
+        'aliases': ['T4', 'Tesla T4', 'Tesla-T4', 'NVIDIA T4', 'NVIDIA Tesla T4', 'NVIDIA-Tesla-T4', 'T4-16GB'],
+    },
+    'L4_GPU': {
+        'name': 'L4_GPU',
+        'Flops': 121,  # Tensor Core FP16/BF16 TFLOPS, dense (242 with sparsity); NVIDIA L4 datasheet
+        'Memory_size': 24,
+        'Memory_BW': 300,
+        'ICN': 64,  # PCIe 4.0 x16
+        'tdp_watts': 72,
+        'real_values': True,
+        'type': 'gpu',
+        'manufacturer': 'NVIDIA',
+        'architecture': 'ADA_LOVELACE',
+        'generation': 'Data Center GPU',
+        'compute_capability': '8.9',
+        'release_year': 2023,
+        'tensor_cores': 'gen4',
+        'rt_cores': 'gen3',
+        'memory_type': 'GDDR6',
+        'interconnect': 'pcie4',
+        'interconnect_bandwidth_gbps': 64,
+        'pci_ids': ['27b8'],
+        'aliases': ['L4', 'NVIDIA L4', 'NVIDIA-L4', 'L4-24GB'],
+    },
     'A10_GPU': {
         'name': 'A10_GPU',
         'Flops': 125,  # FP16 Tensor TFLOPS

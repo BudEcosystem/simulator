@@ -1,0 +1,38 @@
+{
+ "repo": "tardellirs/crivo-1b",
+ "family": "crivo",
+ "keeps_state": false,
+ "max_row_tokens": 32768,
+ "max_state_tokens": null,
+ "backbone": {
+  "kind": "modernbert",
+  "model_type": "modernbert",
+  "params_total": 1031276289,
+  "params_embedding": 90261248,
+  "params_active": 941015041,
+  "params_lm_head": 0,
+  "tied_embeddings": true,
+  "hidden": 1792,
+  "intermediate": 3840,
+  "vocab": 50369,
+  "layers": {
+   "full": 10,
+   "sliding": 18,
+   "window": 128
+  },
+  "linear": {},
+  "attn": {
+   "heads": 28,
+   "kv_heads": 28,
+   "head_dim": 64
+  },
+  "bidirectional": true,
+  "layers_cut": null,
+  "params_cut_away": 0,
+  "stored_bytes": 4.0
+ },
+ "layout": {
+  "kind": "per_question",
+  "readings": 1
+ }
+}
