@@ -138,6 +138,18 @@ def canonical_class(device_class: str) -> str:
     return device_class
 
 
+def class_aliases(device_class: str) -> Tuple[str, ...]:
+    """Every name a device class may be recorded under: itself, its canonical class, and the marketing names that map
+    to it (``cpu-intel-6-173`` -> also ``cpu-xeon-6767p``), so a catalog keyed either way matches."""
+    out = [device_class]
+    canon = canonical_class(device_class)
+    if canon not in out:
+        out.append(canon)
+    if canon.startswith("cpu-"):
+        out += [f"cpu-{sku}" for sku, cpuid in _SKU_CPUID.items() if f"cpu-{cpuid}" == canon and f"cpu-{sku}" not in out]
+    return tuple(out)
+
+
 def device_class(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]) -> str:
     """A GPU's hardware-table name (``RTX3050_LAPTOP_GPU``); a CPU's model (``cpu-xeon-6767p``)."""
     if is_cpu(device):
@@ -217,7 +229,8 @@ def lookup(
         own = [e for e in here if e.model == model]
         if own:
             return own[0], own[0].eff, CALIBRATED
-    fam = [e for e in here if e.family == family and not e.model]
+    # a family entry (DM4's, no model) describes one backbone: a catalog model of another backbone never takes it
+    fam = [e for e in here if e.family == family and not e.model and (not backbone or e.backbone == backbone)]
     if fam:
         return fam[0], fam[0].eff, CALIBRATED
     if backbone:

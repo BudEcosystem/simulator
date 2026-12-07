@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..kv.infra import DEVICE_CTX_BYTES_CUDA, GPU_UTIL_MAX_CENTI, device_model_key
 from . import calibration
@@ -138,14 +138,15 @@ def call_work(facts: DecisionFacts, workload: Mapping[str, Any]) -> Tuple[int, f
             )
         return reads * row, reads * row * facts.flops_per_token(row), row, None
     if facts.layout == BRANCH:
-        state += over                                  # the state row carries the layout's fixed tokens
-        question += q_over
-        row = state + question
+        # max_state bounds the workload's state; the layout's fixed tokens ride on the state row beside it
         if facts.max_state_tokens and state > facts.max_state_tokens:
-            return 0, 0.0, row, (
+            return 0, 0.0, state + over + question + q_over, (
                 f"a state of {state:,} tokens is over the {facts.family} family's {facts.max_state_tokens:,}-token "
                 "state limit: the runtime refuses it"
             )
+        state += over                                  # the state row carries the layout's fixed tokens
+        question += q_over
+        row = state + question
         if facts.max_question_tokens and question > facts.max_question_tokens:
             return 0, 0.0, row, (
                 f"a question of {question:,} tokens is over the {facts.family} family's "
@@ -300,8 +301,9 @@ def size(
 
     ``memory_budget_bytes`` is what the caller's memory gate leaves the replica's weights, activations and state; on
     a GPU the card bounds them too (94% of it, less the CUDA context reserve), whichever is smaller. ``state_cache_mb``
-    is the state cache the deployment names (0 keeps no states); when it names none the plan sizes it, at most the
-    runtime's default 2 GiB, and reports it as ``state_cache_mb``.
+    is the state cache the deployment names; when it names none the plan sizes it, at most the runtime's default 2 GiB,
+    and reports it as ``state_cache_mb``. A family that keeps states gets at least one state of its ``max_state`` (the
+    runtime refuses a smaller cache at start, 0 included), whatever the deployment names.
     """
     try:
         return _size(facts, device, workload=workload, precision=precision, threads=threads,
@@ -318,25 +320,34 @@ def _refused(precision: str, reason: str, precision_reason: str = "") -> Decisio
     )
 
 
+def _device_keys(device, hardware, cpu: bool) -> List[str]:
+    """The catalog's per-device keys for this device, most specific first: the device class under each name it may
+    be recorded by, then "cpu-<isa>" / "cpu_amx" / "cpu", or "gpu_no_kernels" / "cuda>=<cc>" / "cuda>=8.0" or
+    "cuda<8.0" / "cuda<=8GiB" / the GPU size class / "cuda"."""
+    from .precision import compute_capability, cpu_isa
+    keys = list(calibration.class_aliases(calibration.device_class(device, hardware)))
+    if cpu:
+        isa = cpu_isa(device)
+        return keys + [f"cpu-{isa}"] + (["cpu_amx"] if isa == "amx" else []) + ["cpu"]
+    cc = compute_capability(device, hardware)
+    if cc is not None and cc < KERNELS_MIN_CC:
+        # the runtime's Triton kernels need compute capability 7.0; without them it runs the portable operators
+        keys.append("gpu_no_kernels")
+    if cc is not None:
+        keys += [f"cuda>={cc:.1f}", "cuda>=8.0" if cc >= 8.0 else "cuda<8.0"]
+    card = _device_bytes(device, hardware)
+    if card and card <= 8 * GIB:
+        keys.append("cuda<=8GiB")
+    return keys + [_gpu_size_class(device, hardware), "cuda"]
+
+
 def _catalog_precision(facts, device, hardware, cpu: bool) -> Optional[Tuple[str, str]]:
     """The precision the catalog records for the model on this device class (D-57), most specific key first:
     the device class, then "cuda>=8.0" / "cuda" or "cpu-amx" / "cpu"."""
     table = getattr(facts, "precision_by_device", None) or {}
     if not table:
         return None
-    from .precision import compute_capability, cpu_isa
-    keys = [calibration.device_class(device, hardware)]
-    if cpu:
-        keys += [f"cpu-{cpu_isa(device)}"] + (["cpu_amx"] if cpu_isa(device) == "amx" else []) + ["cpu"]
-    else:
-        cc = compute_capability(device, hardware)
-        if cc is not None and cc < KERNELS_MIN_CC:
-            # the runtime's Triton kernels need compute capability 7.0; without them it runs the portable operators
-            keys.append("gpu_no_kernels")
-        if cc is not None:
-            keys += [f"cuda>={cc:.1f}", "cuda>=8.0" if cc >= 8.0 else "cuda<8.0"]
-        keys += [_gpu_size_class(device, hardware), "cuda"]
-    for key in keys:
+    for key in _device_keys(device, hardware, cpu):
         value = table.get(key)
         if value in PRECISIONS:
             return value, f"{value}: the runtime's benchmark of this model on {key}"
@@ -349,16 +360,7 @@ def _catalog_limits(facts, device, hardware, cpu: bool) -> Dict[str, float]:
     table = getattr(facts, "limits_by_device", None) or {}
     if not table:
         return {}
-    keys = [calibration.device_class(device, hardware)]
-    if cpu:
-        from .precision import cpu_isa
-        keys += (["cpu_amx"] if cpu_isa(device) == "amx" else []) + ["cpu"]
-    else:
-        card = _device_bytes(device, hardware)
-        if card and card <= 8 * GIB:
-            keys.append("cuda<=8GiB")
-        keys += [_gpu_size_class(device, hardware), "cuda"]
-    for key in keys:
+    for key in _device_keys(device, hardware, cpu):
         if isinstance(table.get(key), Mapping):
             return dict(table[key])
     return {}
@@ -374,7 +376,10 @@ def _gpu_size_class(device, hardware) -> str:
 def _own(facts, device, hardware, precision: str) -> Optional[Mapping[str, Any]]:
     """The model's own benchmark on this device class and precision (C11 ``measured``), if the catalog has it."""
     table = getattr(facts, "measured", None) or {}
-    return table.get(f"{calibration.device_class(device, hardware)}/{precision}")
+    for name in calibration.class_aliases(calibration.device_class(device, hardware)):
+        if f"{name}/{precision}" in table:
+            return table[f"{name}/{precision}"]
+    return None
 
 
 def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory_budget_bytes) -> DecisionPlan:
@@ -429,6 +434,7 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
                                            model=getattr(facts, "model", ""),
                                            backbone=getattr(facts, "backbone_kind", ""), cost_basis=basis_kind)
     own = _own(facts, device, hardware, chosen)
+    entry_basis = basis                                # what the entry is to this device, before the model's own eff
     t_pass_min = entry.t_pass_min_ms if entry is not None else 0.0
     if own:
         if own.get("eff") and (own.get("cost_basis") or "flops") == basis_kind:
@@ -438,7 +444,7 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
     peak = calibration.peak_flops(device, hardware, chosen, n_threads)
     model_limits = _catalog_limits(facts, device, hardware, cpu)
 
-    memory, per_token, memory_basis = _memory(facts, cpu=cpu, precision=chosen, entry=entry, basis=basis,
+    memory, per_token, memory_basis = _memory(facts, cpu=cpu, precision=chosen, entry=entry, basis=entry_basis,
                                               state_cache_mb=state_cache_mb, row=row, own=own,
                                               model_limits=model_limits)
     n_rows = rows_per_call(facts, workload)
@@ -633,7 +639,9 @@ def _memory(
         activation = max(float(peak) - weights - overhead - bench_state, 0.0)
         bench_pass = float((own or {}).get("max_pass_tokens") or pass_tokens)
         per_token = activation / max(bench_pass, 1.0)
-        pass_tokens = int(bench_pass)
+        # the runtime raises its ceiling to the longest row it is sent, past the benchmark's
+        pass_tokens = max(int(bench_pass), min_pass_tokens(facts, row))
+        activation = per_token * pass_tokens
         memory_basis = "measured"
     else:
         own_family = entry is not None and entry.family == facts.family and entry.precision == precision
