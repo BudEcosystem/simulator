@@ -155,9 +155,15 @@ def test_an_entry_on_another_basis_is_not_used(cal):
     assert p.cost_basis == "layer_width" and p.calibration.endswith("layer_width")
 
 
-def test_a_backbone_measured_nowhere_is_refused(cal):
-    p = plan.size(facts("crivo1b", backbone={"kind": "t5"}), L40S, workload=wl())
-    assert p.calls_per_replica == 0 and "no calibration" in p.refused
+def test_a_backbone_measured_nowhere_is_estimated_from_its_architecture(cal):
+    """FRD D-54 as amended 2026-12-05 (owner: "don't we have arch based calculation even there is no real run? real
+    run value is only for calibration"). The work comes from the backbone's own counts; a calibration only supplies
+    the efficiency, so an unmeasured kind borrows the lowest efficiency measured on the device type, x the estimate
+    factor, and is labelled estimated."""
+    p = plan.size(facts("crivo1b", backbone={"kind": "t5"}), L40S, workload=wl(target_call_latency_ms=60000))
+    assert p.refused is None and p.calls_per_replica >= 1 and p.basis == calibration.ESTIMATED
+    cuda_flops = [e for e in cal if e.device_type == "cuda" and (e.cost_basis or "flops") == "flops"]
+    assert p.calibration == min(cuda_flops, key=lambda e: e.eff).key
 
 
 # --- rows that run alone -----------------------------------------------------------------------------------------
@@ -247,9 +253,20 @@ def test_qwen35_on_the_xeon_is_sized_on_layer_width_from_the_shipped_entries():
     assert p.refused is None and p.cost_basis == "layer_width" and p.basis == calibration.SAME_BACKBONE
 
 
-def test_a_backbone_with_no_shipped_entry_is_refused_not_estimated_from_another():
+def test_a_backbone_with_no_shipped_entry_is_estimated_conservatively():
+    """Its estimate is never faster than the same model would be with the slowest measured backbone's efficiency."""
     _shipped()
-    p = plan.size(facts("crivo1b", backbone={"kind": "t5"}, repo="example/t5"), L40S, workload=wl())
+    unmeasured = facts("crivo1b", backbone={"kind": "t5"}, repo="example/t5")
+    p = plan.size(unmeasured, L40S, workload=wl(target_call_latency_ms=60000))
+    assert p.refused is None and p.basis == calibration.ESTIMATED
+    measured = plan.size(facts("crivo1b"), L40S, workload=wl(target_call_latency_ms=60000))
+    assert p.tokens_per_second <= measured.tokens_per_second
+
+
+def test_a_device_type_with_no_measurement_at_all_is_still_refused(monkeypatch):
+    """Nothing measured on the device type: there is no efficiency to borrow."""
+    monkeypatch.setattr(calibration, "load", lambda path=None: ())
+    p = plan.size(facts("crivo1b", backbone={"kind": "t5"}), L40S, workload=wl())
     assert p.calls_per_replica == 0 and "no calibration" in p.refused
 
 
@@ -264,7 +281,7 @@ def test_the_tool_regenerates_the_shipped_entries():
                                   {"qwen3_5": {"cpu": "layer_width"}}, ["gevva"])
     with open(os.path.join(here, "src", "llm_memory_calculator", "decision_runtime", "calibration.json")) as f:
         shipped = {k: v for k, v in json.load(f)["entries"].items() if v.get("model")}
-    assert made == shipped and len(made) == 25
+    assert made == shipped and len(made) == 36   # 25 from the DM5 spike + 11 backbone kinds on the L40S (2026-12-05)
 
 
 # --- the runtime's own models.json (Bud-Decision-Runtime PR #15's format) -----------------------------------------
@@ -292,10 +309,41 @@ def test_row_limit_support_comes_from_the_engine_features():
 
 def test_the_runtimes_device_class_keys_are_read(cal):
     m, engine = _runtime_entry()
-    m = {**m, "precision_by_device": {"gpu_small": "float32", "gpu_large": "mixed16", "cpu_amx": "mixed16"}}
+    m = {**m, "precision_by_device": {"gpu_small": "mixed16", "gpu_large": "float32", "cpu_amx": "mixed16"}}
     f = facts_from_catalog(m, engine)
-    assert plan.size(f, RTX3050, workload=wl()).precision == "float32"     # 4 GiB: gpu_small
-    assert plan.size(f, L40S, workload=wl()).precision == "mixed16"        # 46 GiB: gpu_large
+    assert plan.size(f, RTX3050, workload=wl()).precision == "mixed16"     # 4 GiB: gpu_small
+    assert plan.size(f, L40S, workload=wl()).precision == "float32"        # 46 GiB: gpu_large
+
+
+def test_a_catalog_float32_falls_back_to_16_bits_when_its_weights_take_over_60_percent(cal):
+    """TC-DO-27 / FRD §5.18.6 step 6: the runtime's hardware.exact_precision keeps 16 bits when the float32 weights
+    exceed FIT_SHARE (0.6) of the card, and so does the plan, saying why."""
+    f = facts("d3lite", precision_by_device={"gpu_small": "float32", "gpu_large": "float32"})
+    small = plan.size(f, RTX3050, workload=wl())        # 0.75B x 4 B = 2.8 GiB > 0.6 x 4 GiB
+    assert small.precision == "mixed16"
+    assert "float32" in small.precision_reason and "16 bits" in small.precision_reason
+    assert plan.size(f, L40S, workload=wl()).precision == "float32"
+
+
+def test_a_gpu_without_the_runtimes_kernels_reads_gpu_no_kernels():
+    """The runtime's Triton kernels need compute capability 7.0; below it the catalog's gpu_no_kernels key is read."""
+    pascal = {"type": "cuda", "name": "Tesla P40", "mem_per_GPU_in_GB": 24, "compute_capability": "6.1"}
+    f = facts("d3lite", precision_by_device={"gpu_no_kernels": "float32", "gpu_large": "mixed16"})
+    hw = plan.resolve_hardware(pascal)
+    value, reason = plan._catalog_precision(f, pascal, hw, cpu=False)
+    assert value == "float32" and "gpu_no_kernels" in reason
+    # and a 16-bit value is never imposed on a card that runs float32 under "auto"
+    g = facts("d3lite", precision_by_device={"gpu_no_kernels": "half16"})
+    assert plan.size(g, pascal, workload=wl()).precision == "float32"
+
+
+def test_a_models_own_pass_default_bounds_every_layout(cal):
+    """FRD §5.18.6 step 5: never above the model's own default in limits_by_device, whatever the layout."""
+    f = facts("d3lite", row_limit=True, limits_by_device={"gpu_small": {"max_pass_tokens": 2048}})
+    p = plan.size(f, RTX3050, workload=wl())
+    assert p.refused is None, p.refused
+    assert p.max_pass_tokens <= 2048
+    assert p.limits.get("max_pass_tokens", 2048) <= 2048
 
 
 def test_a_models_small_gpu_limit_in_the_runtimes_key_is_applied(cal):
@@ -314,3 +362,135 @@ def test_option_template_tokens_count_per_option_past_two():
     per_option = facts("gevvae2b", layout={"kind": PER_OPTION, "option_overhead": 11})
     plain = facts("gevvae2b")
     assert plan.call_work(per_option, wl())[0] == plan.call_work(plain, wl())[0]   # one option a row: nothing to add
+
+
+def test_a_catalog_precision_equal_to_the_devices_keeps_the_devices_reason(cal):
+    """budadmin shows the reason only when the catalog changed the choice; naming the same precision changes nothing."""
+    f = facts("d3lite", precision_by_device={"gpu_small": "mixed16"})
+    p = plan.size(f, RTX3050, workload=wl())
+    assert p.precision == "mixed16"
+    assert "catalog" not in p.precision_reason and "benchmark of this model" not in p.precision_reason
+
+
+GTX1650 = {"type": "cuda", "name": "NVIDIA GeForce GTX 1650", "mem_per_GPU_in_GB": 4, "compute_capability": "7.5"}
+
+
+def test_a_catalog_16_bit_precision_never_overrides_a_card_that_cannot_run_it(cal):
+    """The catalog's gpu_small is the runtime's reference small GPU (bf16). A GTX 1650 (no tensor cores) runs float32
+    under "auto" whatever the class says: the only per-model choice the runtime makes is to prefer float32."""
+    f = facts("d3lite", precision_by_device={"gpu_small": "mixed16", "gpu_large": "mixed16"})
+    p = plan.size(f, GTX1650, workload=wl())
+    assert p.precision == "float32"
+    assert "catalog" not in p.precision_reason
+
+
+def test_a_catalog_float32_preference_is_still_honoured_where_it_fits(cal):
+    f = facts("d3lite", precision_by_device={"gpu_large": "float32"})
+    assert plan.size(f, L40S, workload=wl()).precision == "float32"
+
+
+# --- CPUs without AMX (pde-ditto 2026-12-05: d3-lite on Zen 4 planned at 21.65 s, measured ~0.28 s) -------------------
+
+ZEN4 = {"type": "cpu", "name": "AMD Ryzen 7 7700 8-Core Processor", "cpu_amx": False, "cpu_avx512": True,
+        "cpu_avx512_bf16": True, "physical_cores": 8, "cores": 16, "numa_nodes": 1}
+ICELAKE = {**ZEN4, "name": "Intel(R) Xeon(R) Gold 6338", "cpu_avx512_bf16": False}
+
+
+def test_a_cpu_with_avx512_bf16_runs_bfloat16_as_the_runtime_does():
+    """hardware.choose: "auto" takes mixed16 where bfloat16 multiplies at least 1.3x float32: AMX, and AVX-512 cores
+    with fast bf16 (Zen 4, Cooper Lake)."""
+    precision, reason = plan.choose(ZEN4, None)
+    assert precision == "mixed16" and "AVX-512 BF16" in reason
+
+
+@pytest.mark.parametrize("device", [ICELAKE, {**ZEN4, "cpu_avx512_bf16": None}, {**ZEN4, "cpu_avx512_bf16": "false"}])
+def test_a_cpu_without_fast_bf16_keeps_float32(device):
+    assert plan.choose(device, None)[0] == "float32"
+
+
+def test_amx_still_wins_over_avx512_bf16():
+    assert plan.choose({**XEON, "cpu_avx512_bf16": True}, None) == plan.choose(XEON, None)
+
+
+def test_the_cpu_bf16_peak_on_avx512_is_twice_float32():
+    """vdpbf16ps does two bfloat16 products per float32 lane."""
+    bf16 = calibration.peak_flops(ZEN4, None, "mixed16", 8)
+    f32 = calibration.peak_flops(ZEN4, None, "float32", 8)
+    assert bf16 == pytest.approx(2 * f32)
+
+
+def test_half16_on_a_cpu_is_refused_as_the_runtime_refuses_it():
+    p = plan.size(facts("d3lite"), ZEN4, workload=wl(), threads=8, precision="half16")
+    assert p.calls_per_replica == 0 and "GPU" in p.refused
+
+
+def test_mixed16_on_a_cpu_known_to_lack_fast_bf16_is_refused():
+    """The runtime refuses a mode it would emulate (3.3x slower than float32)."""
+    p = plan.size(facts("d3lite"), ICELAKE, workload=wl(), threads=8, precision="mixed16")
+    assert p.calls_per_replica == 0 and "emulated" in p.refused
+
+
+def test_a_layer_width_estimate_carries_the_measured_rate_per_thread_across_instruction_sets():
+    """layer_width work is per-token vector arithmetic, not the matrix units: an AMX Xeon's entry predicts an AVX-512
+    CPU at its rate per thread (times the estimate factor), not at its efficiency of the AMX peak."""
+    _shipped()
+    # an unmeasured Qwen3.5: both plans borrow the lowest shipped entry, so only the instruction set differs
+    f = facts("d3lite", repo="example/unmeasured-qwen35", cost_basis={"cpu": "layer_width"})
+    xeon = plan.size(f, XEON, workload=wl(target_call_latency_ms=60000), threads=16)
+    zen4 = plan.size(f, ZEN4, workload=wl(target_call_latency_ms=60000), threads=8)
+    assert zen4.refused is None and zen4.precision == "mixed16" and zen4.basis == calibration.ESTIMATED
+    per_thread = (zen4.tokens_per_second / 8) / (xeon.tokens_per_second / 16)
+    assert per_thread == pytest.approx(calibration.ESTIMATE_FACTOR, rel=0.02)
+
+
+def test_a_flops_estimate_across_instruction_sets_keeps_its_efficiency():
+    """A matrix-bound (flops) cost keeps efficiency x the device's own peak: AMX's multiply rate does not carry over."""
+    _shipped()
+    f = facts("crivo1b", repo="example/unmeasured-modernbert")
+    zen4 = plan.size(f, ZEN4, workload=wl(target_call_latency_ms=60000), threads=8)
+    assert zen4.refused is None and zen4.cost_basis == "flops"
+    xeon = plan.size(f, XEON, workload=wl(target_call_latency_ms=60000), threads=16)
+    assert zen4.tokens_per_second < xeon.tokens_per_second / 4
+
+
+# --- common inference cards the hardware table lacked (catalog sweep 2026-12-05) -------------------------------------
+
+@pytest.mark.parametrize(
+    "name, precision",
+    [("Tesla-T4", "half16"), ("NVIDIA T4", "half16"), ("NVIDIA-L4", "mixed16"), ("NVIDIA L4", "mixed16")],
+)
+def test_t4_and_l4_are_known_and_sized_in_their_16_bit_mode(name, precision):
+    """A T4 (Turing, compute capability 7.5, float16 tensor cores) runs half16; an L4 (Ada, 8.9) runs mixed16. Both
+    used to be refused: "not in the hardware table, so its multiply rate is not known"."""
+    device = {"type": "cuda", "name": name, "mem_per_GPU_in_GB": 16 if "T4" in name else 24}
+    hw = plan.resolve_hardware(device)
+    assert hw and hw.get("Flops")
+    assert plan.choose(device, hw)[0] == precision
+    _shipped()
+    p = plan.size(facts("d3lite"), device, workload=wl(target_call_latency_ms=5000))
+    assert p.refused is None and p.precision == precision and p.calls_per_replica >= 1
+
+
+# --- a CPU as NFD reports it (CPUID family and model, no marketing name) ------------------------------------------------
+
+PNAP_NFD = {"type": "cpu_high", "name": "CPU", "model": "Intel Family 6 Model 173 CPU",
+            "raw_name": "Intel Family 6 Model 173 CPU Xeon 6 (Granite Rapids, P-core)", "cpu_amx": True,
+            "cpu_avx512": True, "cpu_avx512_bf16": True, "cores": 128, "numa_nodes": 1}
+
+
+def test_a_cpu_reported_by_cpuid_matches_the_calibration_of_its_microarchitecture():
+    """pde-ditto 2026-12-05: the PNAP Xeon 6767P arrives from NFD as "Intel Family 6 Model 173" (Granite Rapids), so
+    its calibration (recorded from lscpu's "Intel(R) Xeon(R) 6767P") never matched and the plan fell back to the
+    same-architecture estimate. CPUs are classed by their CPUID family and model, which both names map to."""
+    _shipped()
+    assert calibration.canonical_class(calibration.device_class(PNAP_NFD, None)) == calibration.canonical_class(
+        calibration.device_class(XEON, None)
+    )
+    d3lite = facts("d3lite", cost_basis={"cpu": "layer_width"})   # as the catalog lists it
+    p = plan.size(d3lite, PNAP_NFD, workload=wl(target_call_latency_ms=5000), threads=16)
+    assert p.refused is None and p.basis == calibration.CALIBRATED and p.calibration.endswith("vllm-sr/d3-lite")
+
+
+def test_an_unknown_cpuid_keeps_its_own_class():
+    zen4 = {"type": "cpu", "name": "CPU", "model": "AMD Family 25 Model 97 CPU", "cpu_avx512_bf16": True}
+    assert calibration.device_class(zen4, None) == "cpu-amd-25-97"

@@ -29,7 +29,7 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 from ..kv.infra import DEVICE_CTX_BYTES_CUDA, GPU_UTIL_MAX_CENTI, device_model_key
 from . import calibration
 from .families import BRANCH, FORK, ONE_SEQUENCE, PER_OPTION, DecisionFacts
-from .precision import CPU, FLOAT32, PRECISIONS, WEIGHT_BYTES, choose, device_kind, is_cpu
+from .precision import CPU, FLOAT32, HALF16, MIXED16, PRECISIONS, WEIGHT_BYTES, choose, cpu_fast_bf16, device_kind, is_cpu
 
 MIB = 2**20
 GIB = 2**30
@@ -61,6 +61,10 @@ DEFAULT_OPTIONS = 4
 #: what a state cache must hold beyond one state: the golden pass's 256 tokens and three snapshots (runtime engine/README.md)
 GOLDEN_RESERVE_TOKENS = 256
 GOLDEN_RESERVE_SNAPSHOTS = 3
+#: hardware.FIT_SHARE: float32 weights may take at most this share of the card (the rest: states and passes)
+FIT_SHARE = 0.6
+#: the runtime's Triton kernels need this compute capability; below it a GPU is the catalog's gpu_no_kernels
+KERNELS_MIN_CC = 7.0
 
 
 @dataclass
@@ -326,6 +330,9 @@ def _catalog_precision(facts, device, hardware, cpu: bool) -> Optional[Tuple[str
         keys += [f"cpu-{cpu_isa(device)}"] + (["cpu_amx"] if cpu_isa(device) == "amx" else []) + ["cpu"]
     else:
         cc = compute_capability(device, hardware)
+        if cc is not None and cc < KERNELS_MIN_CC:
+            # the runtime's Triton kernels need compute capability 7.0; without them it runs the portable operators
+            keys.append("gpu_no_kernels")
         if cc is not None:
             keys += [f"cuda>={cc:.1f}", "cuda>=8.0" if cc >= 8.0 else "cuda<8.0"]
         keys += [_gpu_size_class(device, hardware), "cuda"]
@@ -376,7 +383,22 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
     chosen, reason = choose(device, hardware)
     if kind is not None:
         cat = _catalog_precision(facts, device, hardware, kind == CPU)
-        if cat:
+        if cat and cat[0] == FLOAT32 and kind != CPU:
+            # hardware.exact_precision: float32 only where its weights take at most FIT_SHARE of the card
+            card = _device_bytes(device, hardware)
+            f32 = float(getattr(facts, "params_total", 0) or 0) * WEIGHT_BYTES[FLOAT32]
+            if card and f32 > FIT_SHARE * card:
+                cat = (chosen, f"{chosen}: float32, which the catalog lists for this model here, would need "
+                               f"{f32 / GIB:.1f} GiB of weights, over {FIT_SHARE:.0%} of the {card / GIB:.0f} GiB card: "
+                               f"16 bits it is ({reason})") if chosen != FLOAT32 else cat
+        # the catalog's choice replaces the device's only where it differs (or where float32 fell back to 16 bits),
+        # so the reason budadmin shows names a change, never the device's usual precision
+        if cat and cat[0] != FLOAT32 and cat[0] != chosen:
+            # "auto" picks the 16-bit mode a device can run (hardware.choose); the catalog's per-class value is that
+            # class's reference device, and the one per-model choice the runtime makes is to prefer float32
+            # (hardware.exact_precision). A card that cannot run the catalog's 16 bits keeps the device rule.
+            cat = None
+        if cat and (cat[0] != chosen or "16 bits it is" in cat[1]):
             chosen, reason = cat
     if precision:
         if precision not in PRECISIONS:
@@ -390,6 +412,11 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
         return _refused(chosen, f"Bud-Decision-Runtime serves CUDA GPUs and CPUs: {name} ({kind_name}) cannot run it",
                         reason)
     cpu = kind == CPU
+    if cpu and chosen == HALF16:
+        return _refused(chosen, "Bud-Decision-Runtime builds half16 for GPUs only: on a CPU it refuses to start", reason)
+    if cpu and chosen == MIXED16 and cpu_fast_bf16(device) is False:
+        return _refused(chosen, "this CPU has neither AMX nor AVX-512 BF16: Bud-Decision-Runtime refuses mixed16 here, "
+                                "since bfloat16 would be emulated (3.3x slower than float32)", reason)
     dtype = "cpu" if cpu else "cuda"
     n_threads = cpu_threads(device, threads) if cpu else None
     target = workload.get("target_call_latency_ms")
@@ -422,6 +449,12 @@ def _size(facts, device, *, workload, precision, threads, state_cache_mb, memory
         limits=admission_limits(target), memory_basis=memory_basis, cost_basis=basis_kind, rows_per_call=n_rows,
         **memory,
     )
+    state_floor = _min_state_bytes(facts, workload, chosen)
+    if plan.state_bytes < state_floor:
+        # the runtime refuses at start a cache that cannot hold one state of max_state tokens (L40S 2026-12-05: Lev1
+        # 3.7B with the 2,048 MB default); the default or a named cache below that is raised to it
+        plan.state_bytes = int(state_floor)
+        plan.state_cache_mb = int(state_floor // MIB)
     if getattr(facts, "row_limit", False) and facts.layout != BRANCH:
         plan.limits["max_row_tokens"] = int(row)
     if refusal:
@@ -577,7 +610,7 @@ def _memory(
     compute = 4.0 if precision == FLOAT32 else 2.0
     pass_tokens = max(MAX_PASS_TOKENS, min_pass_tokens(facts, row))
     default_pass = (model_limits or {}).get("max_pass_tokens")
-    if default_pass and facts.layout == BRANCH:
+    if default_pass:
         # the model's own ceiling (Kev on a small GPU: 2,048), which the runtime applies where the plan writes none
         pass_tokens = max(min(pass_tokens, int(default_pass)), min_pass_tokens(facts, row))
     state, cache_mb = 0.0, None

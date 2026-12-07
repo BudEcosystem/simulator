@@ -6,7 +6,9 @@ mirrors the rule from the facts NFD and the hardware table give:
 - CUDA, compute capability 8.0 or later: ``mixed16`` (bfloat16 tensor cores);
 - CUDA 7.x with tensor cores (T4, V100): ``half16``;
 - CUDA without tensor cores (GTX 1650): ``float32``: its float16 path is no faster;
-- CPU with AMX: ``mixed16``; any other CPU: ``float32``.
+- CPU with AMX, or with AVX-512 BF16 (Zen 4, Cooper Lake; ``cpu_avx512_bf16``): ``mixed16``, where the runtime's "auto"
+  measures bfloat16 multiplies at least 1.3x float32; any other CPU: ``float32`` (bfloat16 would be emulated). Arm cores
+  with bf16 are left at float32: the node facts do not report them yet.
 
 ``int8`` is never sized: it changes answers (D-35). When the runtime finds a faster mode on the node, the plan stays
 conservative.
@@ -107,6 +109,13 @@ def cpu_isa(device: Mapping[str, Any]) -> str:
     return "avx2"
 
 
+def cpu_fast_bf16(device: Mapping[str, Any]) -> Optional[bool]:
+    """Whether the CPU multiplies bfloat16 natively (AMX or AVX-512 BF16); None when the node facts do not say."""
+    if _flag(device, "cpu_amx", "amx_bf16"):
+        return True
+    return _flag(device, "cpu_avx512_bf16", "avx512_bf16")
+
+
 def choose(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = None) -> Tuple[str, str]:
     """(precision, reason) for ``device`` (budsim's device dict); ``hardware`` is its hardware-table entry."""
     kind = device_kind(device, hardware)
@@ -115,7 +124,9 @@ def choose(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = No
     if kind == CPU:
         if cpu_isa(device) == "amx":
             return MIXED16, "bfloat16 on the CPU's AMX units"
-        return FLOAT32, "no AMX on this CPU: bfloat16 would be emulated, 3.3x slower than float32"
+        if cpu_fast_bf16(device):
+            return MIXED16, "bfloat16 on the CPU's AVX-512 BF16 instructions"
+        return FLOAT32, "no AMX or AVX-512 BF16 on this CPU: bfloat16 would be emulated, 3.3x slower than float32"
     cc = compute_capability(device, hardware)
     cores = str((hardware or {}).get("tensor_cores") or "").lower()
     if cc is not None and cc >= 8.0:

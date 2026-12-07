@@ -430,9 +430,14 @@ def test_kev_fits_the_card_it_was_measured_on():
     assert p.total_bytes <= plan.GPU_UTIL_MAX * 4 * GIB
 
 
-def test_a_named_state_cache_is_kept():
+def test_a_named_state_cache_is_kept_down_to_one_max_state():
+    """Runtime 0.2.0 refuses at start a cache that cannot hold one state of max_state tokens (``models/kev.py``), 0
+    included: a smaller named cache is raised to that floor, a larger one is kept (and refused when it does not fit)."""
     k = _facts("kev")
-    assert dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=0).state_bytes == 0
+    from llm_memory_calculator.decision_runtime.plan import _min_state_bytes
+
+    zero = dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=0)
+    assert zero.state_bytes >= _min_state_bytes(k, _kev_wl(), zero.precision) > 0
     p = dr.size(k, RTX3050, workload=_kev_wl(), state_cache_mb=2048)
     assert p.calls_per_replica == 0 and "state cache of 2,048 MiB" in p.refused
 
