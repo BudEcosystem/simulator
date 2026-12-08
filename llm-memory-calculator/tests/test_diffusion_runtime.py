@@ -540,15 +540,76 @@ def test_lookup_marks_carried_and_estimated_devices():
 
 def test_refusals():
     sd15 = _facts("sd15")
-    assert "CUDA GPUs and CPUs" in _size(sd15, MI300, images_per_minute=1, target_seconds_per_image=5).refused
     assert "multiples of 64" in _size(sd15, L40S, width=500, height=512, images_per_minute=1,
                                       target_seconds_per_image=5).refused
     assert "target_seconds_per_image" in _size(sd15, L40S, images_per_minute=1).refused
-    unknown = {"type": "cuda", "name": "NVIDIA Imaginary 9000", "mem_per_GPU_in_GB": 24}
-    assert "hardware table" in _size(sd15, unknown, images_per_minute=1, target_seconds_per_image=5).refused
     tiny = {"type": "cuda", "name": "NVIDIA GeForce RTX 3050 Laptop GPU", "mem_per_GPU_in_GB": 1}
     assert "slice" in _size(_facts("sdxl"), tiny, width=1024, height=1024, images_per_minute=1,
                             target_seconds_per_image=500).refused
+
+
+def _catalog_device(hw):
+    """budsim's device dict for a hardware-table entry."""
+    kind = str(hw.get("type") or "").lower()
+    vendor = str(hw.get("manufacturer") or "").lower()
+    device = {"name": hw["name"], "hardware": hw, "mem_per_GPU_in_GB": hw.get("Memory_size")}
+    if kind == "cpu":
+        device.update(type="cpu", physical_cores=32, numa_nodes=1)
+    elif vendor == "nvidia":
+        device["type"] = "cuda"
+    elif vendor == "amd":
+        device["type"] = "rocm"
+    else:
+        device["type"] = kind or "accelerator"
+    return device
+
+
+def test_every_device_in_the_hardware_table_is_sized():
+    """Not only the measured L40S, RTX 3050 and Xeon: every GPU, CPU and accelerator the hardware table holds gets a
+    plan; only CUDA GPUs and CPUs are deployable (Bud's IG1 images), and only devices ggml has a backend for name
+    one."""
+    from llm_memory_calculator.hardware.manager import get_all_hardware
+
+    turbo = _facts("turbo")
+    seen = set()
+    for hw in get_all_hardware():
+        device = _catalog_device(hw)
+        p = _size(turbo, device, images_per_minute=6, target_seconds_per_image=600)
+        assert p.refused is None, (hw["name"], p.refused)
+        assert p.t_image_s > 0 and p.replicas >= 1, hw["name"]
+        assert p.deployable == (p.device_type in ("cuda", "cpu")), hw["name"]
+        if p.device_type == "accelerator":
+            assert p.basis == "estimated" and p.warnings, hw["name"]
+        seen.add((p.device_type, p.engine_backend))
+    assert {("cuda", "cuda"), ("cpu", "cpu"), ("accelerator", "rocm"), ("accelerator", "sycl"),
+            ("accelerator", None)} <= seen
+
+
+def test_other_vendors_and_unknown_devices_are_estimated():
+    sd15 = _facts("sd15")
+    mi300 = _size(sd15, MI300, images_per_minute=1, target_seconds_per_image=5)
+    assert mi300.refused is None and not mi300.deployable and mi300.engine_backend == "rocm"
+    assert mi300.basis == "estimated" and mi300.calibration.startswith("L40S_48GB_GPU")
+    assert any("rocm backend" in w for w in mi300.warnings)
+    # a GPU the hardware table does not know: the slowest measured GPU's times, uncredited, x 1/0.8
+    unknown = {"type": "cuda", "name": "NVIDIA Imaginary 9000", "mem_per_GPU_in_GB": 24}
+    p = _size(sd15, unknown, width=512, height=512, images_per_minute=1, target_seconds_per_image=60)
+    assert p.refused is None and p.deployable and p.calibration == "RTX3050_LAPTOP_GPU/sd1/f16"
+    assert p.t_image_alone_s == pytest.approx(6.78 / 0.8, rel=0.02)
+    assert any("not in the hardware table" in w for w in p.warnings)
+
+
+def test_other_cpus_are_carried_by_vector_width():
+    """An AVX2-only CPU takes twice the measured AVX-512/AMX Xeon's time at the same threads; a CPU at least as wide
+    is never credited with more speed than the Xeon."""
+    turbo = _facts("turbo")
+    epyc = {"type": "cpu", "name": "AMD EPYC 7763", "physical_cores": 64, "numa_nodes": 1}
+    genoa = dict(epyc, name="AMD EPYC 9654", cpu_avx512=True)
+    load = {"images_per_minute": 6, "target_seconds_per_image": 200}
+    xeon, milan, zen4 = (dr.size(turbo, cpu, load, threads=16) for cpu in (XEON, epyc, genoa))
+    assert milan.basis == zen4.basis == "estimated"
+    assert milan.t_image_alone_s == pytest.approx(2 * xeon.t_image_alone_s / 0.8, rel=0.01)
+    assert zen4.t_image_alone_s == pytest.approx(xeon.t_image_alone_s / 0.8, rel=0.01)
 
 
 def test_warning_when_k_is_barely_above_one():

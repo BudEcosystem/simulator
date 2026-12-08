@@ -89,6 +89,10 @@ class DiffusionPlan:
     latency_mean_s: float = 0.0
     basis: str = calibration.ESTIMATED
     calibration: Optional[str] = None
+    #: the sd.cpp backend that would run on the device (``cuda``, ``cpu``, ``rocm``, ``sycl`` ...; None: none exists)
+    engine_backend: Optional[str] = None
+    #: whether Bud's IG1 images run on the device today (CUDA GPUs and CPUs); other plans are estimates only
+    deployable: bool = False
     refused: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     levels: List[Dict[str, Any]] = field(default_factory=list)
@@ -224,12 +228,21 @@ def _size(plan: DiffusionPlan, facts: DiffusionFacts, device: Mapping[str, Any],
         return
     hardware = resolve_hardware(device)
     kind = calibration.device_type(device, hardware)
-    if kind is None:
-        name = str(device.get("name") or device.get("type") or "this device")
-        plan.refused = f"sd-server's IG1 images run on CUDA GPUs and CPUs: {name} cannot run them"
-        return
     plan.device_type = kind
     plan.device_class = calibration.device_class(device, hardware)
+    plan.engine_backend = calibration.engine_backend(device, hardware)
+    plan.deployable = kind in calibration.DEPLOYABLE
+    if kind == calibration.ACCELERATOR:
+        if plan.engine_backend is None:
+            plan.warnings.append(f"sd.cpp has no backend for {plan.device_class}: this plan is a peak-rate estimate "
+                                 "from the measured CUDA GPUs, not something sd-server can run")
+        else:
+            plan.warnings.append(f"Bud's IG1 sd-server images are built for CUDA GPUs and CPUs: {plan.device_class} "
+                                 f"would need sd.cpp's {plan.engine_backend} backend, which is neither built nor "
+                                 "measured; times are estimated from the CUDA GPUs by peak rate")
+    if kind != CPU and calibration.peak_tflops(hardware) is None:
+        plan.warnings.append(f"the peak rate of {plan.device_class} is not in the hardware table: the slowest measured "
+                             "GPU's times are used")
     if plan.target_seconds_per_image is None:
         plan.refused = "the image workload names no target_seconds_per_image: an image replica is sized to one"
         return

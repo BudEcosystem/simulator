@@ -14,12 +14,17 @@ A device class is a GPU's hardware-table name or a CPU's model, as in ``decision
 first, with the same marking as ``decision_runtime`` (FRD §5.5.1):
 
 1. this device class, family and precision (on a CPU, thread count) -> ``calibrated``; this device class and family
-   in another precision -> ``calibrated`` too (the entry's key names the precision measured: the denoiser computes in
-   16 bits whatever its file stores);
-2. another device class of the same GPU architecture or CPU instruction set, this family -> ``same-architecture``,
-   its times carried by the two GPUs' peak rates (``carry``);
-3. anything measured on the device type, this family first, else any family -> ``estimated``: the slowest after
-   carrying, its times divided by 0.8 (DM4's safety factor).
+   in another precision -> ``estimated`` (x 1/0.8);
+2. another device class of the same GPU architecture or CPU instruction set, this family and precision ->
+   ``same-architecture``, its times carried by the two devices' peak rates (``carry``, ``cpu_carry``);
+3. anything measured on the device type, this family first, else any family -> ``estimated``: carried from the
+   measured device nearest in peak rate, its times divided by 0.8 (DM4's safety factor).
+
+Every device is sized, not only the three measured (CUDA GPUs, CPUs). A GPU or accelerator of another vendor (ROCm,
+Intel XPU, Gaudi, TPU, other ASICs) is ``estimated`` from the measured CUDA GPUs by its hardware-table peak rate; a
+device whose peak rate is not known takes the slowest measured GPU's times. ``engine_backend`` says which sd.cpp
+backend would run it (None: sd.cpp has none for it), and only CUDA GPUs and CPUs run Bud's IG1 images today, so only
+their plans are ``deployable``.
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ from functools import lru_cache
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..decision_runtime import calibration as _dcal
-from ..decision_runtime.precision import CPU, device_kind
+from ..decision_runtime.precision import CPU, CUDA, cpu_isa, device_kind
 
 _PATH = os.path.join(os.path.dirname(__file__), "calibration.json")
 #: what an estimate keeps of the measured speed (DM4's lowest-efficiency x 0.8)
@@ -120,9 +125,36 @@ def _model(key: str, e: Mapping[str, Any], basis: str, scale: float = 1.0) -> Ti
     )
 
 
-def device_type(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = None) -> Optional[str]:
-    """``cuda`` | ``cpu`` | None for a device sd-server's IG1 images do not run on (ROCm, Gaudi: IG3)."""
-    return device_kind(device, hardware)
+#: a GPU or accelerator other than NVIDIA's: sized from the CUDA measurements, by peak rate
+ACCELERATOR = "accelerator"
+#: the device types Bud's IG1 sd-server images are built for (FRD §5.5.1)
+DEPLOYABLE = (CUDA, CPU)
+
+
+def device_type(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = None) -> str:
+    """``cuda`` | ``cpu`` | ``accelerator`` (every other GPU or accelerator)."""
+    return device_kind(device, hardware) or ACCELERATOR
+
+
+def engine_backend(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = None) -> Optional[str]:
+    """The sd.cpp (ggml) backend that would run on the device: ``cuda``, ``cpu``, ``rocm``, ``sycl``, ``metal``,
+    ``vulkan``; None for a device ggml has no backend for (TPU, Gaudi, Inferentia, wafer-scale and dataflow ASICs)."""
+    kind = device_type(device, hardware)
+    if kind != ACCELERATOR:
+        return kind
+    reported = str(device.get("type") or device.get("device_type") or "").lower()
+    vendor = str((hardware or {}).get("manufacturer") or device.get("manufacturer") or "").lower()
+    hw_type = str((hardware or {}).get("type") or "").lower()
+    name = " ".join(str(x or "") for x in (device.get("name"), (hardware or {}).get("name"))).lower()
+    if reported in ("rocm", "hip") or (vendor == "amd" and hw_type == "gpu"):
+        return "rocm"
+    if reported in ("metal", "mps") or vendor == "apple":
+        return "metal"
+    if reported == "vulkan":
+        return "vulkan"
+    if reported in ("xpu", "sycl") or (vendor == "intel" and hw_type == "gpu" and "gaudi" not in name):
+        return "sycl"
+    return None
 
 
 def device_class(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]) -> str:
@@ -137,7 +169,7 @@ def _same_class(a: str, b: str) -> bool:
     return _dcal.canonical_class(a) == _dcal.canonical_class(b)
 
 
-def _flops(hardware: Optional[Mapping[str, Any]]) -> Optional[float]:
+def peak_tflops(hardware: Optional[Mapping[str, Any]]) -> Optional[float]:
     try:
         value = float((hardware or {}).get("Flops") or 0.0)
     except (TypeError, ValueError):
@@ -153,6 +185,21 @@ def carry(ref_flops: Optional[float], here_flops: Optional[float], path: str = _
     ratio = ref_flops / here_flops
     alpha = load(path).get("flops_exponent") or {"min": 1.0, "max": 1.0}
     return ratio ** (float(alpha["min"]) if ratio < 1.0 else float(alpha["max"]))
+
+
+#: multiply-adds a core issues per cycle on the vector units ggml's CPU kernels use (float32 lanes x 2 FMA ports):
+#: AMX is not counted (ggml takes it for a few quantised types only), so an AMX Xeon counts as AVX-512
+_CPU_LANES = {"amx": 32.0, "avx512": 32.0, "avx2": 16.0}
+
+
+def cpu_carry(ref_architecture: str, device: Mapping[str, Any]) -> float:
+    """The factor a measured CPU's times take on another CPU at the same thread count: the ratio of their per-core
+    vector rates, at the same clock (``decision_runtime``'s nominal-clock assumption). A wider CPU is not credited
+    with more speed than the measured one (the factor stays at least 1): ggml's speed-up with vector width has not
+    been measured."""
+    ref = _CPU_LANES.get(ref_architecture.removeprefix("cpu-"), _CPU_LANES["avx2"])
+    here = _CPU_LANES.get(cpu_isa(device), _CPU_LANES["avx2"])
+    return max(ref / here, 1.0)
 
 
 def thread_options(
@@ -182,11 +229,10 @@ def lookup(
     """(time model, why) for the device; the model is None when nothing measured applies (the reason says why).
     ``width`` ... ``cfg`` choose the slowest candidate where the lookup has to pick one (steps 2 and 3)."""
     kind = device_type(device, hardware)
-    if kind is None:
-        return None, "sd-server's IG1 images run on CUDA GPUs and CPUs only"
     entries = load(path).get("entries", {})
     dclass, arch = device_class(device, hardware), architecture(device, hardware)
-    mine = {k: e for k, e in entries.items() if e["device_type"] == kind
+    measured_kind = CUDA if kind == ACCELERATOR else kind          # another vendor's device carries the CUDA GPUs
+    mine = {k: e for k, e in entries.items() if e["device_type"] == measured_kind
             and (kind != CPU or threads is None or int(e.get("threads") or 0) == int(threads))}
     here = {k: e for k, e in mine.items() if _same_class(e["device_class"], dclass)}
     exact = [k for k, e in here.items() if e["family"] == family and e["precision"] == precision]
@@ -198,10 +244,12 @@ def lookup(
         # is an estimate, not a calibration
         return _model(other_precision[0], entries[other_precision[0]], ESTIMATED, 1.0 / ESTIMATE_FACTOR), ""
 
-    here_flops = _flops(hardware)
+    here_flops = peak_tflops(hardware)
 
     def scaled(k: str, e: Mapping[str, Any], basis: str, factor: float = 1.0) -> Optional[TimeModel]:
         if kind == CPU:
+            return _model(k, e, basis, factor * cpu_carry(e["architecture"], device))
+        if here_flops is None:                         # peak rate unknown: the measured GPU's times, uncredited
             return _model(k, e, basis, factor)
         s = carry(e.get("flops"), here_flops, path)
         return None if s is None else _model(k, e, basis, s * factor)
@@ -222,19 +270,17 @@ def lookup(
 
         return min(models, key=lambda me: (distance(me[1]), -me[0].model_s(width, height, steps, cfg)))[0]
 
-    if kind != CPU and here_flops is None:
-        return None, (f"{dclass} is not in the hardware table, so its peak rate is not known and no measured GPU's "
-                      "time can be carried to it")
-    arch_kin = {k: e for k, e in mine.items()
-                if e["architecture"] == arch and e["family"] == family and e["precision"] == precision}
-    found = slowest(arch_kin, SAME_ARCHITECTURE)
-    if found:
-        return found, ""
+    if kind != ACCELERATOR:                            # another vendor's architecture never matches a CUDA one
+        arch_kin = {k: e for k, e in mine.items()
+                    if e["architecture"] == arch and e["family"] == family and e["precision"] == precision}
+        found = slowest(arch_kin, SAME_ARCHITECTURE)
+        if found:
+            return found, ""
     for cands in ({k: e for k, e in mine.items() if e["family"] == family}, mine):
         found = slowest(cands, ESTIMATED, 1.0 / ESTIMATE_FACTOR)
         if found:
             return found, ""
-    return None, f"nothing is measured on a {kind.upper()} device for sd-server yet"
+    return None, f"nothing is measured on a {measured_kind.upper()} device for sd-server yet"
 
 
 # --------------------------------------------------------------------------------------------------------------------
