@@ -188,8 +188,8 @@
       "threads": null,
       "t_encode_s": 0.0,
       "eval": {
-        "a": 0.023674,
-        "b": 0.9108
+        "a": 0.024076,
+        "b": 0.9137
       },
       "decode": {
         "a": 0.13194,
@@ -197,6 +197,18 @@
       },
       "decode_basis": "share of one-step time from RTX3050_LAPTOP_GPU",
       "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 7,
+          "t_image_s": 0.35,
+          "level": "full",
+          "t_full_s": 0.35,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "memshare-sd15-512"
+        },
         {
           "width": 512,
           "height": 512,
@@ -220,6 +232,18 @@
           "flags": [],
           "engine": "682da3a",
           "config": "sd15-768"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 7,
+          "t_image_s": 1.26,
+          "level": "full",
+          "t_full_s": 1.26,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "memshare-sd15-1024"
         },
         {
           "width": 1024,
@@ -278,6 +302,32 @@
       "engines": [
         "682da3a"
       ],
+      "two_per_gpu": {
+        "1024x1024": {
+          "steps": 4,
+          "cfg": 7,
+          "t_alone_s": 1.26,
+          "t_shared_s": 2.37,
+          "shared_over_alone": 1.881,
+          "gain": 1.1006,
+          "gpu_util_alone": null,
+          "gpu_util_shared": null,
+          "more_processes": {}
+        },
+        "512x512": {
+          "steps": 20,
+          "cfg": 7,
+          "t_alone_s": 1.09,
+          "t_shared_s": 1.55,
+          "shared_over_alone": 1.422,
+          "gain": 1.4136,
+          "gpu_util_alone": 0.61,
+          "gpu_util_shared": 0.88,
+          "more_processes": {
+            "4": 1.3904
+          }
+        }
+      },
       "closed_loop": {
         "1024x1024": {
           "steps": 20,
@@ -310,21 +360,6 @@
               "images_per_min": 54.9
             }
           ]
-        }
-      },
-      "two_per_gpu": {
-        "512x512": {
-          "steps": 20,
-          "cfg": 7,
-          "t_alone_s": 1.09,
-          "t_shared_s": 1.55,
-          "shared_over_alone": 1.422,
-          "gain": 1.4136,
-          "gpu_util_alone": 0.61,
-          "gpu_util_shared": 0.88,
-          "more_processes": {
-            "4": 1.3904
-          }
         }
       }
     },
@@ -429,8 +464,8 @@
       "threads": null,
       "t_encode_s": 0.0,
       "eval": {
-        "a": 0.031485,
-        "b": 0.9206
+        "a": 0.030716,
+        "b": 0.9511
       },
       "decode": {
         "a": 0.13194,
@@ -449,6 +484,18 @@
           "flags": [],
           "engine": "682da3a",
           "config": "sdxl-768"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 7,
+          "t_image_s": 1.46,
+          "level": "full",
+          "t_full_s": 1.46,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "memshare-sdxl-1024"
         },
         {
           "width": 1024,

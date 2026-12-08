@@ -1,0 +1,44 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 512,
+  "height": 512,
+  "steps": 4,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "slice_mib": 20000,
+  "burst": true,
+  "loads": [
+    {
+      "clients": 1,
+      "requests": 2,
+      "images_per_min": 170.75,
+      "p50_s": 0.35,
+      "p95_s": 0.35
+    },
+    {
+      "clients": 4,
+      "requests": 4,
+      "images_per_min": 172.24,
+      "p50_s": 1.04,
+      "p95_s": 1.39
+    },
+    {
+      "clients": 8,
+      "requests": 8,
+      "images_per_min": 170.74,
+      "p50_s": 1.76,
+      "p95_s": 2.81
+    }
+  ],
+  "under_load": {
+    "gpu_mib": 3112,
+    "host_idle_anon_mib": 781,
+    "host_peak_anon_mib": 860,
+    "host_peak_file_mib": 1982
+  },
+  "source": "spikes/sdcpp/raw/memshare-l40s.jsonl (ltm, memshare.py, 2026-12-08)"
+}

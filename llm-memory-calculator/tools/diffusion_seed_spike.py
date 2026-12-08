@@ -150,6 +150,50 @@ def cpu_memshare(raw: str) -> None:
                    r.get("engine_log", {}).get("srv-0"))
 
 
+def gpu_memshare(raw: str) -> None:
+    """``memshare-l40s.jsonl``: VRAM and host process memory per pod under load (1-8 clients, 4 images per call,
+    edits), and two SD1.5 1024^2 replicas on one L40S (D-13). Text-to-image phases with one image per call become
+    the closed-loop loads; the host figures are the pod's anonymous memory (page cache excluded). Engine logs are not
+    kept: they are the last 30 lines and mix edit and text-to-image buffers. The co-tenant and slice-below-peak runs
+    are not seeded (out of IG1, and a deliberately broken slice)."""
+    path = os.path.join(raw, "memshare-l40s.jsonl")
+    if not os.path.exists(path):
+        return
+    with open(path) as f:
+        for line in f:
+            r = json.loads(line)
+            if "error" in r or not r["name"].startswith(("turbo", "sd15", "sdxl", "pair-")):
+                continue
+            name = r["name"].removeprefix("pair-")
+            txt = [p for p in r["phases"] if p["route"] == "txt" and p["n"] == 1]
+            edits = [p for p in r["phases"] if p["route"] != "txt"]
+            pods = sorted(r["idle_after_warm"])
+            run = {
+                **_model(name), "width": r["size"], "height": r["size"], "steps": r["steps"], "cfg": r["cfg"],
+                "flags": r["extra"], "processes": r["pods"], "threads": None, "slice_mib": r["gpumem_slice"],
+                # each phase is one burst of C..8 requests, not a steady closed loop: its p50 is not C x t_image
+                "burst": True,
+                "loads": [{"clients": p["C"], "requests": p["images"], "images_per_min": p["images_per_min"],
+                           "p50_s": p["p50"], "p95_s": p["p95"]} for p in txt],
+                "under_load": {
+                    "gpu_mib": max(p["mem"][s]["gpu_mib"] for p in r["phases"] if p["route"] == "txt" for s in pods),
+                    "host_idle_anon_mib": max(r["idle_after_warm"][s]["anon_mib"] for s in pods),
+                    "host_peak_anon_mib": max(p["mem"][s]["anon_mib"] for p in r["phases"]
+                                              if p["route"] == "txt" for s in pods),
+                    "host_peak_file_mib": max(p["mem"][s]["file_mib"] for p in r["phases"] for s in pods),
+                },
+                "source": "spikes/sdcpp/raw/memshare-l40s.jsonl (ltm, memshare.py, 2026-12-08)",
+            }
+            if edits:
+                run["under_load"]["edits"] = {
+                    "gpu_mib": max(p["mem"][s]["gpu_mib"] for p in edits for s in pods),
+                    "host_peak_anon_mib": max(p["mem"][s]["anon_mib"] for p in edits for s in pods),
+                    "loads": [{"clients": p["C"], "images_per_min": p["images_per_min"], "p50_s": p["p50"]}
+                              for p in edits],
+                }
+            _write("682da3a", "l40s", f"memshare-{r['name']}", run)
+
+
 def spike_1127() -> None:
     """RESULTS.md, "Results (seconds per image, warm)", engine e637c7b."""
     src = "spikes/sdcpp/RESULTS.md, results table (2026-11-27, engine e637c7b)"
@@ -184,6 +228,7 @@ def main(raw: str) -> None:
     gpu_sweep(raw, "gpu-rtx3050-concurrency.txt", "rtx3050", "gpu")
     cpu_sweep(raw)
     cpu_memshare(raw)
+    gpu_memshare(raw)
     spike_1127()
 
 

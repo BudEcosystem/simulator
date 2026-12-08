@@ -73,8 +73,12 @@ class DiffusionPlan:
     max_vram_gib: Optional[float] = None
     ctx_mib: float = 0.0
     weights_mib: float = 0.0
+    #: the pod's memory limit and request, MiB
     host_memory_mib: float = 0.0
+    host_memory_request_mib: float = 0.0
     host_memory_basis: str = memory.PROVISIONAL
+    #: whether the replica serves edits (img2img + mask): more VRAM and a larger host limit
+    edits: bool = False
     replicas: int = 0
     replicas_per_gpu: int = 1
     gpus: int = 0
@@ -192,9 +196,9 @@ def size(
     facts: DiffusionFacts, device: Mapping[str, Any], workload: Mapping[str, Any], *, threads: Optional[int] = None,
 ) -> DiffusionPlan:
     """Size ``facts`` on ``device`` (budsim's device dict) for ``workload``: ``width``, ``height``, ``steps``,
-    ``cfg`` (or ``guidance_scale``; each defaults to the profile's), ``images_per_minute`` (peak) and
-    ``target_seconds_per_image``. ``threads`` fixes a CPU replica's threads. Never raises: a failure is a plan with
-    ``refused`` set and no replicas."""
+    ``cfg`` (or ``guidance_scale``; each defaults to the profile's), ``images_per_minute`` (peak),
+    ``target_seconds_per_image`` and ``edits`` (the replica also serves img2img + mask). ``threads`` fixes a CPU
+    replica's threads. Never raises: a failure is a plan with ``refused`` set and no replicas."""
     try:
         width = int(workload.get("width") or facts.base_size)
         height = int(workload.get("height") or facts.base_size)
@@ -216,7 +220,7 @@ def size(
     plan = DiffusionPlan(
         family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
         width=width, height=height, steps=steps, cfg=cfg, images_per_minute=ipm, target_seconds_per_image=target,
-        weights_mib=round(facts.weights_mib, 1),
+        weights_mib=round(facts.weights_mib, 1), edits=bool(workload.get("edits")),
     )
     try:
         _size(plan, facts, device, threads)
@@ -329,7 +333,8 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
     if card <= 0:
         plan.refused = f"the memory of {plan.device_class} is not known: its levels cannot be checked"
         return
-    options = memory.levels(facts, plan.width, plan.height, plan.cfg, ctx_mib=ctx, device_class=plan.device_class)
+    options = memory.levels(facts, plan.width, plan.height, plan.cfg, ctx_mib=ctx, device_class=plan.device_class,
+                            edits=plan.edits)
     plan.levels = [lv.to_dict() for lv in options]
     alone = next((lv for lv in options if lv.slice_mib <= card), None)
     if alone is None:
@@ -352,7 +357,11 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
         pick = two
     _copy(pick, plan)
     _time_warning(plan, model, source)
-    plan.warnings.append("host memory is provisional until the memory-under-load runs calibrate it")
+    if plan.host_memory_basis == memory.PROVISIONAL:
+        plan.warnings.append(f"host memory at the {plan.level} level is provisional (weights + 2.5 GiB): no evicting "
+                             "or streaming replica was measured under load")
+    # TODO(NG-7): a GPU shared with another model's pod keeps memory isolated but not compute (L40S, SD1.5 1024^2
+    # beside vLLM: images/min -34%, vLLM tokens/s -55%); a co-tenancy slowdown factor would scale t_image here.
 
 
 def _gpu_option(base: DiffusionPlan, level: memory.Level, t_image: float, per_gpu: int) -> DiffusionPlan:
@@ -361,6 +370,7 @@ def _gpu_option(base: DiffusionPlan, level: memory.Level, t_image: float, per_gp
     p.level, p.vae_tiling = level.name, level.vae_tiling
     p.peak_vram_mib, p.slice_mib, p.max_vram_gib = round(level.peak_mib, 1), level.slice_mib, level.max_vram_gib
     p.host_memory_mib, p.host_memory_basis = round(level.host_mib, 1), level.host_basis
+    p.host_memory_request_mib = round(level.host_request_mib, 1)
     p.replicas_per_gpu = per_gpu
     if _queue(p, t_image):
         p.gpus = int(math.ceil(p.replicas / per_gpu))
@@ -428,6 +438,7 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
     plan.t_image_alone_s, plan.t_image_source = round(t_img, 4), source
     ram, plan.host_memory_basis = memory.cpu_memory_mib(facts, plan.width, plan.height, plan.cfg)
     plan.host_memory_mib = round(ram, 1)
+    plan.host_memory_request_mib = float(math.ceil(memory.cpu_ram_rule_mib(facts, plan.width, plan.height, plan.cfg)))
     if physical:
         plan.replicas_per_node = max(physical // n_threads, 1)
     if not facts.cpu_ok:

@@ -459,9 +459,10 @@ def _two_per_gpu(entries: Dict[str, Dict[str, Any]], runs: List[Dict[str, Any]])
         alone = next((ld for ld in one["loads"] if ld["clients"] == 1), None)
         if alone is None:
             continue
-        loop = [{"clients": ld["clients"], "p50_s": ld["p50_s"], "images_per_min": ld["images_per_min"]}
-                for ld in one["loads"]]
-        entry.setdefault("closed_loop", {})[f"{w}x{h}"] = {"steps": steps, "cfg": cfg, "loads": loop}
+        if not one.get("burst"):                    # a burst's p50 is not a closed loop's
+            loop = [{"clients": ld["clients"], "p50_s": ld["p50_s"], "images_per_min": ld["images_per_min"]}
+                    for ld in one["loads"]]
+            entry.setdefault("closed_loop", {})[f"{w}x{h}"] = {"steps": steps, "cfg": cfg, "loads": loop}
         two = by_procs.get(2)
         if two is None:
             continue

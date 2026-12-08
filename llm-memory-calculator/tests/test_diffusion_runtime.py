@@ -292,19 +292,53 @@ def test_levels_slice_and_max_vram():
     assert lv["tiled+evict"].vae_tiling and "--vae-tiling" in lv["tiled+evict"].flags
 
 
-def test_host_memory_rules_cover_every_gpu_run():
-    """Provisional host RAM: weights + 2 GiB with the weights on the GPU, 1.6 x weights + 1 GiB when evicting or
-    streaming; every measured cgroup peak is inside its rule."""
-    tool = _tool()
+def test_gpu_host_memory_and_vram_under_load():
+    """L40S memory under load: VRAM per pod is the single-request figure at 1-8 clients and 4 images per call, and
+    the pod's own host memory stays inside the weights-on-GPU limit (1.5 GiB request, 2.5 GiB limit, 3 GiB for SDXL or
+    edits); the evicting and streaming levels keep weights + 2.5 GiB, provisional."""
+    seen = 0
     for r in _runs():
-        if r.get("ram_peak_mib") is None or r["device_dir"] == "xeon6767p":
+        load = r.get("under_load")
+        if not load:
             continue
-        log_path = os.path.join(RUNS, r["engine"], r["device_dir"], r["config"], "engine.log")
-        r.update(device_type="cuda", log=tool.parse_log(open(log_path).read().splitlines()))
-        level = tool.level_of(r)
-        rule, basis = memory.host_memory_mib(_facts(_PREFIX[r["family"]]), level)
-        assert basis == "provisional"
-        assert r["ram_peak_mib"] <= rule, (r["config"], level)
+        facts = _facts(_PREFIX[r["family"]])
+        request, limit, basis = memory.host_memory_mib(facts, "full")
+        assert basis == "calibrated" and request == 1536.0
+        assert load["host_peak_anon_mib"] <= limit, r["config"]
+        assert load["host_idle_anon_mib"] <= request, r["config"]
+        if r["processes"] == 1:
+            peak = memory.peak_vram_mib(facts, r["width"], r["height"], r["cfg"], 375.0)
+            assert 0.98 * peak <= load["gpu_mib"] <= peak + 1, (r["config"], peak, load["gpu_mib"])  # flat, as single
+        if "edits" in load:
+            _, edit_limit, _ = memory.host_memory_mib(facts, "full", edits=True)
+            assert load["edits"]["host_peak_anon_mib"] <= edit_limit
+            lv = {x.name: x for x in memory.levels(facts, r["width"], r["height"], r["cfg"], ctx_mib=375.0,
+                                                   device_class="L40S_48GB_GPU", edits=True)}
+            assert lv["full"].peak_mib >= load["edits"]["gpu_mib"]
+        seen += 1
+    assert seen >= 6
+    sd15 = _facts("sd15")
+    assert memory.host_memory_mib(sd15, "full")[1:] == (2560.0, "calibrated")
+    assert memory.host_memory_mib(_facts("sdxl"), "tiled")[1] == 3072.0
+    assert memory.host_memory_mib(sd15, "stream") == (sd15.weights_mib + 1536.0, sd15.weights_mib + 2560.0,
+                                                      "provisional")
+
+
+def test_a_second_sd15_replica_at_1024_is_under_the_d13_bar():
+    """Two SD1.5 1024^2 replicas on one L40S gained +10% images/min: one per GPU at 1024^2; 512^2 still shares."""
+    big = _size(_facts("sd15"), L40S, width=1024, height=1024, steps=4, images_per_minute=200,
+                target_seconds_per_image=10)
+    assert big.refused is None and big.replicas_per_gpu == 1
+    small = _size(_facts("sd15"), L40S, width=512, height=512, images_per_minute=200, target_seconds_per_image=10)
+    assert small.replicas_per_gpu == 2
+
+
+def test_a_slice_below_the_full_peak_gets_a_level_that_fits():
+    """A 3,000 MiB slice under SD1.5 1024^2's 5,224 MiB peak made the engine OOM the VAE and retry tiled on every
+    image (x2.4): the plan picks the level itself, so its slice always fits."""
+    small = {"type": "cuda", "name": "NVIDIA L40S", "mem_per_GPU_in_GB": 3000 / 1024}
+    p = _size(_facts("sd15"), small, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=60)
+    assert p.refused is None and p.level != "full" and p.slice_mib <= 3000
 
 
 def test_cpu_memory_rule_covers_the_cpu_runs():
@@ -479,7 +513,8 @@ def test_budget_levels_on_a_small_gpu():
     sd = _size(_facts("sd15"), RTX3050, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=60)
     assert sd.refused is None and sd.level == "evict" and not sd.vae_tiling
     assert sd.t_image_s == pytest.approx(33.16) and sd.slice_mib <= 4096
-    assert sd.host_memory_mib == pytest.approx(1.6 * _facts("sd15").weights_mib + 1024, abs=0.2)
+    assert sd.host_memory_mib == pytest.approx(_facts("sd15").weights_mib + 2560, abs=0.2)
+    assert sd.host_memory_basis == "provisional" and any("provisional" in w for w in sd.warnings)
     xl = _size(_facts("sdxl"), RTX3050, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=120)
     assert xl.refused is None and xl.level == "stream"
     assert xl.t_image_s == pytest.approx(52.65, abs=0.01)

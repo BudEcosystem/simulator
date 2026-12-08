@@ -25,9 +25,13 @@ streaming engine fills whatever weight budget it is given (L40S SDXL at ``--max-
 budget + context), so at the stream levels ``--max-vram`` is the level's own budget, ``peak - ctx``, and the slice's
 10% covers the overshoot; ``slice - ctx`` there would let the engine fill the slice and overrun it.
 
-Host RAM (the pod's memory limit) is **provisional** until the memory-under-load runs are in: ``weights + 2 GiB``
-when the weights stay on the GPU (measured cgroup peaks 1.2-6.3 GiB), ``1.6 x weights + 1 GiB`` when a level keeps
-them in RAM as well (SDXL streaming peaked at 10.4 GiB, 1.57 x its weights).
+Host RAM on a GPU pod (memory under load, L40S, ``master-cuda`` 682da3a, 2026-12-08): the process's own memory is
+0.6-1.2 GiB idle, +0.3 GiB at 8 clients and +0.6 GiB with edits (img2img + mask) at 4 clients; the weights pass
+through the page cache (reclaimable) and live on the GPU, so they are not counted. With the weights on the GPU the pod
+**requests 1.5 GiB and is limited to 2.5 GiB** (3 GiB for SDXL or with edits), ``calibrated``. A level that keeps the
+weights in host RAM (evict, stream) takes ``weights + 2.5 GiB``, **provisional**: no evicting or streaming run was
+measured under load (the earlier 10.4 GiB SDXL streaming figure included page cache). VRAM does not move with
+concurrency or images per call (1, 4, 8 clients; n = 4); edits add 66 MiB at 1024^2 (linear in pixels here).
 
 A CPU replica's RAM is **calibrated** (Xeon 6767P, master-vulkan CPU backend, 2026-12-08, six configs):
 ``weights + max(CPU UNet buffer, CPU VAE buffer) + 0.4 GiB``, and the pod limit is that + 10%. The CPU compute
@@ -52,11 +56,15 @@ PX512 = 512 * 512
 
 #: the HAMi slice over the level's peak (D-14)
 SLICE_HEADROOM = 0.10
-#: host RAM when the weights stay on the GPU: weights + this (provisional)
-HOST_RAM_GPU_EXTRA_MIB = 2048.0
-#: host RAM when a level keeps the weights in RAM too: this x weights + HOST_RAM_OFFLOAD_EXTRA_MIB (provisional)
-HOST_RAM_OFFLOAD_FACTOR = 1.6
-HOST_RAM_OFFLOAD_EXTRA_MIB = 1024.0
+#: a GPU replica's host RAM with the weights on the GPU: request and limit (calibrated, module docstring)
+HOST_RAM_GPU_REQUEST_MIB = 1.5 * 1024
+HOST_RAM_GPU_LIMIT_MIB = 2.5 * 1024
+#: the limit for SDXL or a replica serving edits
+HOST_RAM_GPU_LARGE_LIMIT_MIB = 3.0 * 1024
+#: host RAM when a level keeps the weights in RAM too: weights + this (provisional)
+HOST_RAM_OFFLOAD_EXTRA_MIB = 2.5 * 1024
+#: VRAM an edit (img2img + mask: the encoded init image and mask) adds, MiB per 512^2 (66 MiB at 1024^2)
+EDIT_VRAM_MIB_PER_512SQ = 66.0 / 4.0
 #: a CPU replica's process overhead beside its weights and largest CPU buffer: 130-340 MiB measured, 0.4 GiB used
 CPU_PROCESS_OVERHEAD_MIB = 0.4 * 1024
 #: a CPU replica's pod memory limit = its RAM rule x (1 + this)
@@ -83,6 +91,7 @@ class Level:
     time_factor: float
     host_mib: float
     host_basis: str
+    host_request_mib: float = 0.0
 
     @property
     def max_vram_gib(self) -> float:
@@ -100,7 +109,7 @@ class Level:
         return {"name": self.name, "peak_mib": round(self.peak_mib, 1), "slice_mib": self.slice_mib,
                 "max_vram_gib": self.max_vram_gib, "vae_tiling": self.vae_tiling,
                 "time_factor": round(self.time_factor, 4), "host_mib": round(self.host_mib, 1),
-                "host_basis": self.host_basis}
+                "host_request_mib": round(self.host_request_mib, 1), "host_basis": self.host_basis}
 
 
 def pixels(width: int, height: int) -> float:
@@ -205,12 +214,14 @@ def slice_mib(peak_mib: float) -> int:
     return int(math.ceil(peak_mib * (1.0 + SLICE_HEADROOM)))
 
 
-def host_memory_mib(facts: DiffusionFacts, level: str) -> Tuple[float, str]:
-    """(the GPU replica's pod memory limit, MiB, ``provisional``)."""
+def host_memory_mib(facts: DiffusionFacts, level: str, *, edits: bool = False) -> Tuple[float, float, str]:
+    """(the GPU replica's pod memory request, its limit, MiB; ``calibrated`` | ``provisional``)."""
     w = facts.weights_mib
     if level in OFFLOAD_LEVELS:
-        return HOST_RAM_OFFLOAD_FACTOR * w + HOST_RAM_OFFLOAD_EXTRA_MIB, PROVISIONAL
-    return w + HOST_RAM_GPU_EXTRA_MIB, PROVISIONAL
+        return w + HOST_RAM_GPU_REQUEST_MIB, w + HOST_RAM_OFFLOAD_EXTRA_MIB, PROVISIONAL
+    large = edits or facts.family == "sdxl"
+    return (HOST_RAM_GPU_REQUEST_MIB, HOST_RAM_GPU_LARGE_LIMIT_MIB if large else HOST_RAM_GPU_LIMIT_MIB,
+            CALIBRATED_RAM)
 
 
 def cpu_ram_rule_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> float:
@@ -226,8 +237,10 @@ def cpu_memory_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -
 
 def levels(
     facts: DiffusionFacts, width: int, height: int, cfg: float, *, ctx_mib: float, device_class: str,
+    edits: bool = False,
 ) -> List[Level]:
-    """Every GPU memory level for one replica, cheapest in time first."""
+    """Every GPU memory level for one replica, cheapest in time first; ``edits`` adds the edit inputs' VRAM."""
+    extra = EDIT_VRAM_MIB_PER_512SQ * pixels(width, height) if edits else 0.0
     out = []
     for name in LEVELS:
         tiled = name in (TILED, TILED_EVICT, STREAM_TILED)
@@ -237,11 +250,12 @@ def levels(
             peak = evicted_peak_mib(facts, width, height, cfg, ctx_mib, tiled=tiled)
         else:
             peak = stream_peak_mib(facts, width, height, cfg, ctx_mib, tiled=tiled)
+        peak += extra
         sl = slice_mib(peak)
         budget = peak - ctx_mib if name in (STREAM, STREAM_TILED) else sl - ctx_mib
-        host, basis = host_memory_mib(facts, name)
+        request, host, basis = host_memory_mib(facts, name, edits=edits)
         factor = calibration.level_factor(device_class, facts.family, name)
-        out.append(Level(name, peak, sl, budget, tiled, factor, host, basis))
+        out.append(Level(name, peak, sl, budget, tiled, factor, host, basis, request))
     # a level is worth offering only when it needs less than every faster one
     kept: List[Level] = []
     for lv in sorted(out, key=lambda lv: (lv.time_factor, LEVELS.index(lv.name))):
