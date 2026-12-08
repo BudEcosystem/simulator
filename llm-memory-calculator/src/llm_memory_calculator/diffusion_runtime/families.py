@@ -11,8 +11,10 @@ The weights the engine holds (FRD §5.5.1, checked against its ``-v`` log on 202
 
 - 16-bit tensors (fp16, bf16) as stored;
 - GGUF tensors as stored (quantized blocks included): SD-Turbo q8_0 1,930 MiB against the file's 1,930;
-- float32 tensors at 16 bits: SDXL's fp32 VAE file (``sdxl_vae.safetensors``, 319 MiB on disk) loads as 159.7 MiB.
-  Measured for a VAE only; an fp32 UNet has not been run;
+- a VAE's float32 tensors at 16 bits: SDXL's fp32 VAE (``sdxl_vae-fp16-fix.safetensors``, 319 MiB on disk, loaded
+  with ``--vae`` beside the fp16 checkpoint) holds 159.7 MiB. That is the only fp32 component measured: a UNet or text
+  encoder stored in fp32 (``v1-5-pruned-emaonly.safetensors``) has not been run, and the loader keeps a tensor's stored
+  type unless ``--type`` converts it, so their fp32 tensors count at 4 bytes;
 - integer tensors (CLIP's ``position_ids``) are not weights.
 
 The engine's own figures run 0.1-0.3% above the header counts (SD1.5: 2,035 MiB against 2,033.7; SDXL: 6,624 against
@@ -84,8 +86,8 @@ FAMILIES: Dict[str, Family] = {
         "sdxl", ("StableDiffusionXLPipeline",), 2048,
         (
             _UNET,
-            Component("text_encoder", TEXT_ENCODER, ("conditioner.embedders.0.",)),
-            Component("text_encoder_2", TEXT_ENCODER, ("conditioner.embedders.1.",)),
+            Component("text_encoder", TEXT_ENCODER, ("conditioner.embedders.0.", "cond_stage_model.transformer.")),
+            Component("text_encoder_2", TEXT_ENCODER, ("conditioner.embedders.1.", "cond_stage_model.1.")),
             _VAE,
         ),
         VAE_SD4, default_steps=20, default_cfg=7.0, base_size=1024, cpu_ok=False,
@@ -108,7 +110,7 @@ class Profile:
 #: SD-Turbo and SDXL-Turbo are distilled to one step without guidance; LCM to four. These are the CPU models (D-12).
 PROFILES: Dict[str, Profile] = {
     "sd-turbo": Profile("sd-turbo", ("sd2",), r"(^|[^a-z])sd[-_]?turbo", 1, 1.0, 512, True),
-    "sdxl-turbo": Profile("sdxl-turbo", ("sdxl",), r"sdxl[-_]?turbo", 1, 1.0, 512, True),
+    "sdxl-turbo": Profile("sdxl-turbo", ("sdxl",), r"sd[-_]?xl[-_]?turbo", 1, 1.0, 512, True),
     "lcm": Profile("lcm", ("sd1", "sdxl"), r"(^|[^a-z])lcm([^a-z]|$)", 4, 1.0, 0, True),
 }
 
@@ -308,8 +310,20 @@ def read_header(path: str) -> List[Tensor]:
 # Detection and facts
 # --------------------------------------------------------------------------------------------------------------------
 
-def _component_facts(name: str, role: str, tensors: Iterable[Tensor]) -> ComponentFacts:
+def _full_f32(tensors: Iterable[Tensor]) -> List[Tensor]:
+    """The tensors with float32/float64 weights held at 4 bytes (a checkpoint stored in fp32; module docstring)."""
+    return [replace(t, held_bytes=t.numel * 4) if t.held_bytes and t.dtype in ("f32", "f64") else t for t in tensors]
+
+
+def _component_facts(
+    name: str, role: str, tensors: Iterable[Tensor], *, f32_at_16_bits: bool = False,
+) -> ComponentFacts:
+    """``f32_at_16_bits`` counts fp32 tensors at 16 bits as read; otherwise only a VAE's are (module docstring)."""
     tensors = list(tensors)
+    if not f32_at_16_bits and role != VAE:
+        stored = _component_facts(name, role, tensors, f32_at_16_bits=True)
+        if stored.dtype in ("f32", "f64"):
+            tensors = _full_f32(tensors)
     weights = [t for t in tensors if t.held_bytes > 0]
     by_type: Dict[str, int] = {}
     for t in weights:
@@ -435,7 +449,7 @@ def facts(
     if os.path.isdir(path):
         for c in fam.components:
             if c.role == VAE and vae:
-                comps.append(_component_facts(c.name, c.role, read_header(vae)))
+                comps.append(_component_facts(c.name, c.role, read_header(vae), f32_at_16_bits=True))
                 continue
             wf = _weight_file(os.path.join(path, c.name))
             if wf is None:
@@ -445,7 +459,7 @@ def facts(
         tensors = read_header(path)
         for c in fam.components:
             if c.role == VAE and vae:
-                comps.append(_component_facts(c.name, c.role, read_header(vae)))
+                comps.append(_component_facts(c.name, c.role, read_header(vae), f32_at_16_bits=True))
                 continue
             mine = [t for t in tensors if t.name.startswith(c.single_file_prefixes)]
             if not mine:

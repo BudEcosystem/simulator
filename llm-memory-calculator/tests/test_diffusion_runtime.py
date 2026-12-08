@@ -59,6 +59,8 @@ def _runs():
     """Every seeded run with its device directory and revision."""
     out = []
     for engine in sorted(os.listdir(RUNS)):
+        if not os.path.isdir(os.path.join(RUNS, engine)):              # the folder's .gitignore
+            continue
         for device in sorted(os.listdir(os.path.join(RUNS, engine))):
             ddir = os.path.join(RUNS, engine, device)
             for config in sorted(os.listdir(ddir)):
@@ -83,6 +85,9 @@ def _size(facts, device, **workload):
     ("sdxl-diffusers", "sdxl"),
     ("sd-turbo-gguf/sd_turbo-f16-q8_0.gguf", "sd2"),
     ("sdxl/sd_xl_base_1.0.safetensors", "sdxl"),
+    ("sdxl-turbo/sd_xl_turbo_1.0_fp16.safetensors", "sdxl"),
+    ("sdxl-gguf/stable-diffusion-xl-base-1.0-Q4_0.gguf", "sdxl"),
+    ("sd15-fp32/v1-5-pruned-emaonly.safetensors", "sd1"),
 ])
 def test_detects_the_family_of_diffusers_and_single_files(path, family):
     assert dr.detect(os.path.join(FIX, path)) == family
@@ -130,6 +135,43 @@ def test_precision_profile_and_cpu_eligibility():
         dr.facts(os.path.join(FIX, "sd15"), profile="sd-turbo")
     assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl"}
     assert not any(f.cpu_ok for f in dr.FAMILIES.values())
+
+
+def test_checkpoints_never_run_are_read_as_the_engine_would_hold_them():
+    """Headers of public checkpoints no run has used (header-only fixtures)."""
+    # Stability's own file name spells sd_xl: still SDXL-Turbo's one step at 512^2, CPU-eligible
+    xl_turbo = dr.facts(os.path.join(FIX, "sdxl-turbo", "sd_xl_turbo_1.0_fp16.safetensors"))
+    assert (xl_turbo.profile, xl_turbo.default_steps, xl_turbo.base_size) == ("sdxl-turbo", 1, 512)
+    assert xl_turbo.cpu_ok
+    assert xl_turbo.weights_mib == pytest.approx(_facts("sdxl").weights_mib, abs=1)
+    # sd.cpp's converter names SDXL's text encoders cond_stage_model.* in GGUF
+    q4 = dr.facts(os.path.join(FIX, "sdxl-gguf", "stable-diffusion-xl-base-1.0-Q4_0.gguf"))
+    mib = {c.name: c.bytes / 2 ** 20 for c in q4.components}
+    assert q4.precision == "q4_0" and mib["text_encoder"] == pytest.approx(235, abs=1)
+    assert mib["text_encoder_2"] == pytest.approx(1325, abs=1)
+    # an fp32 checkpoint: its UNet and text encoder have not been run in fp32, so they count at 4 bytes; its VAE at
+    # 16 bits, as the fp32 SDXL VAE measured
+    fp32 = dr.facts(os.path.join(FIX, "sd15-fp32", "v1-5-pruned-emaonly.safetensors"))
+    mib = {c.name: c.bytes / 2 ** 20 for c in fp32.components}
+    assert fp32.precision == "f32"
+    assert mib["unet"] == pytest.approx(2 * _facts("sd15").stage_weights_mib("denoise"), rel=0.001)
+    assert mib["vae"] == pytest.approx(159.6, abs=0.5)
+
+
+def test_another_precision_on_a_calibrated_device_is_an_estimate():
+    fp32 = dr.facts(os.path.join(FIX, "sd15-fp32", "v1-5-pruned-emaonly.safetensors"))
+    p = _size(fp32, L40S, width=512, height=512, images_per_minute=6, target_seconds_per_image=60)
+    assert p.basis == "estimated" and p.calibration == "L40S_48GB_GPU/sd1/f16"
+    assert p.t_image_alone_s == pytest.approx(1.09 / 0.8, rel=0.02)
+    assert any("measured at f16, this checkpoint is f32" in w for w in p.warnings)
+
+
+def test_an_unmeasured_gpu_is_carried_from_the_nearest_measured_one():
+    """An H100 carried from the L40S (nearest in peak rate) is faster than the L40S; the slowest carry (from the RTX
+    3050) put it behind."""
+    h100 = {"type": "cuda", "name": "NVIDIA H100 80GB HBM3", "mem_per_GPU_in_GB": 80}
+    p = _size(_facts("sd15"), h100, width=512, height=512, images_per_minute=6, target_seconds_per_image=60)
+    assert p.calibration == "L40S_48GB_GPU/sd1/f16" and p.t_image_alone_s < 1.09
 
 
 def test_facts_from_components_as_budmodel_reads_them():

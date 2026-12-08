@@ -194,7 +194,9 @@ def lookup(
         return _model(exact[0], entries[exact[0]], CALIBRATED), ""
     other_precision = sorted(k for k, e in here.items() if e["family"] == family)
     if other_precision:
-        return _model(other_precision[0], entries[other_precision[0]], CALIBRATED), ""
+        # another precision of the family on this device: a different kernel mix (f32 GEMMs, dequantisation), so it
+        # is an estimate, not a calibration
+        return _model(other_precision[0], entries[other_precision[0]], ESTIMATED, 1.0 / ESTIMATE_FACTOR), ""
 
     here_flops = _flops(hardware)
 
@@ -205,15 +207,26 @@ def lookup(
         return None if s is None else _model(k, e, basis, s * factor)
 
     def slowest(cands: Dict[str, Mapping[str, Any]], basis: str, factor: float = 1.0) -> Optional[TimeModel]:
-        models = [m for m in (scaled(k, e, basis, factor) for k, e in sorted(cands.items())) if m is not None]
+        """The candidate carried the shortest way: on a GPU, the measured GPU nearest in peak rate (the carry exponent
+        is least uncertain there; the slowest carry put an H100 behind the measured L40S); ties, and CPUs, take the
+        slowest prediction."""
+        models = [(m, e) for m, e in ((scaled(k, e, basis, factor), e) for k, e in sorted(cands.items()))
+                  if m is not None]
         if not models:
             return None
-        return max(models, key=lambda m: m.model_s(width, height, steps, cfg))
+
+        def distance(e: Mapping[str, Any]) -> float:
+            if kind == CPU or not e.get("flops") or not here_flops:
+                return 0.0
+            return round(abs(math.log(float(e["flops"]) / here_flops)), 6)
+
+        return min(models, key=lambda me: (distance(me[1]), -me[0].model_s(width, height, steps, cfg)))[0]
 
     if kind != CPU and here_flops is None:
         return None, (f"{dclass} is not in the hardware table, so its peak rate is not known and no measured GPU's "
                       "time can be carried to it")
-    arch_kin = {k: e for k, e in mine.items() if e["architecture"] == arch and e["family"] == family}
+    arch_kin = {k: e for k, e in mine.items()
+                if e["architecture"] == arch and e["family"] == family and e["precision"] == precision}
     found = slowest(arch_kin, SAME_ARCHITECTURE)
     if found:
         return found, ""

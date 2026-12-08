@@ -407,7 +407,9 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
 
 def _time_warning(plan: DiffusionPlan, model: calibration.TimeModel, source: str) -> None:
     if model.basis != calibration.CALIBRATED:
-        plan.warnings.append(f"t_image is carried from {model.key} ({model.basis}, x{model.scale:.3g})")
+        measured_at, mine = model.key.split("/")[2], plan.precision
+        other = "" if measured_at == mine else f"; measured at {measured_at}, this checkpoint is {mine}"
+        plan.warnings.append(f"t_image is carried from {model.key} ({model.basis}, x{model.scale:.3g}{other})")
     elif source == "model":
         threads = f" with {plan.threads} threads" if plan.threads else ""
         plan.warnings.append(f"no run measured {plan.width}x{plan.height} at {plan.steps} steps{threads} on "
