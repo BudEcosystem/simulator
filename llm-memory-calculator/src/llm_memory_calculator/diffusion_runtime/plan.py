@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
-from decimal import Decimal, getcontext
+from decimal import Decimal, localcontext
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..decision_runtime.plan import resolve_hardware
@@ -147,16 +147,17 @@ def wait_cdf(u: float, rho: float) -> float:
     loses ~0.43 n digits at n terms, so it runs in 60-digit decimals."""
     if rho <= 0.0:
         return 1.0
-    getcontext().prec = 60
-    r, x = Decimal(repr(rho)), Decimal(repr(u))
-    total = Decimal(0)
-    fact = Decimal(1)
-    for n in range(int(math.floor(u)) + 1):
-        if n:
-            fact *= n
-        z = r * (Decimal(n) - x)
-        total += (z ** n if n else Decimal(1)) / fact * (-z).exp()
-    return float((1 - r) * total)
+    with localcontext() as ctx:                      # never the caller's thread-wide context
+        ctx.prec = 60
+        r, x = Decimal(repr(rho)), Decimal(repr(u))
+        total = Decimal(0)
+        fact = Decimal(1)
+        for n in range(int(math.floor(u)) + 1):
+            if n:
+                fact *= n
+            z = r * (Decimal(n) - x)
+            total += (z ** n if n else Decimal(1)) / fact * (-z).exp()
+        return float((1 - r) * total)
 
 
 def wait_quantile(t_image: float, rho: float, q: float = 0.95) -> float:
@@ -194,14 +195,24 @@ def size(
     ``cfg`` (or ``guidance_scale``; each defaults to the profile's), ``images_per_minute`` (peak) and
     ``target_seconds_per_image``. ``threads`` fixes a CPU replica's threads. Never raises: a failure is a plan with
     ``refused`` set and no replicas."""
-    width = int(workload.get("width") or facts.base_size)
-    height = int(workload.get("height") or facts.base_size)
-    steps = int(workload.get("steps") or facts.default_steps)
-    cfg_value = workload.get("cfg", workload.get("guidance_scale"))
-    cfg = float(cfg_value) if cfg_value not in (None, "") else float(facts.default_cfg)
-    target = workload.get("target_seconds_per_image")
-    target = float(target) if target not in (None, "", 0) else None
-    ipm = max(float(workload.get("images_per_minute") or 0.0), 0.0)
+    try:
+        width = int(workload.get("width") or facts.base_size)
+        height = int(workload.get("height") or facts.base_size)
+        steps = int(workload.get("steps") or facts.default_steps)
+        cfg_value = workload.get("cfg")
+        if cfg_value in (None, ""):
+            cfg_value = workload.get("guidance_scale")
+        cfg = float(cfg_value) if cfg_value not in (None, "") else float(facts.default_cfg)
+        target = workload.get("target_seconds_per_image")
+        target = float(target) if target not in (None, "", 0) else None
+        ipm = max(float(workload.get("images_per_minute") or 0.0), 0.0)
+    except (TypeError, ValueError) as exc:
+        return DiffusionPlan(
+            family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
+            width=facts.base_size, height=facts.base_size, steps=facts.default_steps, cfg=float(facts.default_cfg),
+            images_per_minute=0.0, target_seconds_per_image=None, weights_mib=round(facts.weights_mib, 1),
+            refused=f"the image workload is malformed: {exc}",
+        )
     plan = DiffusionPlan(
         family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
         width=width, height=height, steps=steps, cfg=cfg, images_per_minute=ipm, target_seconds_per_image=target,
@@ -380,21 +391,32 @@ def _cores_per_node(device: Mapping[str, Any]) -> Tuple[Optional[int], Optional[
 
 def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, threads: Optional[int]) -> None:
     physical, per_node = _cores_per_node(device)
-    options = [threads] if threads else calibration.thread_options(device, hardware, facts.family)
-    if not options:
+    measured = calibration.thread_options(device, hardware, facts.family)
+    if not measured:
         plan.refused = "nothing is measured on a CPU for sd-server yet"
         return
-    fitting = [t for t in options if per_node is None or t <= per_node] or [min(options)]
+    if threads:
+        fitting = [int(threads)]
+    else:
+        # the measured counts that fit one NUMA node; a node smaller than every measured count runs on its own cores
+        fitting = [t for t in measured if per_node is None or t <= per_node] or [per_node]
     target = float(plan.target_seconds_per_image)
     chosen: Optional[Tuple[int, calibration.TimeModel, float, str]] = None
     tried = []
     for t in sorted(fitting):
-        model, why = calibration.lookup(device, hardware, facts.family, facts.precision, threads=t,
+        # an unmeasured count takes the nearest measured count at or below it (else the smallest), its time scaled
+        # by the thread ratio where it has fewer threads (never credited with more)
+        base = t if t in measured else max([m for m in measured if m <= t] or [min(measured)])
+        model, why = calibration.lookup(device, hardware, facts.family, facts.precision, threads=base,
                                         width=plan.width, height=plan.height, steps=plan.steps, cfg=plan.cfg)
         if model is None:
             plan.refused = why
             return
         t_img, source = model.t_full(plan.width, plan.height, plan.steps, plan.cfg)
+        if base != t:
+            t_img, source = t_img * max(base / t, 1.0), "model"
+            plan.warnings.append(f"no run measured {t} threads (measured: {', '.join(map(str, measured))}): t_image "
+                                 f"is the {base}-thread time" + (f" x {base}/{t}" if base > t else ""))
         tried.append((t, model, t_img, source))
         if target / t_img >= K_COMFORT:
             chosen = (t, model, t_img, source)

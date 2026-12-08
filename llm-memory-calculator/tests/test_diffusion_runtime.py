@@ -615,3 +615,51 @@ def test_other_cpus_are_carried_by_vector_width():
 def test_warning_when_k_is_barely_above_one():
     p = _size(_facts("sd15"), L40S, width=512, height=512, images_per_minute=1, target_seconds_per_image=1.15)
     assert p.refused is None and any("any queueing breaks it" in w for w in p.warnings)
+
+
+def test_an_unmeasured_thread_count_is_carried_from_the_nearest_measured_one():
+    turbo, load = _facts("turbo"), dict(images_per_minute=2, target_seconds_per_image=60)
+    at8, at12 = dr.size(turbo, XEON, load, threads=8), dr.size(turbo, XEON, load, threads=12)
+    assert at12.refused is None and at12.threads == 12
+    assert at12.t_image_alone_s == at8.t_image_alone_s and any("no run measured 12 threads" in w for w in at12.warnings)
+    at2 = dr.size(turbo, XEON, load, threads=2)                    # below every measured count: scaled, not credited
+    assert at2.t_image_alone_s == pytest.approx(dr.size(turbo, XEON, load, threads=4).t_image_alone_s * 2, rel=1e-3)
+
+
+def test_a_cpu_node_smaller_than_every_measured_count_uses_its_own_cores():
+    xl = dr.facts(os.path.join(FIX, "sdxl-turbo", "sd_xl_turbo_1.0_fp16.safetensors"))
+    small = dict(XEON, physical_cores=8)
+    p = dr.size(xl, small, dict(images_per_minute=1, target_seconds_per_image=600))
+    at16 = dr.size(xl, XEON, dict(images_per_minute=1, target_seconds_per_image=600), threads=16)
+    assert p.threads == 8 and p.t_image_alone_s == pytest.approx(at16.t_image_alone_s * 2, rel=1e-3)
+
+
+def test_sizing_leaves_the_decimal_context_alone():
+    import decimal
+    before = decimal.getcontext().prec
+    _size(_facts("sd15"), L40S, width=512, height=512, images_per_minute=30, target_seconds_per_image=10)
+    assert decimal.getcontext().prec == before
+
+
+def test_a_malformed_workload_is_refused_and_cfg_none_falls_back_to_guidance_scale():
+    sd15 = _facts("sd15")
+    bad = dr.size(sd15, L40S, dict(width="1024px", images_per_minute=1, target_seconds_per_image=10))
+    assert bad.refused and "malformed" in bad.refused and bad.replicas == 0
+    p = dr.size(sd15, L40S, dict(cfg=None, guidance_scale=1.0, images_per_minute=1, target_seconds_per_image=10))
+    assert p.cfg == 1.0
+
+
+def test_cpu_vae_buffer_without_its_own_figure_is_scaled_from_cuda(monkeypatch):
+    cuda, cpu = calibration.buffers("cuda"), calibration.buffers("cpu")
+    real = calibration.buffers
+
+    def fake(kind, path=None):
+        table = dict(real(kind))
+        table["vae_mib_per_512sq"] = dict(table.get("vae_mib_per_512sq") or {})
+        if kind == "cuda":
+            table["vae_mib_per_512sq"]["new-kind"] = 100.0
+        return table
+    monkeypatch.setattr(calibration, "buffers", fake)
+    ratio = cpu["vae_mib_per_512sq"]["sd-4ch"] / cuda["vae_mib_per_512sq"]["sd-4ch"]
+    assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cpu") == pytest.approx(100.0 * ratio)
+    assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cuda") == pytest.approx(100.0)

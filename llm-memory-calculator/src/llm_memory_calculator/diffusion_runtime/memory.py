@@ -149,12 +149,19 @@ def vae_buffer_mib(vae_kind: str, width: int, height: int, *, tiled: bool = Fals
     """The VAE decode buffer, MiB: linear in pixels, or the constant tile buffer with ``--vae-tiling`` (never more
     than the untiled one)."""
     table = calibration.buffers(kind)
-    per = (table.get("vae_mib_per_512sq") or {}).get(vae_kind)
+    own = table.get("vae_mib_per_512sq") or {}
+    per = own.get(vae_kind)
     if per is None:
         cuda = calibration.buffers("cuda").get("vae_mib_per_512sq") or {}
         if vae_kind not in cuda:
             raise ValueError(f"no VAE buffer is calibrated for {vae_kind}")
-        per = cuda[vae_kind]
+        per = float(cuda[vae_kind])
+        if kind != "cuda":
+            # another backend's VAE buffer differs from CUDA's (CPU 1664 vs 704 MiB per 512^2): the largest ratio
+            ratios = [float(v) / float(cuda[k]) for k, v in own.items() if k in cuda]
+            if not ratios:
+                raise ValueError(f"no VAE buffer is calibrated for {kind}")
+            per *= max(ratios)
     full = float(per) * pixels(width, height)
     if not tiled:
         return full
