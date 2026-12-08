@@ -1,0 +1,1034 @@
+{
+  "about": "sd-server (stable-diffusion.cpp) time and memory per device class / family / precision, from tools/diffusion_calibration.py (Bud spec 035 FRD \u00a75.5.1)",
+  "engines": [
+    "682da3a",
+    "master-vulkan-2026-12-08",
+    "master-vulkan-2026-12-02",
+    "e637c7b"
+  ],
+  "buffers": {
+    "cuda": {
+      "unet_mib_per_512sq": {
+        "sd1/cfg": 188.58,
+        "sd2/nocfg": 87.86,
+        "sdxl/cfg": 123.17
+      },
+      "vae_mib_per_512sq": {
+        "sd-4ch": 704.0
+      },
+      "vae_tiled_mib": {
+        "sd-4ch": 176.0
+      },
+      "spread": {
+        "unet": {
+          "sd1/cfg": [
+            188.24,
+            188.58
+          ],
+          "sd2/nocfg": [
+            87.64,
+            87.86
+          ],
+          "sdxl/cfg": [
+            122.93,
+            123.17
+          ]
+        },
+        "vae": {
+          "sd-4ch": [
+            704.0,
+            704.0
+          ]
+        }
+      }
+    },
+    "cpu": {
+      "unet_mib_per_512sq": {
+        "sd1/cfg": 246.14,
+        "sd2/nocfg": 123.14
+      },
+      "vae_mib_per_512sq": {
+        "sd-4ch": 1664.06
+      },
+      "vae_tiled_mib": {},
+      "spread": {
+        "unet": {
+          "sd1/cfg": [
+            245.8,
+            246.14
+          ],
+          "sd2/nocfg": [
+            122.92,
+            123.14
+          ]
+        },
+        "vae": {
+          "sd-4ch": [
+            1664.06,
+            1664.06
+          ]
+        }
+      }
+    }
+  },
+  "weights_mib": {
+    "sd1/f16": {
+      "unet": 1640.25,
+      "text_encoder": 235.06,
+      "vae": 159.68
+    },
+    "sd2/q8_0": {
+      "unet": 1411.02,
+      "text_encoder": 358.79,
+      "vae": 159.68
+    },
+    "sdxl/f16": {
+      "unet": 4900.07,
+      "text_encoder": 1564.36,
+      "vae": 159.68
+    }
+  },
+  "devices": {
+    "L40S_48GB_GPU": {
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "ctx_mib": 375.0,
+      "ctx_observed_mib": [
+        359.9,
+        373.1
+      ],
+      "ctx_runs": 9,
+      "level_factors": {
+        "evict": {
+          "sd1": 1.034,
+          "sdxl": 1.022
+        },
+        "tiled": {
+          "sd1": 1.187,
+          "sdxl": 1.145
+        },
+        "stream": {
+          "sdxl": 2.205
+        }
+      }
+    },
+    "RTX3050_LAPTOP_GPU": {
+      "device_type": "cuda",
+      "architecture": "AMPERE",
+      "flops": 17.7,
+      "ctx_mib": 230.0,
+      "ctx_observed_mib": [
+        162.5,
+        228.1
+      ],
+      "ctx_runs": 3
+    },
+    "cpu-xeon-6767p": {
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null
+    }
+  },
+  "level_factors": {
+    "evict": 1.034,
+    "stream": 2.205,
+    "tiled": 1.187
+  },
+  "stream_resident_mib": 620.0,
+  "flops_exponent": {
+    "min": 0.4414,
+    "max": 0.7015,
+    "pairs": [
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sd1/f16/512/512/20/7",
+        "alpha": 0.6056
+      },
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sd1/f16/768/768/20/7",
+        "alpha": 0.6718
+      },
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sd1/f16/1024/1024/20/7",
+        "alpha": 0.7015
+      },
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sd2/q8_0/512/512/1/1",
+        "alpha": 0.4414
+      },
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sd2/q8_0/1024/1024/1/1",
+        "alpha": 0.5242
+      },
+      {
+        "pair": "L40S_48GB_GPU:RTX3050_LAPTOP_GPU",
+        "point": "sdxl/f16/1024/1024/20/7",
+        "alpha": 0.52
+      }
+    ]
+  },
+  "entries": {
+    "L40S_48GB_GPU/sd1/f16": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": null,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 0.023674,
+        "b": 0.9108
+      },
+      "decode": {
+        "a": 0.13194,
+        "b": 0.8966
+      },
+      "decode_basis": "share of one-step time from RTX3050_LAPTOP_GPU",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 1.09,
+          "level": "full",
+          "t_full_s": 1.09,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-512"
+        },
+        {
+          "width": 768,
+          "height": 768,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 2.2,
+          "level": "full",
+          "t_full_s": 2.2,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-768"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 3.86,
+          "level": "full",
+          "t_full_s": 3.86,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 3.99,
+          "level": "evict",
+          "t_full_s": 3.8588,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-1024-slice4g"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 4.58,
+          "level": "tiled",
+          "t_full_s": 3.8585,
+          "flags": [
+            "--vae-tiling"
+          ],
+          "engine": "682da3a",
+          "config": "sd15-1024-tiling"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 3.96,
+          "level": "evict",
+          "t_full_s": 3.8298,
+          "flags": [
+            "--max-vram",
+            "3"
+          ],
+          "engine": "682da3a",
+          "config": "sd15-1024-vram3"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ],
+      "closed_loop": {
+        "1024x1024": {
+          "steps": 20,
+          "cfg": 7,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 3.91,
+              "images_per_min": 15.3
+            }
+          ]
+        },
+        "512x512": {
+          "steps": 20,
+          "cfg": 7,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 1.09,
+              "images_per_min": 55.1
+            },
+            {
+              "clients": 2,
+              "p50_s": 2.18,
+              "images_per_min": 55.05
+            },
+            {
+              "clients": 4,
+              "p50_s": 4.37,
+              "images_per_min": 54.9
+            }
+          ]
+        }
+      },
+      "two_per_gpu": {
+        "512x512": {
+          "steps": 20,
+          "cfg": 7,
+          "t_alone_s": 1.09,
+          "t_shared_s": 1.55,
+          "shared_over_alone": 1.422,
+          "gain": 1.4136,
+          "gpu_util_alone": 0.61,
+          "gpu_util_shared": 0.88,
+          "more_processes": {
+            "4": 1.3904
+          }
+        }
+      }
+    },
+    "L40S_48GB_GPU/sd2/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd2",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 0.058056,
+        "b": 0.9368
+      },
+      "decode": {
+        "a": 0.13194,
+        "b": 0.8966
+      },
+      "decode_basis": "share of one-step time from RTX3050_LAPTOP_GPU",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 0.19,
+          "level": "full",
+          "t_full_s": 0.19,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "turbo-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 0.67,
+          "level": "full",
+          "t_full_s": 0.67,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "turbo-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ],
+      "closed_loop": {
+        "512x512": {
+          "steps": 1,
+          "cfg": 1,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 0.19,
+              "images_per_min": 301.84
+            },
+            {
+              "clients": 2,
+              "p50_s": 0.38,
+              "images_per_min": 314.27
+            },
+            {
+              "clients": 4,
+              "p50_s": 0.75,
+              "images_per_min": 317.8
+            },
+            {
+              "clients": 8,
+              "p50_s": 1.5,
+              "images_per_min": 318.97
+            }
+          ]
+        }
+      },
+      "two_per_gpu": {
+        "512x512": {
+          "steps": 1,
+          "cfg": 1,
+          "t_alone_s": 0.19,
+          "t_shared_s": 0.22,
+          "shared_over_alone": 1.1579,
+          "gain": 1.6319,
+          "gpu_util_alone": 0.59,
+          "gpu_util_shared": 0.78,
+          "more_processes": {
+            "4": 1.5331
+          }
+        }
+      }
+    },
+    "L40S_48GB_GPU/sdxl/f16": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sdxl",
+      "precision": "f16",
+      "threads": null,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 0.031485,
+        "b": 0.9206
+      },
+      "decode": {
+        "a": 0.13194,
+        "b": 0.8966
+      },
+      "decode_basis": "share of one-step time from RTX3050_LAPTOP_GPU",
+      "points": [
+        {
+          "width": 768,
+          "height": 768,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 2.93,
+          "level": "full",
+          "t_full_s": 2.93,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sdxl-768"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 4.97,
+          "level": "full",
+          "t_full_s": 4.97,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sdxl-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 5.69,
+          "level": "tiled",
+          "t_full_s": 4.9694,
+          "flags": [
+            "--vae-tiling"
+          ],
+          "engine": "682da3a",
+          "config": "sdxl-1024-tiling"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 10.96,
+          "level": "stream",
+          "t_full_s": 4.9705,
+          "flags": [
+            "--max-vram",
+            "4"
+          ],
+          "engine": "682da3a",
+          "config": "sdxl-1024-vram4"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 5.08,
+          "level": "evict",
+          "t_full_s": 4.9706,
+          "flags": [
+            "--max-vram",
+            "6"
+          ],
+          "engine": "682da3a",
+          "config": "sdxl-1024-vram6"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "RTX3050_LAPTOP_GPU/sd1/f16": {
+      "device_class": "RTX3050_LAPTOP_GPU",
+      "device_type": "cuda",
+      "architecture": "AMPERE",
+      "flops": 17.7,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": null,
+      "t_encode_s": 0.1,
+      "eval": {
+        "a": 0.154457,
+        "b": 1.1264
+      },
+      "decode": {
+        "a": 0.5,
+        "b": 1.1008
+      },
+      "decode_basis": "stage split: spike-sd15-1024@e637c7b, spike-sd15-512@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 6.78,
+          "level": "full",
+          "t_full_s": 6.78,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-512"
+        },
+        {
+          "width": 768,
+          "height": 768,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 17.28,
+          "level": "evict",
+          "t_full_s": 16.7118,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-768"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 33.16,
+          "level": "evict",
+          "t_full_s": 32.0696,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sd15-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 37.55,
+          "level": "tiled",
+          "t_full_s": 31.6344,
+          "flags": [
+            "--vae-tiling"
+          ],
+          "engine": "682da3a",
+          "config": "sd15-1024-tiling"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ],
+      "closed_loop": {
+        "512x512": {
+          "steps": 20,
+          "cfg": 7,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 6.86,
+              "images_per_min": 8.75
+            },
+            {
+              "clients": 2,
+              "p50_s": 13.81,
+              "images_per_min": 8.69
+            },
+            {
+              "clients": 4,
+              "p50_s": 27.69,
+              "images_per_min": 8.67
+            }
+          ]
+        },
+        "768x768": {
+          "steps": 20,
+          "cfg": 7,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 17.59,
+              "images_per_min": 3.39
+            }
+          ]
+        }
+      }
+    },
+    "RTX3050_LAPTOP_GPU/sd2/q8_0": {
+      "device_class": "RTX3050_LAPTOP_GPU",
+      "device_type": "cuda",
+      "architecture": "AMPERE",
+      "flops": 17.7,
+      "family": "sd2",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.1,
+      "eval": {
+        "a": 0.12,
+        "b": 1.42
+      },
+      "decode": {
+        "a": 0.5,
+        "b": 1.1008
+      },
+      "decode_basis": "stage split: spike-sd15-1024@e637c7b, spike-sd15-512@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 0.72,
+          "level": "full",
+          "t_full_s": 0.72,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "turbo-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 3.37,
+          "level": "evict",
+          "t_full_s": 3.2592,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "turbo-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ],
+      "closed_loop": {
+        "512x512": {
+          "steps": 1,
+          "cfg": 1,
+          "loads": [
+            {
+              "clients": 1,
+              "p50_s": 0.73,
+              "images_per_min": 82.28
+            },
+            {
+              "clients": 2,
+              "p50_s": 1.46,
+              "images_per_min": 81.88
+            },
+            {
+              "clients": 4,
+              "p50_s": 2.93,
+              "images_per_min": 81.89
+            },
+            {
+              "clients": 8,
+              "p50_s": 5.87,
+              "images_per_min": 81.73
+            }
+          ]
+        }
+      }
+    },
+    "RTX3050_LAPTOP_GPU/sdxl/f16": {
+      "device_class": "RTX3050_LAPTOP_GPU",
+      "device_type": "cuda",
+      "architecture": "AMPERE",
+      "flops": 17.7,
+      "family": "sdxl",
+      "precision": "f16",
+      "threads": null,
+      "t_encode_s": 0.1,
+      "eval": {
+        "a": 0.106241,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 0.5,
+        "b": 1.1008
+      },
+      "decode_basis": "stage split: spike-sd15-1024@e637c7b, spike-sd15-512@e637c7b",
+      "points": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 52.65,
+          "level": "stream",
+          "t_full_s": 23.8776,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "sdxl-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 52.82,
+          "level": "stream",
+          "t_full_s": 23.9546,
+          "flags": [
+            "--max-vram",
+            "3"
+          ],
+          "engine": "682da3a",
+          "config": "sdxl-1024-vram3"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/sd1/f16/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": 16,
+      "t_encode_s": 0.45,
+      "eval": {
+        "a": 1.985289,
+        "b": 1.3047
+      },
+      "decode": {
+        "a": 9.35,
+        "b": 1.0
+      },
+      "decode_basis": "stage split: spike-sd15-512-16t@e637c7b, spike-turbo-512-16t@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 7,
+          "t_image_s": 15.2,
+          "level": "full",
+          "t_full_s": 15.2,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-sd15-512-16t"
+        },
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 20,
+          "cfg": 7,
+          "t_image_s": 88.0,
+          "level": "full",
+          "t_full_s": 88.0,
+          "flags": [],
+          "engine": "e637c7b",
+          "config": "spike-sd15-512-16t"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 1,
+          "cfg": 7,
+          "t_image_s": 62.08,
+          "level": "full",
+          "t_full_s": 62.08,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-sd15-1024-16t"
+        }
+      ],
+      "engines": [
+        "e637c7b",
+        "master-vulkan-2026-12-08"
+      ]
+    },
+    "cpu-xeon-6767p/sd1/f16/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": 32,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 1.55,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 15.0,
+        "b": 1.0
+      },
+      "decode_basis": "stage split: spike-sd15-512-32t-10steps@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 10,
+          "cfg": 7,
+          "t_image_s": 46.0,
+          "level": "full",
+          "t_full_s": 46.0,
+          "flags": [],
+          "engine": "e637c7b",
+          "config": "spike-sd15-512-32t-10steps"
+        }
+      ],
+      "engines": [
+        "e637c7b"
+      ]
+    },
+    "cpu-xeon-6767p/sd1/f16/t4": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": 4,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 7.246111,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 20.82778,
+        "b": 1.0
+      },
+      "decode_basis": "share of one-step time from cpu-xeon-6767p/t16",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 7,
+          "t_image_s": 35.32,
+          "level": "full",
+          "t_full_s": 35.32,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-sd15-512-t4-4t"
+        }
+      ],
+      "engines": [
+        "master-vulkan-2026-12-08"
+      ]
+    },
+    "cpu-xeon-6767p/sd1/f16/t64": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd1",
+      "precision": "f16",
+      "threads": 64,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 1.1,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 16.0,
+        "b": 1.0
+      },
+      "decode_basis": "stage split: spike-sd15-512-64t-10steps@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 10,
+          "cfg": 7,
+          "t_image_s": 38.0,
+          "level": "full",
+          "t_full_s": 38.0,
+          "flags": [],
+          "engine": "e637c7b",
+          "config": "spike-sd15-512-64t-10steps"
+        }
+      ],
+      "engines": [
+        "e637c7b"
+      ]
+    },
+    "cpu-xeon-6767p/sd2/q8_0/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd2",
+      "precision": "q8_0",
+      "threads": 16,
+      "t_encode_s": 0.45,
+      "eval": {
+        "a": 2.98,
+        "b": 1.0758
+      },
+      "decode": {
+        "a": 9.35,
+        "b": 1.0
+      },
+      "decode_basis": "stage split: spike-sd15-512-16t@e637c7b, spike-turbo-512-16t@e637c7b",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 12.78,
+          "level": "full",
+          "t_full_s": 12.78,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-turbo-512-16t"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 51.09,
+          "level": "full",
+          "t_full_s": 51.09,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-turbo-1024-16t"
+        }
+      ],
+      "engines": [
+        "master-vulkan-2026-12-08"
+      ]
+    },
+    "cpu-xeon-6767p/sd2/q8_0/t4": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd2",
+      "precision": "q8_0",
+      "threads": 4,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 6.412222,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 20.82778,
+        "b": 1.0
+      },
+      "decode_basis": "share of one-step time from cpu-xeon-6767p/t16",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 27.24,
+          "level": "full",
+          "t_full_s": 27.24,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-02",
+          "config": "sweep-turbo-512-4x4"
+        }
+      ],
+      "engines": [
+        "master-vulkan-2026-12-02"
+      ]
+    },
+    "cpu-xeon-6767p/sd2/q8_0/t8": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sd2",
+      "precision": "q8_0",
+      "threads": 8,
+      "t_encode_s": 0.0,
+      "eval": {
+        "a": 3.939937,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 10.74006,
+        "b": 1.0
+      },
+      "decode_basis": "share of one-step time from cpu-xeon-6767p/t16",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 1,
+          "cfg": 1,
+          "t_image_s": 14.68,
+          "level": "full",
+          "t_full_s": 14.68,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-02",
+          "config": "sweep-turbo-512-2x8"
+        }
+      ],
+      "engines": [
+        "master-vulkan-2026-12-02"
+      ]
+    }
+  }
+}

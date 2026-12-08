@@ -1,0 +1,24 @@
+{
+  "model": "sd_xl_base_1.0.safetensors + sdxl-vae-fp16-fix",
+  "family": "sdxl",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": null,
+  "gpu_mib_before": 3,
+  "gpu_mib_peak": 3662,
+  "gpu_mib_held": 730,
+  "ram_peak_mib": 7438,
+  "secs": [
+    53.82,
+    52.65
+  ],
+  "t_image_s": 52.65,
+  "source": "spikes/sdcpp/raw/memcalib-rtx3050.jsonl (accubits, memcalib.py, 2026-12-08)"
+}

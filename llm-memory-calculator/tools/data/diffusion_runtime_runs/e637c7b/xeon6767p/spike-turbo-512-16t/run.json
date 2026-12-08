@@ -1,0 +1,19 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "clients": 1,
+  "t_image_s": 12.1,
+  "stages": {
+    "sample_s": 2.5,
+    "decode_s": 9.2
+  },
+  "source": "spikes/sdcpp/RESULTS.md, results table (2026-11-27, engine e637c7b); shared node, load average 5-8"
+}

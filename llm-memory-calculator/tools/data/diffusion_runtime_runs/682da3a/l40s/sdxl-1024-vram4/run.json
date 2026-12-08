@@ -1,0 +1,28 @@
+{
+  "model": "sd_xl_base_1.0.safetensors + sdxl-vae-fp16-fix",
+  "family": "sdxl",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [
+    "--max-vram",
+    "4"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 20000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 4494,
+  "gpu_mib_held": 1606,
+  "ram_peak_mib": 6797,
+  "secs": [
+    17.31,
+    10.94,
+    10.96
+  ],
+  "t_image_s": 10.96,
+  "source": "spikes/sdcpp/raw/memcalib-l40s.jsonl (ltm, memcalib.py, 2026-12-08)"
+}

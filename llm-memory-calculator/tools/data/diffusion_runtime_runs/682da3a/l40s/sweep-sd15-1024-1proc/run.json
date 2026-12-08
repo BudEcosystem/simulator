@@ -1,0 +1,26 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "loads": [
+    {
+      "clients": 1,
+      "requests": 6,
+      "images_per_min": 15.3,
+      "p50_s": 3.91,
+      "p95_s": 3.97,
+      "status": {
+        "200": 6
+      },
+      "gpu_util": 0.84
+    }
+  ],
+  "source": "spikes/sdcpp/raw/gpu-l40s-concurrency.txt (closed-loop sweep, 2026-12-08)"
+}

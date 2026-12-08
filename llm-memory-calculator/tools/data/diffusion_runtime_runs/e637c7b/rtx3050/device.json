@@ -1,0 +1,5 @@
+{
+  "type": "cuda",
+  "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "mem_per_GPU_in_GB": 4
+}

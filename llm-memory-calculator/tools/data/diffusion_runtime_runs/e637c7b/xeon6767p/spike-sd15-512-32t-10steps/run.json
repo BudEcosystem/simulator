@@ -1,0 +1,19 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 512,
+  "height": 512,
+  "steps": 10,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": 32,
+  "clients": 1,
+  "t_image_s": 46.0,
+  "stages": {
+    "sample_s": 31.0,
+    "decode_s": 15.0
+  },
+  "source": "spikes/sdcpp/RESULTS.md, results table (2026-11-27, engine e637c7b); shared node, load average 5-8"
+}

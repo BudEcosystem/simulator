@@ -1,0 +1,275 @@
+"""Measured sd-server time and memory per device class, family and precision (Bud spec 035 FRD §5.5.1, D-11).
+
+``calibration.json`` is written by ``tools/diffusion_calibration.py`` from engine runs kept under
+``tools/data/diffusion_runtime_runs/<engine sha>/<device>/<config>/``. An entry holds, for one (device class, family,
+precision) and on a CPU one thread count:
+
+    t_image = t_encode + steps x g x a x^b + d x^e        x = W x H / 512^2, g = 2 when cfg > 1
+
+with the points it was fit on (a point the workload matches exactly is used as measured), the two-processes-per-GPU
+measurements (D-13) and the closed-loop sweeps. Device-level figures (the context term, the budget levels' time
+factors) and the device-independent buffer coefficients sit beside the entries.
+
+A device class is a GPU's hardware-table name or a CPU's model, as in ``decision_runtime``. Lookup, most specific
+first, with the same marking as ``decision_runtime`` (FRD §5.5.1):
+
+1. this device class, family and precision (on a CPU, thread count) -> ``calibrated``; this device class and family
+   in another precision -> ``calibrated`` too (the entry's key names the precision measured: the denoiser computes in
+   16 bits whatever its file stores);
+2. another device class of the same GPU architecture or CPU instruction set, this family -> ``same-architecture``,
+   its times carried by the two GPUs' peak rates (``carry``);
+3. anything measured on the device type, this family first, else any family -> ``estimated``: the slowest after
+   carrying, its times divided by 0.8 (DM4's safety factor).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
+from ..decision_runtime import calibration as _dcal
+from ..decision_runtime.precision import CPU, device_kind
+
+_PATH = os.path.join(os.path.dirname(__file__), "calibration.json")
+#: what an estimate keeps of the measured speed (DM4's lowest-efficiency x 0.8)
+ESTIMATE_FACTOR = 0.8
+CALIBRATED, SAME_ARCHITECTURE, ESTIMATED = "calibrated", "same-architecture", "estimated"
+PX512 = 512 * 512
+
+
+@lru_cache(maxsize=4)
+def load(path: str = _PATH) -> Dict[str, Any]:
+    with open(path) as f:
+        return json.load(f)
+
+
+def engines(path: str = _PATH) -> List[str]:
+    """The engine revisions the calibration was read from, most trusted first."""
+    return list(load(path).get("engines") or [])
+
+
+def guidance(cfg: float) -> int:
+    """Denoiser evaluations per step: 2 under classifier-free guidance (cfg > 1), else 1."""
+    return 2 if float(cfg) > 1.0 else 1
+
+
+@dataclass(frozen=True)
+class TimeModel:
+    """One entry as it applies to the device being sized: its times multiplied by ``scale``."""
+
+    key: str
+    device_class: str
+    device_type: str
+    family: str
+    precision: str
+    threads: Optional[int]
+    t_encode_s: float
+    eval_a: float
+    eval_b: float
+    decode_a: float
+    decode_b: float
+    points: Tuple[Mapping[str, Any], ...]
+    basis: str
+    scale: float = 1.0
+    two_per_gpu: Mapping[str, Any] = field(default_factory=dict)
+    closed_loop: Mapping[str, Any] = field(default_factory=dict)
+    engines: Tuple[str, ...] = ()
+
+    def model_s(self, width: int, height: int, steps: int, cfg: float) -> float:
+        """The fitted model's full-level time per image, seconds, on this device."""
+        x = width * height / PX512
+        t = self.t_encode_s + steps * guidance(cfg) * self.eval_a * x**self.eval_b + self.decode_a * x**self.decode_b
+        return t * self.scale
+
+    def measured_s(self, width: int, height: int, steps: int, cfg: float) -> Optional[float]:
+        """The full-level time measured at exactly this configuration on the entry's device, if there is one."""
+        if self.basis != CALIBRATED or self.scale != 1.0:
+            return None
+        hits = [p for p in self.points
+                if (p["width"], p["height"], p["steps"]) == (width, height, steps)
+                and guidance(p["cfg"]) == guidance(cfg)]
+        full = [p for p in hits if p.get("level") == "full"] or hits
+        return float(full[0]["t_full_s"]) if full else None
+
+    def t_full(self, width: int, height: int, steps: int, cfg: float) -> Tuple[float, str]:
+        """(seconds per image at the full level, ``measured`` | ``model``)."""
+        m = self.measured_s(width, height, steps, cfg)
+        if m is not None:
+            return m, "measured"
+        return self.model_s(width, height, steps, cfg), "model"
+
+    def shared(self, width: int, height: int) -> Optional[Mapping[str, Any]]:
+        """D-13: the two-processes-per-GPU measurement at this size, only where it was measured on this device."""
+        if self.basis != CALIBRATED or self.scale != 1.0:
+            return None
+        return (self.two_per_gpu or {}).get(f"{width}x{height}")
+
+
+def _model(key: str, e: Mapping[str, Any], basis: str, scale: float = 1.0) -> TimeModel:
+    return TimeModel(
+        key=key, device_class=e["device_class"], device_type=e["device_type"], family=e["family"],
+        precision=e["precision"], threads=e.get("threads"), t_encode_s=float(e.get("t_encode_s") or 0.0),
+        eval_a=float(e["eval"]["a"]), eval_b=float(e["eval"]["b"]), decode_a=float(e["decode"]["a"]),
+        decode_b=float(e["decode"]["b"]), points=tuple(e.get("points") or ()), basis=basis, scale=scale,
+        two_per_gpu=e.get("two_per_gpu") or {}, closed_loop=e.get("closed_loop") or {},
+        engines=tuple(e.get("engines") or ()),
+    )
+
+
+def device_type(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]] = None) -> Optional[str]:
+    """``cuda`` | ``cpu`` | None for a device sd-server's IG1 images do not run on (ROCm, Gaudi: IG3)."""
+    return device_kind(device, hardware)
+
+
+def device_class(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]) -> str:
+    return _dcal.device_class(device, hardware)
+
+
+def architecture(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]) -> str:
+    return _dcal.architecture(device, hardware)
+
+
+def _same_class(a: str, b: str) -> bool:
+    return _dcal.canonical_class(a) == _dcal.canonical_class(b)
+
+
+def _flops(hardware: Optional[Mapping[str, Any]]) -> Optional[float]:
+    try:
+        value = float((hardware or {}).get("Flops") or 0.0)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def carry(ref_flops: Optional[float], here_flops: Optional[float], path: str = _PATH) -> Optional[float]:
+    """The factor a reference GPU's times take on another GPU: ``(peak_ref / peak_here)^alpha``, with the measured
+    ``alpha`` that predicts the slower time (the smaller one towards a faster GPU, the larger towards a slower)."""
+    if not ref_flops or not here_flops:
+        return None
+    ratio = ref_flops / here_flops
+    alpha = load(path).get("flops_exponent") or {"min": 1.0, "max": 1.0}
+    return ratio ** (float(alpha["min"]) if ratio < 1.0 else float(alpha["max"]))
+
+
+def thread_options(
+    device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]], family: str, *, path: str = _PATH,
+) -> List[int]:
+    """The CPU thread counts measured for the family on this CPU class, else on its instruction set, else anywhere;
+    every measured count when the family has none."""
+    entries = [e for e in load(path).get("entries", {}).values() if e["device_type"] == CPU and e.get("threads")]
+    dclass, arch = device_class(device, hardware), architecture(device, hardware)
+    for pick in (
+        lambda e: _same_class(e["device_class"], dclass) and e["family"] == family,
+        lambda e: e["architecture"] == arch and e["family"] == family,
+        lambda e: e["family"] == family,
+        lambda e: True,
+    ):
+        found = sorted({int(e["threads"]) for e in entries if pick(e)})
+        if found:
+            return found
+    return []
+
+
+def lookup(
+    device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]], family: str, precision: str,
+    *, threads: Optional[int] = None, path: str = _PATH, width: int = 512, height: int = 512, steps: int = 20,
+    cfg: float = 7.0,
+) -> Tuple[Optional[TimeModel], str]:
+    """(time model, why) for the device; the model is None when nothing measured applies (the reason says why).
+    ``width`` ... ``cfg`` choose the slowest candidate where the lookup has to pick one (steps 2 and 3)."""
+    kind = device_type(device, hardware)
+    if kind is None:
+        return None, "sd-server's IG1 images run on CUDA GPUs and CPUs only"
+    entries = load(path).get("entries", {})
+    dclass, arch = device_class(device, hardware), architecture(device, hardware)
+    mine = {k: e for k, e in entries.items() if e["device_type"] == kind
+            and (kind != CPU or threads is None or int(e.get("threads") or 0) == int(threads))}
+    here = {k: e for k, e in mine.items() if _same_class(e["device_class"], dclass)}
+    exact = [k for k, e in here.items() if e["family"] == family and e["precision"] == precision]
+    if exact:
+        return _model(exact[0], entries[exact[0]], CALIBRATED), ""
+    other_precision = sorted(k for k, e in here.items() if e["family"] == family)
+    if other_precision:
+        return _model(other_precision[0], entries[other_precision[0]], CALIBRATED), ""
+
+    here_flops = _flops(hardware)
+
+    def scaled(k: str, e: Mapping[str, Any], basis: str, factor: float = 1.0) -> Optional[TimeModel]:
+        if kind == CPU:
+            return _model(k, e, basis, factor)
+        s = carry(e.get("flops"), here_flops, path)
+        return None if s is None else _model(k, e, basis, s * factor)
+
+    def slowest(cands: Dict[str, Mapping[str, Any]], basis: str, factor: float = 1.0) -> Optional[TimeModel]:
+        models = [m for m in (scaled(k, e, basis, factor) for k, e in sorted(cands.items())) if m is not None]
+        if not models:
+            return None
+        return max(models, key=lambda m: m.model_s(width, height, steps, cfg))
+
+    if kind != CPU and here_flops is None:
+        return None, (f"{dclass} is not in the hardware table, so its peak rate is not known and no measured GPU's "
+                      "time can be carried to it")
+    arch_kin = {k: e for k, e in mine.items() if e["architecture"] == arch and e["family"] == family}
+    found = slowest(arch_kin, SAME_ARCHITECTURE)
+    if found:
+        return found, ""
+    for cands in ({k: e for k, e in mine.items() if e["family"] == family}, mine):
+        found = slowest(cands, ESTIMATED, 1.0 / ESTIMATE_FACTOR)
+        if found:
+            return found, ""
+    return None, f"nothing is measured on a {kind.upper()} device for sd-server yet"
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Device-level figures
+# --------------------------------------------------------------------------------------------------------------------
+
+def ctx_mib(device_class_name: str, kind: str, path: str = _PATH) -> Tuple[float, bool]:
+    """(the device's context term, MiB; whether it was measured on this class). A GPU never measured takes the
+    largest context measured on any GPU; a CPU has none (its process overhead is in the RAM term)."""
+    if kind == CPU:
+        return 0.0, True
+    devices = load(path).get("devices", {})
+    for name, d in devices.items():
+        if _same_class(name, device_class_name) and d.get("ctx_mib") is not None:
+            return float(d["ctx_mib"]), True
+    seen = [float(d["ctx_mib"]) for d in devices.values() if d.get("ctx_mib") is not None]
+    return (max(seen) if seen else 0.0), False
+
+
+def level_factor(device_class_name: str, family: str, level: str, path: str = _PATH) -> float:
+    """A memory level's time factor (D-14): this device and family's, else this device's largest, else the largest
+    measured anywhere. A combined level (``tiled+evict``) multiplies its parts."""
+    if level == "full":
+        return 1.0
+    if "+" in level:
+        out = 1.0
+        for part in level.split("+"):
+            out *= level_factor(device_class_name, family, part, path)
+        return out
+    data = load(path)
+    for name, d in (data.get("devices") or {}).items():
+        if _same_class(name, device_class_name):
+            mine = (d.get("level_factors") or {}).get(level) or {}
+            if family in mine:
+                return float(mine[family])
+            if mine:
+                return float(max(mine.values()))
+    return float((data.get("level_factors") or {}).get(level, 1.0))
+
+
+def buffers(kind: str, path: str = _PATH) -> Mapping[str, Any]:
+    """The buffer coefficients measured on the device type (``cuda`` | ``cpu``)."""
+    return (load(path).get("buffers") or {}).get(kind) or {}
+
+
+def stream_resident_mib(path: str = _PATH) -> float:
+    return float(load(path).get("stream_resident_mib") or 0.0)
+
+
+def round_up(value: float, step: float) -> float:
+    return math.ceil(value / step) * step
