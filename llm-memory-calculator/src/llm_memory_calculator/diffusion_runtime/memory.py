@@ -27,10 +27,14 @@ budget + context), so at the stream levels ``--max-vram`` is the level's own bud
 
 Host RAM (the pod's memory limit) is **provisional** until the memory-under-load runs are in: ``weights + 2 GiB``
 when the weights stay on the GPU (measured cgroup peaks 1.2-6.3 GiB), ``1.6 x weights + 1 GiB`` when a level keeps
-them in RAM as well (SDXL streaming peaked at 10.4 GiB, 1.57 x its weights). A CPU replica's RAM is a **placeholder**
-to be calibrated: weights + the largest CPU buffer + a fixed process allowance. It covers the three CPU runs measured
-so far (SD-Turbo q8 512^2: 3.7 GiB anonymous peak; 1024^2: 8.6 GiB; SD1.5 512^2: 3.8 GiB) and excludes the page
-cache of the model file.
+them in RAM as well (SDXL streaming peaked at 10.4 GiB, 1.57 x its weights).
+
+A CPU replica's RAM is **calibrated** (Xeon 6767P, master-vulkan CPU backend, 2026-12-08, six configs):
+``weights + max(CPU UNet buffer, CPU VAE buffer) + 0.4 GiB``, and the pod limit is that + 10%. The CPU compute
+buffers are the CPU backend's own (VAE 1664 MiB per 512^2, not CUDA's 704). Measured anonymous peaks sit 64-339 MiB
+under the rule (SD-Turbo q8 512^2 3,793; 1024^2 8,850; SD1.5 512^2 3,906; 1024^2 8,968; SDXL 1024^2 13,618 MiB),
+including four concurrent clients (<= 110 MiB more) and two images per call (<= 70 MiB more); 4 vs 16 threads made
+no difference. The page cache of the model file (up to ~1.9 GiB) is extra and reclaimable, so it is not counted.
 """
 
 from __future__ import annotations
@@ -53,9 +57,10 @@ HOST_RAM_GPU_EXTRA_MIB = 2048.0
 #: host RAM when a level keeps the weights in RAM too: this x weights + HOST_RAM_OFFLOAD_EXTRA_MIB (provisional)
 HOST_RAM_OFFLOAD_FACTOR = 1.6
 HOST_RAM_OFFLOAD_EXTRA_MIB = 1024.0
-#: PLACEHOLDER, to be calibrated: a CPU replica's process allowance beside its weights and largest buffer. The three
-#: CPU runs of 2026-12-08 left 207-264 MiB; 512 keeps room until the memory-under-load runs calibrate it
-CPU_PROCESS_PLACEHOLDER_MIB = 512.0
+#: a CPU replica's process overhead beside its weights and largest CPU buffer: 130-340 MiB measured, 0.4 GiB used
+CPU_PROCESS_OVERHEAD_MIB = 0.4 * 1024
+#: a CPU replica's pod memory limit = its RAM rule x (1 + this)
+CPU_RAM_MARGIN = 0.10
 
 FULL, EVICT, TILED, TILED_EVICT, STREAM, STREAM_TILED = (
     "full", "evict", "tiled", "tiled+evict", "stream", "stream+tiled")
@@ -63,7 +68,7 @@ LEVELS = (FULL, EVICT, TILED, TILED_EVICT, STREAM, STREAM_TILED)
 #: levels that keep the weights in host RAM as well (the larger host-RAM rule)
 OFFLOAD_LEVELS = (EVICT, TILED_EVICT, STREAM, STREAM_TILED)
 
-PROVISIONAL, PLACEHOLDER = "provisional", "placeholder"
+PROVISIONAL, CALIBRATED_RAM = "provisional", "calibrated"
 
 
 @dataclass(frozen=True)
@@ -201,11 +206,15 @@ def host_memory_mib(facts: DiffusionFacts, level: str) -> Tuple[float, str]:
     return w + HOST_RAM_GPU_EXTRA_MIB, PROVISIONAL
 
 
-def cpu_memory_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> Tuple[float, str]:
-    """(a CPU replica's RAM, MiB, ``placeholder``): weights + the largest CPU stage buffer + a process allowance.
-    PLACEHOLDER until the CPU memory-under-load runs calibrate it (module docstring)."""
+def cpu_ram_rule_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> float:
+    """A CPU replica's resident RAM, MiB: weights + the largest CPU stage buffer + the process overhead."""
     bufs = stage_buffers(facts, width, height, cfg, kind="cpu")
-    return facts.weights_mib + max(bufs.values()) + CPU_PROCESS_PLACEHOLDER_MIB, PLACEHOLDER
+    return facts.weights_mib + max(bufs.values()) + CPU_PROCESS_OVERHEAD_MIB
+
+
+def cpu_memory_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> Tuple[float, str]:
+    """(a CPU replica's pod memory limit, MiB, ``calibrated``): the RAM rule + 10% (module docstring)."""
+    return math.ceil(cpu_ram_rule_mib(facts, width, height, cfg) * (1 + CPU_RAM_MARGIN)), CALIBRATED_RAM
 
 
 def levels(

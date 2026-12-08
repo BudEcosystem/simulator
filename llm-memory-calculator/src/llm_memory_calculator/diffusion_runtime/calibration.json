@@ -45,7 +45,8 @@
     "cpu": {
       "unet_mib_per_512sq": {
         "sd1/cfg": 246.14,
-        "sd2/nocfg": 123.14
+        "sd2/nocfg": 123.14,
+        "sdxl/cfg": 245.99
       },
       "vae_mib_per_512sq": {
         "sd-4ch": 1664.06
@@ -60,6 +61,10 @@
           "sd2/nocfg": [
             122.92,
             123.14
+          ],
+          "sdxl/cfg": [
+            245.99,
+            245.99
           ]
         },
         "vae": {
@@ -1028,6 +1033,42 @@
       ],
       "engines": [
         "master-vulkan-2026-12-02"
+      ]
+    },
+    "cpu-xeon-6767p/sdxl/f16/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "sdxl",
+      "precision": "f16",
+      "threads": 16,
+      "t_encode_s": 0.45,
+      "eval": {
+        "a": 3.293485,
+        "b": 1.17
+      },
+      "decode": {
+        "a": 9.35,
+        "b": 1.0
+      },
+      "decode_basis": "stage split: spike-sd15-512-16t@e637c7b, spike-turbo-512-16t@e637c7b",
+      "points": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 1,
+          "cfg": 7,
+          "t_image_s": 71.2,
+          "level": "full",
+          "t_full_s": 71.2,
+          "flags": [],
+          "engine": "master-vulkan-2026-12-08",
+          "config": "memshare-cpu-sdxl-1024-16t"
+        }
+      ],
+      "engines": [
+        "master-vulkan-2026-12-08"
       ]
     }
   }

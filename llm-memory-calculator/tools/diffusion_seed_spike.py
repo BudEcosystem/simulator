@@ -144,8 +144,7 @@ def cpu_memshare(raw: str) -> None:
                         "peak_file_mib": max(p["mem"]["srv-0"]["file_mib"] for p in phases)},
                 "loads": [{"clients": p["C"], "images_per_call": p["n"], "images_per_min": p["images_per_min"],
                            "p50_s": p["p50"], "p95_s": p["p95"]} for p in phases],
-                "source": "spikes/sdcpp/raw/memshare-cpu.jsonl (memshare.py, 2026-12-08; CPU RAM rule not "
-                          "calibrated yet)",
+                "source": "spikes/sdcpp/raw/memshare-cpu.jsonl (memshare.py, 2026-12-08)",
             }
             _write("master-vulkan-2026-12-08", "xeon6767p", f"memshare-{r['name']}-{r['threads']}t", run,
                    r.get("engine_log", {}).get("srv-0"))

@@ -402,7 +402,6 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
                         f"take {t_img:.0f} s on this CPU ({model.basis}, {n_threads} threads)")
         return
     _queue(plan, t_img)
-    plan.warnings.append("CPU replica memory is a placeholder until the CPU memory runs calibrate it")
     _time_warning(plan, model, source)
 
 

@@ -265,13 +265,30 @@ def test_host_memory_rules_cover_every_gpu_run():
         assert r["ram_peak_mib"] <= rule, (r["config"], level)
 
 
-def test_cpu_memory_placeholder_covers_the_cpu_runs():
+def test_cpu_memory_rule_covers_the_cpu_runs():
+    """weights + max(CPU UNet, CPU VAE buffer) + 0.4 GiB sits over every measured anonymous peak (concurrent
+    clients and two-image calls included) by at most 0.4 GiB; the pod limit adds 10%."""
+    seen = set()
     for r in _runs():
         if "ram" not in r:
             continue
-        rule, basis = memory.cpu_memory_mib(_facts(_PREFIX[r["family"]]), r["width"], r["height"], r["cfg"])
-        assert basis == "placeholder"
-        assert r["ram"]["peak_anon_mib"] <= rule <= r["ram"]["peak_anon_mib"] + 512, r["config"]
+        facts = _facts(_PREFIX[r["family"]])
+        rule = memory.cpu_ram_rule_mib(facts, r["width"], r["height"], r["cfg"])
+        peak = r["ram"]["peak_anon_mib"]
+        assert peak <= rule <= peak + 0.4 * 1024, (r["config"], rule, peak)
+        limit, basis = memory.cpu_memory_mib(facts, r["width"], r["height"], r["cfg"])
+        assert basis == "calibrated" and limit == math.ceil(rule * 1.1)
+        seen.add((r["family"], r["width"]))
+    assert {("sd1", 512), ("sd1", 1024), ("sd2", 512), ("sd2", 1024), ("sdxl", 1024)} <= seen
+
+
+def test_cpu_buffers_are_the_cpu_backends():
+    """The engine -v log's CPU compute buffers, not the CUDA ones (FRD spike memshare-cpu)."""
+    assert memory.vae_buffer_mib("sd-4ch", 512, 512, kind="cpu") == pytest.approx(1664.06, abs=0.01)
+    assert memory.vae_buffer_mib("sd-4ch", 1024, 1024, kind="cpu") == pytest.approx(6656.25, abs=0.1)
+    assert memory.unet_buffer_mib("sd1", 7, 1024, 1024, kind="cpu") == (pytest.approx(983.20, rel=0.002), "measured")
+    assert memory.unet_buffer_mib("sd2", 1, 1024, 1024, kind="cpu") == (pytest.approx(491.68, rel=0.002), "measured")
+    assert memory.unet_buffer_mib("sdxl", 7, 1024, 1024, kind="cpu") == (pytest.approx(983.97, rel=0.002), "measured")
 
 
 def test_memory_does_not_depend_on_concurrency():
@@ -452,7 +469,8 @@ def test_cpu_threads_and_d12():
     relaxed = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45)
     assert relaxed.refused is None and relaxed.threads == 4 and relaxed.t_image_s == pytest.approx(27.24)
     assert relaxed.replicas_per_node == 16 and relaxed.gpus == 0 and relaxed.max_vram_gib is None
-    assert relaxed.host_memory_basis == "placeholder"
+    assert relaxed.host_memory_basis == "calibrated"
+    assert relaxed.host_memory_mib == math.ceil((1929.5 + 1664.06 + 409.6) * 1.1)
     tighter = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=20)
     assert tighter.threads == 16 and tighter.t_image_s == pytest.approx(12.78)
     assert "-t" in tighter.engine_flags
