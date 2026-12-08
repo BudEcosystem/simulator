@@ -1,0 +1,40 @@
+[V] free compute buffer: 704.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.06 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 27081.42 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 2560.00 MiB --- run_plan.cpp:79
+[V]   load_unet: 1640.25 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] model manager staged compute params (1640.25 MB, 686 tensors, 2 blocks) to CUDA0, taking 0.39s --- model_manager.cpp:1191
+[V] unet compute buffer size: 0.95 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 752.95 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 752.95 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.95 MB(RAM) on CPU --- compute_workspace.cpp:380
+[W] model manager memory on CUDA0: reported free 3382.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3382.25 MB device / 2465.53 MB budget --- execution_engine.cpp:1034
+[W] Reducing VAE decode tiles from 1024x1024 to 512x512 image pixels --- backend_fit.cpp:239
+[W] VAE decode ran out of memory; retrying with spatial tiling --- backend_fit.cpp:244
+[E] vae segment 1/1 (graph) failed during weight preparation --- execution_engine.cpp:641
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 704.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.06 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 27066.13 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 2560.00 MiB --- run_plan.cpp:79
+[V]   load_unet: 1640.25 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] model manager staged compute params (1640.25 MB, 686 tensors, 2 blocks) to CUDA0, taking 0.39s --- model_manager.cpp:1191
+[V] unet compute buffer size: 0.95 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 752.95 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 752.95 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.95 MB(RAM) on CPU --- compute_workspace.cpp:380
+[W] model manager memory on CUDA0: reported free 3382.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3382.25 MB device / 2465.53 MB budget --- execution_engine.cpp:1034
+[W] Reducing VAE decode tiles from 1024x1024 to 512x512 image pixels --- backend_fit.cpp:239
+[W] VAE decode ran out of memory; retrying with spatial tiling --- backend_fit.cpp:244
+[E] vae segment 1/1 (graph) failed during weight preparation --- execution_engine.cpp:641
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 704.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.06 MB(RAM) on CPU --- compute_workspace.cpp:380
