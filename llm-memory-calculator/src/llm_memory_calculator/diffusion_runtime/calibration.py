@@ -96,6 +96,11 @@ class TimeModel:
         x = width * height / PX512
         return guidance(cfg) * self.eval_a * x**self.eval_b * self.scale
 
+    def decode_s(self, width: int, height: int) -> float:
+        """The VAE decode's time, seconds, on this device: the part of ``model_s`` the decoder pays once per image."""
+        x = width * height / PX512
+        return self.decode_a * x**self.decode_b * self.scale
+
     def measured_s(self, width: int, height: int, steps: int, cfg: float) -> Optional[float]:
         """The full-level time measured at exactly this configuration on the entry's device, if there is one."""
         if self.basis != CALIBRATED or self.scale != 1.0:

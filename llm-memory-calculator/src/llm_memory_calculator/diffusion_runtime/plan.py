@@ -28,6 +28,13 @@ the workload says ``edits: False``. A deployment is sized at its default steps; 
 planned (level, GPU sharing and thread scaling included), so ``t_image_at(steps)`` is the time of a call at other
 steps (``t_encode`` and ``t_decode`` are paid once), and the workload's ``max_steps`` is reported at its time
 (``t_image_max_steps_s``), the basis of the gateway's per-image timeout.
+
+IG2.6 (C13.7): a CPU plan for a ``cpu_ok`` profile decodes with TAESD, the tiny autoencoder Bud's sd-server image
+carries (``taesd`` for SD 1.x/2.x, ``taesdxl`` for SDXL). Only the decode term changes: it is multiplied by
+``TAESD_DECODE_FACTOR``, the decode-time ratio measured on an EPYC 9554 (8 threads, SD-Turbo q8, 512x512: ~1.7 s
+against ~14.8 s), which carries to any calibrated CPU because both decoders run the same GEMM/conv kernels. Host
+memory is left at the VAE figure: TAESD's decode buffer is not calibrated (the run's peak RSS fell from 3.66 to
+2.41 GiB), so the plan stays conservative. The workload's ``taesd: False`` keeps the VAE.
 """
 
 from __future__ import annotations
@@ -52,6 +59,17 @@ K_COMFORT = 1.5
 MIN_SHARED_GAIN = 1.2
 #: image sides are multiples of this (the VAE's downsampling x the UNet's)
 SIZE_STEP = 64
+#: TAESD's decode time over the VAE's on a CPU (EPYC 9554, 8 threads, SD-Turbo q8 512x512: ~1.7 s / ~14.8 s)
+TAESD_DECODE_FACTOR = round(1.7 / 14.8, 4)
+#: the TAESD decoder file per family (madebyollin/taesd for SD 1.x/2.x latents, madebyollin/taesdxl for SDXL's)
+TAESD_FILES = {"sd1": "taesd", "sd2": "taesd", "sdxl": "taesdxl"}
+#: the decoders a plan names
+VAE, TAESD = "vae", "taesd"
+
+
+def taesd_file(family: str) -> Optional[str]:
+    """The TAESD decoder file (without extension) for ``family``; None when the family has none."""
+    return TAESD_FILES.get(family)
 
 
 @dataclass
@@ -113,6 +131,12 @@ class DiffusionPlan:
     refused: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     levels: List[Dict[str, Any]] = field(default_factory=list)
+    #: the image decoder: ``vae`` (the model's own) or ``taesd`` (C13.7: CPU plans of ``cpu_ok`` profiles)
+    decoder: str = VAE
+    #: the TAESD file the engine loads (``taesd`` | ``taesdxl``) when ``decoder`` is ``taesd``
+    taesd: Optional[str] = None
+    #: whether a CPU plan may decode with TAESD (the workload's ``taesd``, default True)
+    allow_taesd: bool = field(default=True, repr=False)
 
     @property
     def engine_flags(self) -> List[str]:
@@ -233,6 +257,8 @@ def size(
         max_steps = int(max_steps) if max_steps not in (None, "") else None
         edits = workload.get("edits")
         edits = facts.edit_ok if edits is None else bool(edits)
+        allow_taesd = workload.get("taesd")
+        allow_taesd = True if allow_taesd is None else bool(allow_taesd)
     except (TypeError, ValueError) as exc:
         return DiffusionPlan(
             family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
@@ -244,6 +270,7 @@ def size(
         family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
         width=width, height=height, steps=steps, cfg=cfg, images_per_minute=ipm, target_seconds_per_image=target,
         weights_mib=round(facts.weights_mib, 1), edits=edits, edit_ok=facts.edit_ok, max_steps=max_steps,
+        allow_taesd=allow_taesd,
     )
     try:
         _size(plan, facts, device, threads)
@@ -448,6 +475,7 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
         # the measured counts that fit one NUMA node; a node smaller than every measured count runs on its own cores
         fitting = [t for t in measured if per_node is None or t <= per_node] or [per_node]
     target = float(plan.target_seconds_per_image)
+    tae = taesd_file(facts.family) if facts.cpu_ok and plan.allow_taesd else None
     chosen: Optional[Tuple[int, calibration.TimeModel, float, str, float]] = None
     tried = []
     for t in sorted(fitting):
@@ -461,6 +489,9 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
             return
         t_img, source = model.t_full(plan.width, plan.height, plan.steps, plan.cfg)
         t_step = model.step_s(plan.width, plan.height, plan.cfg)
+        if tae:
+            # C13.7: only the decode term changes (taken off a measured point or the fitted model alike)
+            t_img -= model.decode_s(plan.width, plan.height) * (1.0 - TAESD_DECODE_FACTOR)
         if base != t:
             t_img, source = t_img * max(base / t, 1.0), "model"
             t_step *= max(base / t, 1.0)
@@ -487,6 +518,8 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
                         f"are offered only for SD-Turbo, SDXL-Turbo and LCM profiles (D-12); {_describe(plan)} would "
                         f"take {t_img:.0f} s on this CPU ({model.basis}, {n_threads} threads)")
         return
+    if tae:
+        plan.decoder, plan.taesd = TAESD, tae
     _queue(plan, t_img)
     _time_warning(plan, model, source)
 

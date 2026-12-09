@@ -546,16 +546,17 @@ def test_two_replicas_per_gpu_only_where_measured_and_worth_it():
 
 
 def test_cpu_threads_and_d12():
+    """The measured VAE times (``taesd=False``); TAESD's are below (C13.7)."""
     turbo = _facts("turbo")
-    relaxed = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45)
+    relaxed = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45, taesd=False)
     assert relaxed.refused is None and relaxed.threads == 4 and relaxed.t_image_s == pytest.approx(27.24)
     assert relaxed.replicas_per_node == 16 and relaxed.gpus == 0 and relaxed.max_vram_gib is None
     assert relaxed.host_memory_basis == "calibrated"
     assert relaxed.host_memory_mib == math.ceil((1929.5 + 1664.06 + 409.6) * 1.1)
-    tighter = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=20)
+    tighter = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=20, taesd=False)
     assert tighter.threads == 16 and tighter.t_image_s == pytest.approx(12.78)
     assert "-t" in tighter.engine_flags
-    too_tight = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=10)
+    too_tight = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=10, taesd=False)
     assert too_tight.threads == 16 and "takes 12.8 s on this CPU" in too_tight.refused
     sd15 = _size(_facts("sd15"), XEON, width=512, height=512, images_per_minute=1, target_seconds_per_image=200)
     assert "not a few-step model" in sd15.refused and "88 s" in sd15.refused     # D-12, with the measured time
@@ -792,3 +793,57 @@ def test_a_cpu_plans_step_time_carries_its_thread_scaling():
     p = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45, max_steps=4)
     assert p.threads == 4 and p.t_step_s > 0
     assert p.t_image_max_steps_s == pytest.approx(p.t_image_s + 3 * p.t_step_s, abs=1e-3)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# TAESD on CPU (Bud spec 035 C13.7, IG2.6)
+# --------------------------------------------------------------------------------------------------------------------
+
+def test_the_taesd_decode_factor_is_the_measured_ratio():
+    """EPYC 9554, 8 threads, SD-Turbo q8 512^2: the VAE decode took ~14.8 s, TAESD's ~1.7 s."""
+    assert plan.TAESD_DECODE_FACTOR == pytest.approx(1.7 / 14.8, abs=1e-4)
+
+
+@pytest.mark.parametrize("name,file", [("turbo", "taesd"), ("sdxl-turbo", "taesdxl")])
+def test_a_cpu_ok_cpu_plan_decodes_with_taesd(name, file):
+    if name == "sdxl-turbo":
+        facts = dr.facts(os.path.join(FIX, "sdxl-turbo", "sd_xl_turbo_1.0_fp16.safetensors"))
+    else:
+        facts = _facts(name)
+    assert facts.cpu_ok
+    p = _size(facts, XEON, images_per_minute=1, target_seconds_per_image=200)
+    assert p.refused is None
+    assert p.decoder == "taesd" and p.taesd == file
+    assert p.to_dict()["decoder"] == "taesd" and p.to_dict()["taesd"] == file
+
+
+def test_taesd_scales_only_the_decode_term():
+    turbo = _facts("turbo")
+    vae = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45, taesd=False)
+    tae = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45)
+    assert vae.decoder == "vae" and vae.taesd is None
+    assert vae.threads == tae.threads == 4
+    model, _ = calibration.lookup(XEON, plan.resolve_hardware(XEON), "sd2", "q8_0", threads=4)
+    decode = model.decode_s(512, 512)
+    assert decode == pytest.approx(model.decode_a * model.scale)
+    assert tae.t_image_s == pytest.approx(vae.t_image_s - decode * (1 - plan.TAESD_DECODE_FACTOR), abs=1e-3)
+    assert tae.t_step_s == vae.t_step_s                                 # the denoiser is untouched
+    assert tae.host_memory_mib == vae.host_memory_mib                   # memory stays the conservative VAE figure
+    # a faster replica can meet a tighter target with fewer threads
+    tight = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=20)
+    assert tight.refused is None and tight.threads == 4
+
+
+def test_gpu_plans_and_non_cpu_ok_profiles_keep_the_vae():
+    turbo = _facts("turbo")
+    gpu = _size(turbo, L40S, images_per_minute=10, target_seconds_per_image=1)
+    assert gpu.decoder == "vae" and gpu.taesd is None
+    sd15 = _size(_facts("sd15"), XEON, width=512, height=512, images_per_minute=1, target_seconds_per_image=200)
+    assert sd15.decoder == "vae" and sd15.taesd is None and "88 s" in sd15.refused
+
+
+def test_taesd_file_by_family():
+    assert plan.taesd_file("sd1") == "taesd"
+    assert plan.taesd_file("sd2") == "taesd"
+    assert plan.taesd_file("sdxl") == "taesdxl"
+    assert plan.taesd_file("flux") is None
