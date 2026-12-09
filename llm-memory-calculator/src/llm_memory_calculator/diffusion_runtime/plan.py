@@ -22,6 +22,12 @@ second process gained at least 20% images/min, both slices fit the GPU, and the 
 target with ``k >= 1.5``; the plan then takes whichever of one or two per GPU needs fewer GPUs (one when equal: it is
 faster). CPU (D-12): only few-step profiles (``cpu_ok``); threads are the smallest calibrated count whose
 ``t_image`` meets the target with ``k >= 1.5``, else the largest that fits one NUMA node.
+
+IG2 (Bud spec 035 CONTRACTS C13): a profile that serves edits (``edit_ok``) is sized with the edit inputs' VRAM unless
+the workload says ``edits: False``. A deployment is sized at its default steps; ``t_step_s`` is one more step's time as
+planned (level, GPU sharing and thread scaling included), so ``t_image_at(steps)`` is the time of a call at other
+steps (``t_encode`` and ``t_decode`` are paid once), and the workload's ``max_steps`` is reported at its time
+(``t_image_max_steps_s``), the basis of the gateway's per-image timeout.
 """
 
 from __future__ import annotations
@@ -79,6 +85,13 @@ class DiffusionPlan:
     host_memory_basis: str = memory.PROVISIONAL
     #: whether the replica serves edits (img2img + mask): more VRAM and a larger host limit
     edits: bool = False
+    #: whether the profile serves edits at all (C13.1 ``limits.edit``)
+    edit_ok: bool = False
+    #: one more denoising step's time as planned, seconds (the part of ``t_image_s`` that grows with steps)
+    t_step_s: float = 0.0
+    #: the most steps a call may ask for (the workload's ``max_steps``) and a call's time at them, seconds
+    max_steps: Optional[int] = None
+    t_image_max_steps_s: Optional[float] = None
     replicas: int = 0
     replicas_per_gpu: int = 1
     gpus: int = 0
@@ -114,6 +127,12 @@ class DiffusionPlan:
         if self.max_queued_requests:
             out += ["--max-queued-requests", str(self.max_queued_requests)]
         return out
+
+    def t_image_at(self, steps: int) -> float:
+        """Seconds per image as planned at ``steps`` instead of the planned steps: the per-step part scales, the
+        text encode and the VAE decode do not."""
+        fixed = max(self.t_image_s - self.steps * self.t_step_s, 0.0)
+        return round(fixed + max(int(steps), 0) * self.t_step_s, 4)
 
     @property
     def images_per_minute_capacity(self) -> float:
@@ -210,6 +229,10 @@ def size(
         target = workload.get("target_seconds_per_image")
         target = float(target) if target not in (None, "", 0) else None
         ipm = max(float(workload.get("images_per_minute") or 0.0), 0.0)
+        max_steps = workload.get("max_steps")
+        max_steps = int(max_steps) if max_steps not in (None, "") else None
+        edits = workload.get("edits")
+        edits = facts.edit_ok if edits is None else bool(edits)
     except (TypeError, ValueError) as exc:
         return DiffusionPlan(
             family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
@@ -220,10 +243,13 @@ def size(
     plan = DiffusionPlan(
         family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
         width=width, height=height, steps=steps, cfg=cfg, images_per_minute=ipm, target_seconds_per_image=target,
-        weights_mib=round(facts.weights_mib, 1), edits=bool(workload.get("edits")),
+        weights_mib=round(facts.weights_mib, 1), edits=edits, edit_ok=facts.edit_ok, max_steps=max_steps,
     )
     try:
         _size(plan, facts, device, threads)
+        if not plan.refused and plan.max_steps is not None:
+            # the longest call a caller may make: at max_steps, never below the default call's own time
+            plan.t_image_max_steps_s = round(max(plan.t_image_at(plan.max_steps), plan.t_image_s), 4)
     except Exception as exc:  # noqa: BLE001 - the planner reports a refusal, it never fails a simulation
         plan.refused = f"the image plan could not be computed: {exc}"
     if plan.refused:
@@ -240,6 +266,12 @@ def _size(plan: DiffusionPlan, facts: DiffusionFacts, device: Mapping[str, Any],
         return
     if plan.steps < 1:
         plan.refused = "steps must be at least 1"
+        return
+    if plan.max_steps is not None and plan.max_steps < 1:
+        plan.refused = "max_steps must be at least 1"
+        return
+    if plan.edits and not facts.edit_ok:
+        plan.refused = f"{facts.family} {facts.profile or ''}".strip() + " does not serve edits (img2img)"
         return
     hardware = resolve_hardware(device)
     kind = calibration.device_type(device, hardware)
@@ -329,6 +361,7 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
                              "MiB) is used")
     t_alone, source = model.t_full(plan.width, plan.height, plan.steps, plan.cfg)
     plan.t_image_alone_s, plan.t_image_source = round(t_alone, 4), source
+    step_alone = model.step_s(plan.width, plan.height, plan.cfg)
     card = _device_mib(device, hardware)
     if card <= 0:
         plan.refused = f"the memory of {plan.device_class} is not known: its levels cannot be checked"
@@ -343,15 +376,16 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
                         f"weights with a tiled VAE, over the {card / 1024:.1f} GiB GPU")
         return
 
-    one = _gpu_option(plan, alone, t_alone * alone.time_factor, 1)
+    one = _gpu_option(plan, alone, t_alone * alone.time_factor, 1, step_alone * alone.time_factor)
     two = None
     shared = model.shared(plan.width, plan.height)
     if shared and float(shared["gain"]) >= MIN_SHARED_GAIN:
         half = next((lv for lv in options if 2 * lv.slice_mib <= card), None)
         if half is not None:
-            t_shared = t_alone * float(shared["shared_over_alone"]) * half.time_factor
+            slow = float(shared["shared_over_alone"]) * half.time_factor
+            t_shared = t_alone * slow
             if plan.target_seconds_per_image / t_shared >= K_COMFORT:
-                two = _gpu_option(plan, half, t_shared, 2)
+                two = _gpu_option(plan, half, t_shared, 2, step_alone * slow)
     pick = one
     if two is not None and two.refused is None and (one.refused or two.gpus < one.gpus):
         pick = two
@@ -364,7 +398,9 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
     # beside vLLM: images/min -34%, vLLM tokens/s -55%); a co-tenancy slowdown factor would scale t_image here.
 
 
-def _gpu_option(base: DiffusionPlan, level: memory.Level, t_image: float, per_gpu: int) -> DiffusionPlan:
+def _gpu_option(
+    base: DiffusionPlan, level: memory.Level, t_image: float, per_gpu: int, t_step: float,
+) -> DiffusionPlan:
     p = DiffusionPlan(**{k: v for k, v in asdict(base).items() if k not in ("warnings", "levels")})
     p.warnings, p.levels = list(base.warnings), list(base.levels)
     p.level, p.vae_tiling = level.name, level.vae_tiling
@@ -372,6 +408,7 @@ def _gpu_option(base: DiffusionPlan, level: memory.Level, t_image: float, per_gp
     p.host_memory_mib, p.host_memory_basis = round(level.host_mib, 1), level.host_basis
     p.host_memory_request_mib = round(level.host_request_mib, 1)
     p.replicas_per_gpu = per_gpu
+    p.t_step_s = round(t_step, 6)
     if _queue(p, t_image):
         p.gpus = int(math.ceil(p.replicas / per_gpu))
     return p
@@ -411,7 +448,7 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
         # the measured counts that fit one NUMA node; a node smaller than every measured count runs on its own cores
         fitting = [t for t in measured if per_node is None or t <= per_node] or [per_node]
     target = float(plan.target_seconds_per_image)
-    chosen: Optional[Tuple[int, calibration.TimeModel, float, str]] = None
+    chosen: Optional[Tuple[int, calibration.TimeModel, float, str, float]] = None
     tried = []
     for t in sorted(fitting):
         # an unmeasured count takes the nearest measured count at or below it (else the smallest), its time scaled
@@ -423,18 +460,21 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
             plan.refused = why
             return
         t_img, source = model.t_full(plan.width, plan.height, plan.steps, plan.cfg)
+        t_step = model.step_s(plan.width, plan.height, plan.cfg)
         if base != t:
             t_img, source = t_img * max(base / t, 1.0), "model"
+            t_step *= max(base / t, 1.0)
             plan.warnings.append(f"no run measured {t} threads (measured: {', '.join(map(str, measured))}): t_image "
                                  f"is the {base}-thread time" + (f" x {base}/{t}" if base > t else ""))
-        tried.append((t, model, t_img, source))
+        tried.append((t, model, t_img, source, t_step))
         if target / t_img >= K_COMFORT:
-            chosen = (t, model, t_img, source)
+            chosen = tried[-1]
             break
     if chosen is None:
         chosen = tried[-1]                                  # the largest count that fits one NUMA node
-    n_threads, model, t_img, source = chosen
+    n_threads, model, t_img, source, t_step = chosen
     plan.threads, plan.basis, plan.calibration = n_threads, model.basis, model.key
+    plan.t_step_s = round(t_step, 6)
     plan.t_image_alone_s, plan.t_image_source = round(t_img, 4), source
     ram, plan.host_memory_basis = memory.cpu_memory_mib(facts, plan.width, plan.height, plan.cfg)
     plan.host_memory_mib = round(ram, 1)

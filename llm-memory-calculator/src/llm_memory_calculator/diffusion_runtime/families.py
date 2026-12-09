@@ -66,6 +66,9 @@ class Family:
     default_cfg: float
     base_size: int                 # the native square size, pixels per side
     cpu_ok: bool                   # D-12: offered on CPU only for few-step profiles
+    #: C13.1: the deployment serves ``/v1/images/edits`` (sd-server's img2img + mask). Every UNet family does; the
+    #: A1111 route slices the schedule by strength and keeps at least one step, so a 1-step profile edits too.
+    edit_ok: bool = True
 
 
 _UNET = Component("unet", DENOISER, ("model.diffusion_model.",))
@@ -105,6 +108,7 @@ class Profile:
     default_cfg: float
     base_size: int
     cpu_ok: bool
+    edit_ok: bool = True           # C13.1 (see ``Family.edit_ok``)
 
 
 #: SD-Turbo and SDXL-Turbo are distilled to one step without guidance; LCM to four. These are the CPU models (D-12).
@@ -133,6 +137,8 @@ class DiffusionFacts:
     default_cfg: float = 7.0
     base_size: int = 512
     cpu_ok: bool = False
+    #: C13.1: the profile serves edits; its replicas are sized with the edit inputs' VRAM (``memory.levels``)
+    edit_ok: bool = False
     vae_kind: str = VAE_SD4
     source: str = ""               # the directory or file the facts were read from
     notes: Tuple[str, ...] = field(default_factory=tuple)
@@ -428,9 +434,10 @@ def _with_defaults(facts: DiffusionFacts, name: str, profile: Optional[str]) -> 
     p = profile_for(facts.family, name or facts.source, profile)
     if p is None:
         return replace(facts, default_steps=fam.default_steps, default_cfg=fam.default_cfg,
-                       base_size=fam.base_size, cpu_ok=fam.cpu_ok, vae_kind=fam.vae_kind)
+                       base_size=fam.base_size, cpu_ok=fam.cpu_ok, edit_ok=fam.edit_ok, vae_kind=fam.vae_kind)
     return replace(facts, profile=p.name, default_steps=p.default_steps, default_cfg=p.default_cfg,
-                   base_size=p.base_size or fam.base_size, cpu_ok=p.cpu_ok, vae_kind=fam.vae_kind)
+                   base_size=p.base_size or fam.base_size, cpu_ok=p.cpu_ok, edit_ok=p.edit_ok and fam.edit_ok,
+                   vae_kind=fam.vae_kind)
 
 
 def facts(

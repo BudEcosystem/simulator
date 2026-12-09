@@ -90,6 +90,12 @@ class TimeModel:
         t = self.t_encode_s + steps * guidance(cfg) * self.eval_a * x**self.eval_b + self.decode_a * x**self.decode_b
         return t * self.scale
 
+    def step_s(self, width: int, height: int, cfg: float) -> float:
+        """One denoising step's time, seconds, on this device: the part of ``model_s`` that grows with ``steps``
+        (the text encode and the VAE decode are paid once per image)."""
+        x = width * height / PX512
+        return guidance(cfg) * self.eval_a * x**self.eval_b * self.scale
+
     def measured_s(self, width: int, height: int, steps: int, cfg: float) -> Optional[float]:
         """The full-level time measured at exactly this configuration on the entry's device, if there is one."""
         if self.basis != CALIBRATED or self.scale != 1.0:

@@ -6,6 +6,7 @@ budget levels' time factors, the two-processes-per-GPU gains, the queueing rule'
 The fixtures under ``fixtures/diffusion_runtime`` are header-only copies of the published checkpoints (no weights).
 """
 
+import dataclasses
 import functools
 import importlib.util
 import json
@@ -486,8 +487,10 @@ def test_md1_wait_distribution():
 
 
 def test_replica_example_l40s_sd15():
-    """L40S SD1.5 512^2, 120 images/min peak, 3 s target: t 1.09 s, k 2.75, rho_max 0.78, 3 replicas."""
-    p = _size(_facts("sd15"), L40S, width=512, height=512, images_per_minute=120, target_seconds_per_image=3)
+    """L40S SD1.5 512^2, 120 images/min peak, 3 s target: t 1.09 s, k 2.75, rho_max 0.78, 3 replicas (sized without
+    edits, as the measured 3,112 MiB was)."""
+    p = _size(_facts("sd15"), L40S, width=512, height=512, images_per_minute=120, target_seconds_per_image=3,
+              edits=False)
     assert p.refused is None and p.basis == "calibrated"
     assert (p.t_image_s, p.t_image_source, p.level) == (1.09, "measured", "full")
     assert p.rho_max == pytest.approx(2 * (3 / 1.09 - 1) / (2 * 3 / 1.09 - 1), abs=1e-4)
@@ -509,17 +512,18 @@ def test_slow_device_is_refused_with_the_measured_time():
 
 def test_budget_levels_on_a_small_gpu():
     """The 4 GiB RTX 3050: SD1.5 1024^2 evicts (3,536 MiB budget-bound in the spike); SDXL 1024^2 streams at
-    52.7 s an image."""
+    52.7 s an image (as measured: without edits)."""
     sd = _size(_facts("sd15"), RTX3050, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=60)
     assert sd.refused is None and sd.level == "evict" and not sd.vae_tiling
     assert sd.t_image_s == pytest.approx(33.16) and sd.slice_mib <= 4096
     assert sd.host_memory_mib == pytest.approx(_facts("sd15").weights_mib + 2560, abs=0.2)
     assert sd.host_memory_basis == "provisional" and any("provisional" in w for w in sd.warnings)
-    xl = _size(_facts("sdxl"), RTX3050, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=120)
+    xl = _size(_facts("sdxl"), RTX3050, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=120,
+               edits=False)
     assert xl.refused is None and xl.level == "stream"
     assert xl.t_image_s == pytest.approx(52.65, abs=0.01)
     xl_fast = _size(_facts("sdxl"), RTX3050, width=1024, height=1024, images_per_minute=1,
-                    target_seconds_per_image=30)
+                    target_seconds_per_image=30, edits=False)
     assert "takes 52.7 s" in xl_fast.refused                  # streaming only when the slower time meets the target
 
 
@@ -698,3 +702,93 @@ def test_cpu_vae_buffer_without_its_own_figure_is_scaled_from_cuda(monkeypatch):
     ratio = cpu["vae_mib_per_512sq"]["sd-4ch"] / cuda["vae_mib_per_512sq"]["sd-4ch"]
     assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cpu") == pytest.approx(100.0 * ratio)
     assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cuda") == pytest.approx(100.0)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# IG2 (Bud spec 035 CONTRACTS C13): edits, and the per-image time at a deployment's max_steps
+# --------------------------------------------------------------------------------------------------------------------
+
+def test_every_unet_family_and_profile_serves_edits():
+    """C13.1 ``edit``: sd-server's img2img runs on every UNet family and few-step profile (the A1111 img2img route
+    slices the schedule by strength and keeps at least one step, so a 1-step profile still edits)."""
+    assert all(f.edit_ok for f in dr.FAMILIES.values())
+    assert all(p.edit_ok for p in dr.PROFILES.values())
+    for name in ("sd15", "turbo", "sdxl"):
+        assert _facts(name).edit_ok, name
+    assert dr.facts_from_components("sd2", {
+        "unet": {"params": 865_910_724, "dtype": "f16"},
+        "text_encoder": {"params": 340_387_840},
+        "vae": {"params": 83_653_863},
+    }, name="stabilityai/sd-turbo").edit_ok
+
+
+def test_an_edit_ok_profile_is_sized_with_the_edit_inputs_vram():
+    """FRD §2.8: edits (img2img + mask) add 66 MiB of VRAM at 1024^2, linear in pixels; a deployment of an edit_ok
+    profile serves edits, so its slice carries them without the workload asking. ``edits: False`` sizes it without."""
+    sd15 = _facts("sd15")
+    served = _size(sd15, L40S, width=1024, height=1024, images_per_minute=10, target_seconds_per_image=20)
+    plain = _size(sd15, L40S, width=1024, height=1024, images_per_minute=10, target_seconds_per_image=20,
+                  edits=False)
+    assert served.edits and served.edit_ok and not plain.edits and plain.edit_ok
+    assert served.peak_vram_mib - plain.peak_vram_mib == pytest.approx(66.0, abs=0.1)
+    assert served.slice_mib == math.ceil(served.peak_vram_mib * 1.1)
+    # the measured edit peak (5,290 MiB, SD1.5 1024^2 on the L40S) is inside the planned peak
+    assert served.peak_vram_mib >= 5290
+    # the host limit with edits is the larger calibrated one (process memory 1.1-1.3 GiB under edits, FRD §2.8)
+    assert (served.host_memory_request_mib, served.host_memory_mib) == (1536.0, 3072.0)
+    assert plain.host_memory_mib == 2560.0
+    small = _size(sd15, L40S, width=512, height=512, images_per_minute=10, target_seconds_per_image=20)
+    assert small.peak_vram_mib - _size(sd15, L40S, width=512, height=512, images_per_minute=10,
+                                       target_seconds_per_image=20, edits=False).peak_vram_mib == pytest.approx(16.5)
+
+
+def test_edits_asked_of_a_profile_without_them_are_refused(monkeypatch):
+    no_edit = dataclasses.replace(_facts("sd15"), edit_ok=False)
+    default = _size(no_edit, L40S, images_per_minute=10, target_seconds_per_image=20)
+    assert default.refused is None and not default.edits and not default.edit_ok
+    asked = _size(no_edit, L40S, images_per_minute=10, target_seconds_per_image=20, edits=True)
+    assert asked.replicas == 0 and "does not serve edits" in asked.refused
+
+
+def test_cpu_plans_are_unchanged_by_edits():
+    """Edits were measured on CUDA only: a CPU plan's RAM rule stays the calibrated one."""
+    turbo = _facts("turbo")
+    a = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45)
+    b = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45, edits=False)
+    assert a.host_memory_mib == b.host_memory_mib
+
+
+def test_time_per_image_at_more_steps_adds_only_the_denoiser():
+    """``t_image = t_encode + steps x g x t_eval + t_decode``: more steps add per-step time, never the fixed encode and
+    decode, so the time at max_steps is not a plain ratio of the planned time."""
+    sd15 = _facts("sd15")
+    p = _size(sd15, L40S, width=1024, height=1024, steps=4, images_per_minute=10, target_seconds_per_image=20)
+    model, _ = calibration.lookup(L40S, plan.resolve_hardware(L40S), "sd1", "f16", width=1024, height=1024, steps=4,
+                                  cfg=7.0)
+    step = model.step_s(1024, 1024, 7.0)
+    assert step == pytest.approx(2 * model.eval_a * 4 ** model.eval_b * model.scale)
+    assert p.t_step_s == pytest.approx(step * p.t_image_s / p.t_image_alone_s, rel=1e-3)
+    assert p.t_image_at(12) == pytest.approx(p.t_image_s + 8 * p.t_step_s, abs=1e-3)
+    assert p.t_image_at(12) < p.t_image_s * 12 / 4                       # the fixed part does not scale
+    assert p.t_image_at(4) == pytest.approx(p.t_image_s)
+    assert 0 < p.t_image_at(1) < p.t_image_s
+
+
+def test_the_workloads_max_steps_is_reported_at_its_time():
+    turbo = _facts("turbo")
+    p = _size(turbo, L40S, images_per_minute=10, target_seconds_per_image=1, max_steps=8)
+    assert p.max_steps == 8 and p.steps == 1                              # sized at the profile's default
+    assert p.t_image_max_steps_s == pytest.approx(p.t_image_at(8), abs=1e-3)
+    assert p.t_image_max_steps_s > p.t_image_s
+    assert p.to_dict()["t_image_max_steps_s"] == p.t_image_max_steps_s
+    # fewer steps than the startup default never shorten the timeout basis below the default call's
+    low = _size(_facts("sd15"), L40S, images_per_minute=10, target_seconds_per_image=20, max_steps=2)
+    assert low.t_image_max_steps_s == low.t_image_s
+    assert _size(turbo, L40S, images_per_minute=10, target_seconds_per_image=1).t_image_max_steps_s is None
+
+
+def test_a_cpu_plans_step_time_carries_its_thread_scaling():
+    turbo = _facts("turbo")
+    p = _size(turbo, XEON, images_per_minute=6, target_seconds_per_image=45, max_steps=4)
+    assert p.threads == 4 and p.t_step_s > 0
+    assert p.t_image_max_steps_s == pytest.approx(p.t_image_s + 3 * p.t_step_s, abs=1e-3)
