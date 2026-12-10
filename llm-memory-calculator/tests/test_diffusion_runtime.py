@@ -349,7 +349,7 @@ def test_cpu_memory_rule_covers_the_cpu_runs():
     clients and two-image calls included) by at most 0.4 GiB; the pod limit adds 10%."""
     seen = set()
     for r in _runs():
-        if "ram" not in r:
+        if "ram" not in r or r["family"] not in _PREFIX:      # DiT CPU runs: test_diffusion_runtime_dit
             continue
         facts = _facts(_PREFIX[r["family"]])
         rule = memory.cpu_ram_rule_mib(facts, r["width"], r["height"], r["cfg"])
@@ -706,7 +706,8 @@ def test_cpu_vae_buffer_without_its_own_figure_is_scaled_from_cuda(monkeypatch):
             table["vae_mib_per_512sq"]["new-kind"] = 100.0
         return table
     monkeypatch.setattr(calibration, "buffers", fake)
-    ratio = cpu["vae_mib_per_512sq"]["sd-4ch"] / cuda["vae_mib_per_512sq"]["sd-4ch"]
+    ratio = max(v / cuda["vae_mib_per_512sq"][k] for k, v in cpu["vae_mib_per_512sq"].items()
+                if k in cuda["vae_mib_per_512sq"])
     assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cpu") == pytest.approx(100.0 * ratio)
     assert memory.vae_buffer_mib("new-kind", 512, 512, kind="cuda") == pytest.approx(100.0)
 

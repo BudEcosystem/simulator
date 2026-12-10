@@ -256,15 +256,27 @@ def host_memory_mib(facts: DiffusionFacts, level: str, *, edits: bool = False) -
             CALIBRATED_RAM)
 
 
-def cpu_ram_rule_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> float:
-    """A CPU replica's resident RAM, MiB: weights + the largest CPU stage buffer + the process overhead."""
+#: Bud spec 035 D-18: a DiT's CPU process holds ~23 MiB more per thread (FLUX.1-schnell on a Xeon 6767P, idle anon
+#: over the weights: 209 MiB at 8 threads, 590 at 16, 738 at 32); the UNet runs' constant overhead does not show it
+CPU_DIT_THREAD_MIB = 23.0
+
+
+def cpu_ram_rule_mib(
+    facts: DiffusionFacts, width: int, height: int, cfg: float, *, threads: Optional[int] = None,
+) -> float:
+    """A CPU replica's resident RAM, MiB: weights + the largest CPU stage buffer + the process overhead (a DiT's
+    grows with its threads)."""
     bufs = stage_buffers(facts, width, height, cfg, kind="cpu")
-    return facts.weights_mib + max(bufs.values()) + CPU_PROCESS_OVERHEAD_MIB
+    per_thread = CPU_DIT_THREAD_MIB * threads if facts.dit and threads else 0.0
+    return facts.weights_mib + max(bufs.values()) + CPU_PROCESS_OVERHEAD_MIB + per_thread
 
 
-def cpu_memory_mib(facts: DiffusionFacts, width: int, height: int, cfg: float) -> Tuple[float, str]:
+def cpu_memory_mib(
+    facts: DiffusionFacts, width: int, height: int, cfg: float, *, threads: Optional[int] = None,
+) -> Tuple[float, str]:
     """(a CPU replica's pod memory limit, MiB, ``calibrated``): the RAM rule + 10% (module docstring)."""
-    return math.ceil(cpu_ram_rule_mib(facts, width, height, cfg) * (1 + CPU_RAM_MARGIN)), CALIBRATED_RAM
+    rule = cpu_ram_rule_mib(facts, width, height, cfg, threads=threads)
+    return math.ceil(rule * (1 + CPU_RAM_MARGIN)), CALIBRATED_RAM
 
 
 def levels(

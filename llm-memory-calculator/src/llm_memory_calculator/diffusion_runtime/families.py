@@ -256,7 +256,8 @@ PROFILES: Dict[str, Profile] = {
     "sd-turbo": Profile("sd-turbo", ("sd2",), r"(^|[^a-z])sd[-_]?turbo", 1, 1.0, 512, True),
     "sdxl-turbo": Profile("sdxl-turbo", ("sdxl",), r"sd[-_]?xl[-_]?turbo", 1, 1.0, 512, True),
     "lcm": Profile("lcm", ("sd1", "sdxl"), r"(^|[^a-z])lcm([^a-z]|$)", 4, 1.0, 0, True),
-    "flux1-schnell": Profile("flux1-schnell", ("flux1",), r"schnell", 4, 1.0, 1024, False, edit_ok=False),
+    # D-18: four steps, measured on a Xeon 6767P from the diffusers repository, so offered on CPUs like SD-Turbo (D-12)
+    "flux1-schnell": Profile("flux1-schnell", ("flux1",), r"schnell", 4, 1.0, 1024, True, edit_ok=False),
     "flux2-klein-4b": Profile("flux2-klein-4b", ("flux2",), r"klein[-_]?4b", 4, 1.0, 1024, False, edit_ok=False,
                               params_range=(0, 5_000_000_000)),
     "z-image-turbo": Profile("z-image-turbo", ("zimage",), r"z[-_]?image[-_]?turbo", 8, 1.0, 1024, False,
@@ -726,7 +727,7 @@ def _with_defaults(facts: DiffusionFacts, name: str, profile: Optional[str]) -> 
         return replace(facts, default_steps=fam.default_steps, default_cfg=fam.default_cfg,
                        base_size=fam.base_size, cpu_ok=fam.cpu_ok, edit_ok=fam.edit_ok, vae_kind=fam.vae_kind, **ig3)
     return replace(facts, profile=p.name, default_steps=p.default_steps, default_cfg=p.default_cfg,
-                   base_size=p.base_size or fam.base_size, cpu_ok=p.cpu_ok and not fam.dit,
+                   base_size=p.base_size or fam.base_size, cpu_ok=p.cpu_ok,
                    edit_ok=p.edit_ok and fam.edit_ok, vae_kind=fam.vae_kind, calibration_family=p.calibration_family,
                    **ig3)
 

@@ -158,12 +158,76 @@ def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
     return written
 
 
+#: Bud spec 035 D-18: FLUX.1-schnell from its diffusers repository on pnap-infer's Xeon 6767P (``ig3-cpu-bench.py``)
+CPU_DEVICE_DIR = "xeon6767p"
+CPU_SOURCE = "spikes/sdcpp/raw/ig3-cpu-pnap.jsonl (pnap-infer, ig3-cpu-bench.py, 2026-12-10)"
+CPU_RUNS = {"flux1": ("flux1", "q8_0")}
+
+
+def convert_cpu(raw_path: str, logs: str, out_root: str) -> List[str]:
+    """One calibration run per (thread count, size) of ``ig3-cpu-bench.py``'s records: 4 steps, cfg 1, ``--type q8_0``.
+
+    Each record holds its client times per size (all measured: a CPU has no first-request warm-up beyond the
+    engine's own preload image, which runs before ``preloaded model`` and is dropped) and the process's peak
+    anonymous memory. The log's requests follow the record's sizes in order.
+    """
+    written = []
+    with open(raw_path) as f:
+        records = [json.loads(line) for line in f if line.strip()]
+    for r in records:
+        family, precision = CPU_RUNS[r["name"].split("-")[0]]
+        with open(os.path.join(logs, f"{r['name']}.log"), errors="replace") as f:
+            lines = f.read().splitlines()
+        start = next((i for i, line in enumerate(lines) if "preloaded model in" in line), -1) + 1
+        reqs = split_requests(lines[start:])
+        i = 0
+        for size, times in r["phases"].items():
+            mine = reqs[i:i + len(times)]
+            i += len(times)
+            secs = [t for t, code in times if code == 200]
+            if not secs or len(mine) != len(times):
+                continue
+            run = {
+                "model": f"IG3 CPU {r['name']} (FLUX.1-schnell diffusers, --type q8_0)",
+                "family": family, "precision": precision, "width": int(size), "height": int(size), "steps": 4,
+                "cfg": 1.0, "flags": [], "processes": 1, "threads": r["threads"], "clients": 1,
+                "load_s": r["load_s"], "secs": secs, "t_image_s": round(statistics.median(secs), 2),
+                "stages": {
+                    "sample_s": round(statistics.median(_stage_s(q, "sample") for q in mine), 4),
+                    "decode_s": round(statistics.median(_stage_s(q, "vae_decode") for q in mine), 4),
+                    "encode_s": round(statistics.median(_stage_s(q, "encode_prompt") for q in mine), 4),
+                },
+                "level": "full",
+                "source": CPU_SOURCE,
+            }
+            if int(size) == max(int(k) for k in r["phases"]):
+                # the process's peak is the whole record's, reached at its largest size
+                run["ram"] = {"idle_anon_mib": r["idle_anon_mib"], "peak_anon_mib": r["peak_anon_mib"]}
+            cdir = os.path.join(out_root, ENGINE, CPU_DEVICE_DIR, f"ig3-{r['name']}-{size}")
+            os.makedirs(cdir, exist_ok=True)
+            with open(os.path.join(cdir, "run.json"), "w") as f:
+                json.dump(run, f, indent=2)
+                f.write("\n")
+            with open(os.path.join(cdir, "engine.log"), "w") as f:
+                f.write("\n".join(line for q in mine for line in q if _KEEP.search(line)) + "\n")
+            written.append(cdir)
+    return written
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("raw", help="spikes/sdcpp/raw/ig3-l40s.txt")
     ap.add_argument("logs", help="the directory of <run>.log engine logs")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "data", "diffusion_runtime_runs"))
+    ap.add_argument("--cpu", action="store_true", help="the raw file is ig3-cpu-pnap.jsonl (D-18 CPU runs)")
     args = ap.parse_args(argv)
+    if args.cpu:
+        ddir = os.path.join(args.out, ENGINE, CPU_DEVICE_DIR)
+        for old in [d for d in os.listdir(ddir) if d.startswith("ig3-")] if os.path.isdir(ddir) else []:
+            shutil.rmtree(os.path.join(ddir, old))
+        written = convert_cpu(args.raw, args.logs, args.out)
+        print(f"wrote {len(written)} IG3 CPU runs under {ddir}")
+        return 0
     ddir = os.path.join(args.out, ENGINE, DEVICE_DIR)
     for old in [d for d in os.listdir(ddir) if d.startswith("ig3-")] if os.path.isdir(ddir) else []:
         shutil.rmtree(os.path.join(ddir, old))

@@ -90,16 +90,22 @@
     },
     "cpu": {
       "unet_mib_per_512sq": {
+        "flux1/nocfg": 244.0,
         "sd1/cfg": 246.14,
         "sd2/nocfg": 123.14,
         "sdxl/cfg": 245.99
       },
       "vae_mib_per_512sq": {
+        "flux-16ch": 1664.25,
         "sd-4ch": 1664.06
       },
       "vae_tiled_mib": {},
       "spread": {
         "unet": {
+          "flux1/nocfg": [
+            201.44,
+            244.0
+          ],
           "sd1/cfg": [
             245.8,
             246.14
@@ -114,6 +120,10 @@
           ]
         },
         "vae": {
+          "flux-16ch": [
+            1664.25,
+            1664.25
+          ],
           "sd-4ch": [
             1664.06,
             1664.06
@@ -1681,6 +1691,150 @@
           ],
           "engine": "682da3a",
           "config": "sdxl-1024-vram3"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux1/q8_0/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux1",
+      "precision": "q8_0",
+      "threads": 16,
+      "t_encode_s": 98.085,
+      "eval": {
+        "a": 0.52875,
+        "b": 3.4815
+      },
+      "decode": {
+        "a": 6.82,
+        "b": 0.994
+      },
+      "decode_basis": "stage split: ig3-flux1-cpu-t16-1024@682da3a, ig3-flux1-cpu-t16-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 107.02,
+          "level": "full",
+          "t_full_s": 107.02,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t16-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 389.0,
+          "level": "full",
+          "t_full_s": 389.0,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t16-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux1/q8_0/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux1",
+      "precision": "q8_0",
+      "threads": 32,
+      "t_encode_s": 1.585,
+      "eval": {
+        "a": 12.9025,
+        "b": 0.9174
+      },
+      "decode": {
+        "a": 16.165,
+        "b": 1.0251
+      },
+      "decode_basis": "stage split: ig3-flux1-cpu-t32-1024@682da3a, ig3-flux1-cpu-t32-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 69.36,
+          "level": "full",
+          "t_full_s": 69.36,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t32-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 252.65,
+          "level": "full",
+          "t_full_s": 252.65,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t32-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux1/q8_0/t8": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux1",
+      "precision": "q8_0",
+      "threads": 8,
+      "t_encode_s": 3.7375,
+      "eval": {
+        "a": 45.580625,
+        "b": 0.9401
+      },
+      "decode": {
+        "a": 10.6,
+        "b": 1.0519
+      },
+      "decode_basis": "stage split: ig3-flux1-cpu-t8-1024@682da3a, ig3-flux1-cpu-t8-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 196.66,
+          "level": "full",
+          "t_full_s": 196.66,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 720.51,
+          "level": "full",
+          "t_full_s": 720.51,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-cpu-t8-1024"
         }
       ],
       "engines": [

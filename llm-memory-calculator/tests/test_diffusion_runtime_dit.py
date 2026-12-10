@@ -102,7 +102,7 @@ def test_the_dit_families_and_their_engine_flags():
                          "qwenimage": ("QwenImagePipeline",), "sd3": ("StableDiffusion3Pipeline",)}
     for name in DIT:
         fam = dr.FAMILIES[name]
-        assert fam.dit and not fam.cpu_ok and not fam.edit_ok and fam.weight_type == "q8_0" and fam.sampler == "euler"
+        assert fam.dit and not fam.edit_ok and fam.weight_type == "q8_0" and fam.sampler == "euler"
         assert all(c.flag in families.ENGINE_FLAGS for c in fam.components)
     assert {dr.FAMILIES[n].vae_kind for n in DIT} == {"flux-16ch", "flux2-32ch", "wan"}
     assert dr.FAMILIES["qwenimage"].flow_shift == 3.0 and dr.FAMILIES["qwenimage"].min_device_gb == 24.0
@@ -138,8 +138,9 @@ def test_profiles_are_ig3_results_recommended_ones(gated):
     }
     for f in got:
         assert dr.PROFILES[f].base_size % 64 == 0
-    for f in (_facts("flux2-klein-4b"), gated["sd35-large"]):
+    for f in (_facts("flux2-klein-4b"), _facts("qwen-image"), gated["sd35-large"]):
         assert not f.cpu_ok and not f.edit_ok
+    assert gated["flux1-schnell"].cpu_ok and not gated["flux1-schnell"].edit_ok      # D-18: four steps run on CPUs
 
 
 def test_samplers_and_schedulers_a_caller_may_pick():
@@ -422,9 +423,35 @@ def test_unet_plans_are_unchanged_by_ig3():
     assert p.sampler is None and p.flow_shift is None and "dpm++2m" in p.samplers
 
 
-def test_dit_families_are_gpu_only():
-    p = _size(_facts("flux2-klein-4b"), XEON, width=512, height=512, images_per_minute=1, target_seconds_per_image=600)
-    assert p.refused and "GPUs only" in p.refused and p.replicas == 0
+def test_flux1_schnell_plans_on_a_measured_cpu(gated):
+    """Bud spec 035 D-18: FLUX.1-schnell (4 steps) ran on Pnap's Xeon 6767P from its diffusers repository, so a CPU
+    plan is offered like SD-Turbo's (D-12), sized from those runs; its 16-channel VAE has no TAESD in the image."""
+    p = _size(gated["flux1-schnell"], XEON, width=1024, height=1024, images_per_minute=0.5, target_seconds_per_image=300)
+    assert p.refused is None and p.device_type == "cpu" and p.gpus == 0 and p.replicas >= 1
+    assert p.threads in (8, 16, 32) and p.basis == "calibrated"
+    assert "/flux1/q8_0/t" in p.calibration
+    assert p.decoder == "vae" and p.taesd is None
+    assert p.weight_type == "q8_0" and p.load_seconds is not None and "diffusion_model" in p.components
+    assert p.host_memory_mib > 12 * 1024                       # the q8_0 DiT alone is ~12 GiB
+
+
+def test_flux1_on_cpu_refuses_a_target_it_cannot_meet(gated):
+    p = _size(gated["flux1-schnell"], XEON, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=10)
+    assert p.refused and "on this CPU" in p.refused and p.replicas == 0
+
+
+def test_more_threads_make_flux1_faster_on_cpu(gated):
+    f = gated["flux1-schnell"]
+    load = {"width": 512, "height": 512, "images_per_minute": 1, "target_seconds_per_image": 600}
+    t8, t32 = (dr.size(f, XEON, load, threads=t).t_image_alone_s for t in (8, 32))
+    assert t32 < t8
+
+
+@pytest.mark.parametrize("name", ["qwen-image", "z-image-turbo", "flux2-klein-4b"])
+def test_other_dit_families_stay_off_cpus(name):
+    """Qwen Image takes 20 steps (D-12); klein and Z-Image have no CPU run (and are not served, D-18)."""
+    p = _size(_facts(name), XEON, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=3600)
+    assert p.refused and p.replicas == 0
 
 
 def test_an_unmeasured_gpu_carries_the_l40s_at_the_same_precision():
@@ -474,3 +501,27 @@ def test_ig3_import_reproduces_the_committed_runs(tmp_path):
             assert os.path.isfile(mine) == os.path.isfile(theirs), (name, f)
             if os.path.isfile(mine):
                 assert open(mine).read() == open(theirs).read(), (name, f)
+
+
+def test_the_cpu_memory_rule_covers_flux1s_cpu_runs():
+    """D-18 Pnap runs: weights (the engine's diffusers q8_0 load) + the largest CPU buffer + the process overhead, which
+    for a DiT grows by ~23 MiB a thread (idle anon over the weights: 209 MiB at 8 threads, 738 at 32), sits over each
+    run's anonymous peak (reached at 1024^2) by at most 0.4 GiB."""
+    comps = {"transformer": {"params": 1, "q8_0_bytes": int(12105.87 * 2**20)},
+             "text_encoder": {"params": 1, "bytes": 1}, "text_encoder_2": {"params": 1, "q8_0_bytes": int(4985.24 * 2**20)},
+             "vae": {"params": 1, "bytes": int(158.12 * 2**20)}}
+    f = dr.facts_from_components("flux1", comps, profile="flux1-schnell")
+    base = os.path.join(RUNS, "682da3a", "xeon6767p")
+    seen = set()
+    for config in sorted(os.listdir(base)):
+        if not config.startswith("ig3-flux1-cpu-"):
+            continue
+        with open(os.path.join(base, config, "run.json")) as fh:
+            r = json.load(fh)
+        if "ram" not in r:
+            continue
+        rule = memory.cpu_ram_rule_mib(f, r["width"], r["height"], r["cfg"], threads=r["threads"])
+        peak = r["ram"]["peak_anon_mib"]
+        assert peak <= rule <= peak + 0.4 * 1024, (config, rule, peak)
+        seen.add(r["threads"])
+    assert seen == {8, 16, 32}

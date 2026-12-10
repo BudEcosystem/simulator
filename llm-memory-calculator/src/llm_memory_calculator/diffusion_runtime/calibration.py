@@ -215,6 +215,11 @@ def cpu_carry(ref_architecture: str, device: Mapping[str, Any]) -> float:
     return max(ref / here, 1.0)
 
 
+def has_cpu_runs(family: str, *, path: str = _PATH) -> bool:
+    """Whether any CPU entry was measured for ``family`` (a DiT plans on a CPU only then, spec 035 D-18)."""
+    return any(e["device_type"] == CPU and e["family"] == family for e in load(path).get("entries", {}).values())
+
+
 def thread_options(
     device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]], family: str, *, path: str = _PATH,
 ) -> List[int]:

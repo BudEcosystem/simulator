@@ -1,0 +1,18 @@
+[V]   load_dit: 12105.87 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 4985.24 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 158.12 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] clip compute buffer size: 1.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] t5 compute buffer size: 68.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] encode_prompt completed in 7.20 s --- executor.cpp:249
+[V] flux compute buffer size: 805.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 673.54 s --- executor.cpp:249
+[V] vae compute buffer size: 6657.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 44.48 s --- executor.cpp:249
+[V]   load_dit: 12105.87 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 4985.24 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 158.12 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[I] encode_prompt completed in 15.06 ms --- executor.cpp:249
+[V] flux compute buffer size: 805.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 668.53 s --- executor.cpp:249
+[V] vae compute buffer size: 6657.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 46.64 s --- executor.cpp:249

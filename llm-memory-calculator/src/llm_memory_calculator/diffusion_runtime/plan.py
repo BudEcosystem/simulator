@@ -345,10 +345,10 @@ def _size(plan: DiffusionPlan, facts: DiffusionFacts, device: Mapping[str, Any],
     plan.device_class = calibration.device_class(device, hardware)
     plan.engine_backend = calibration.engine_backend(device, hardware)
     plan.deployable = kind in calibration.DEPLOYABLE
-    if kind == CPU and facts.dit:
-        plan.refused = (f"{facts.profile or facts.family} runs on GPUs only: no CPU run of a DiT family was measured "
-                        "(spec 035 IG3; FLUX.2 klein, the cheapest, would take ~30-40 s per 512x512 image on 16 Xeon "
-                        "cores by the L40S per-step ratios)")
+    if kind == CPU and facts.dit and not calibration.has_cpu_runs(facts.time_family):
+        # a DiT's time is never carried from a UNet's CPU runs: only a family measured on a CPU plans on one
+        plan.refused = (f"{facts.profile or facts.family} runs on GPUs only: no CPU run of {facts.time_family} was "
+                        "measured (spec 035 D-18)")
         return
     if kind == calibration.ACCELERATOR:
         if plan.engine_backend is None:
@@ -565,9 +565,10 @@ def _size_cpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware, thre
     plan.threads, plan.basis, plan.calibration = n_threads, model.basis, model.key
     plan.t_step_s = round(t_step, 6)
     plan.t_image_alone_s, plan.t_image_source = round(t_img, 4), source
-    ram, plan.host_memory_basis = memory.cpu_memory_mib(facts, plan.width, plan.height, plan.cfg)
+    ram, plan.host_memory_basis = memory.cpu_memory_mib(facts, plan.width, plan.height, plan.cfg, threads=n_threads)
     plan.host_memory_mib = round(ram, 1)
-    plan.host_memory_request_mib = float(math.ceil(memory.cpu_ram_rule_mib(facts, plan.width, plan.height, plan.cfg)))
+    plan.host_memory_request_mib = float(math.ceil(
+        memory.cpu_ram_rule_mib(facts, plan.width, plan.height, plan.cfg, threads=n_threads)))
     if physical:
         plan.replicas_per_node = max(physical // n_threads, 1)
     if not facts.cpu_ok:
