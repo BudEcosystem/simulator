@@ -9,18 +9,40 @@
   "buffers": {
     "cuda": {
       "unet_mib_per_512sq": {
+        "flux1/nocfg": 245.5,
+        "flux2/nocfg": 323.0,
+        "qwenimage/cfg": 163.92,
         "sd1/cfg": 188.58,
         "sd2/nocfg": 87.86,
-        "sdxl/cfg": 123.17
+        "sd3-large/cfg": 104.81,
+        "sd3-medium/cfg": 92.91,
+        "sdxl/cfg": 123.17,
+        "zimage/nocfg": 166.29
       },
       "vae_mib_per_512sq": {
-        "sd-4ch": 704.0
+        "flux-16ch": 704.0,
+        "flux2-32ch": 704.0,
+        "sd-4ch": 704.0,
+        "wan": 578.25
       },
       "vae_tiled_mib": {
+        "flux-16ch": 176.0,
         "sd-4ch": 176.0
       },
       "spread": {
         "unet": {
+          "flux1/nocfg": [
+            204.81,
+            245.5
+          ],
+          "flux2/nocfg": [
+            231.88,
+            323.0
+          ],
+          "qwenimage/cfg": [
+            163.31,
+            163.92
+          ],
           "sd1/cfg": [
             188.24,
             188.58
@@ -29,15 +51,39 @@
             87.64,
             87.86
           ],
+          "sd3-large/cfg": [
+            96.46,
+            104.81
+          ],
+          "sd3-medium/cfg": [
+            67.56,
+            92.91
+          ],
           "sdxl/cfg": [
             122.93,
             123.17
+          ],
+          "zimage/nocfg": [
+            161.38,
+            166.29
           ]
         },
         "vae": {
+          "flux-16ch": [
+            704.0,
+            704.0
+          ],
+          "flux2-32ch": [
+            704.0,
+            704.0
+          ],
           "sd-4ch": [
             704.0,
             704.0
+          ],
+          "wan": [
+            576.87,
+            578.25
           ]
         }
       }
@@ -77,6 +123,36 @@
     }
   },
   "weights_mib": {
+    "flux1/q4_k": {
+      "dit": 6565.62,
+      "text_encoder": 5061.17,
+      "vae": 160.0
+    },
+    "flux1/q8_0": {
+      "dit": 12208.62,
+      "text_encoder": 5061.17,
+      "vae": 160.0
+    },
+    "flux2/q4_0": {
+      "dit": 2346.4,
+      "text_encoder": 4076.43,
+      "vae": 160.43
+    },
+    "flux2/q8_0": {
+      "dit": 4101.4,
+      "text_encoder": 4076.43,
+      "vae": 160.43
+    },
+    "qwenimage/q4_k": {
+      "dit": 12460.33,
+      "text_encoder": 7165.44,
+      "vae": 242.1
+    },
+    "qwenimage/q8_0": {
+      "dit": 20753.55,
+      "text_encoder": 7165.44,
+      "vae": 242.1
+    },
     "sd1/f16": {
       "unet": 1640.25,
       "text_encoder": 235.06,
@@ -87,10 +163,40 @@
       "text_encoder": 358.79,
       "vae": 159.68
     },
+    "sd3-large/q4_0": {
+      "dit": 4779.76,
+      "text_encoder": 6390.47,
+      "vae": 160.0
+    },
+    "sd3-large/q8_0": {
+      "dit": 8601.29,
+      "text_encoder": 6390.47,
+      "vae": 160.0
+    },
+    "sd3-medium/q4_0": {
+      "dit": 2126.05,
+      "text_encoder": 6390.47,
+      "vae": 160.0
+    },
+    "sd3-medium/q8_0": {
+      "dit": 3185.8,
+      "text_encoder": 6390.47,
+      "vae": 160.0
+    },
     "sdxl/f16": {
       "unet": 4900.07,
       "text_encoder": 1564.36,
       "vae": 159.68
+    },
+    "zimage/q4_k": {
+      "dit": 3685.21,
+      "text_encoder": 4076.43,
+      "vae": 160.0
+    },
+    "zimage/q8_0": {
+      "dit": 6272.71,
+      "text_encoder": 4076.43,
+      "vae": 160.0
     }
   },
   "devices": {
@@ -106,16 +212,29 @@
       "ctx_runs": 9,
       "level_factors": {
         "evict": {
+          "flux1": 1.026,
+          "sd3-large": 1.008,
+          "sd3-medium": 1.027,
+          "zimage": 1.04,
           "sd1": 1.034,
           "sdxl": 1.022
         },
+        "stream": {
+          "flux1": 2.153,
+          "flux2": 1.757,
+          "qwenimage": 2.375,
+          "sdxl": 2.205
+        },
         "tiled": {
+          "flux1": 1.237,
           "sd1": 1.187,
           "sdxl": 1.145
-        },
-        "stream": {
-          "sdxl": 2.205
         }
+      },
+      "stream_resident_share": {
+        "flux1": 0.34,
+        "flux2": 0.53,
+        "qwenimage": 0.71
       }
     },
     "RTX3050_LAPTOP_GPU": {
@@ -139,6 +258,11 @@
     "evict": 1.034,
     "stream": 2.205,
     "tiled": 1.187
+  },
+  "level_factors_dit": {
+    "evict": 1.04,
+    "stream": 2.375,
+    "tiled": 1.237
   },
   "stream_resident_mib": 620.0,
   "flops_exponent": {
@@ -178,6 +302,416 @@
     ]
   },
   "entries": {
+    "L40S_48GB_GPU/flux1/q4_k": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "flux1",
+      "precision": "q4_k",
+      "threads": null,
+      "t_encode_s": 0.2457,
+      "eval": {
+        "a": 0.13285,
+        "b": 1.1309
+      },
+      "decode": {
+        "a": 0.0829,
+        "b": 1.0302
+      },
+      "decode_basis": "stage split: ig3-flux1-q4-1024@682da3a, ig3-flux1-q4-512@682da3a, ig3-flux1-q8-slice22700-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 0.86,
+          "level": "full",
+          "t_full_s": 0.86,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.14,
+          "level": "full",
+          "t_full_s": 3.14,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q4-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/flux1/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "flux1",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.2457,
+      "eval": {
+        "a": 0.13285,
+        "b": 1.1108
+      },
+      "decode": {
+        "a": 0.0829,
+        "b": 1.0302
+      },
+      "decode_basis": "stage split: ig3-flux1-q4-1024@682da3a, ig3-flux1-q4-512@682da3a, ig3-flux1-q8-slice22700-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 0.86,
+          "level": "full",
+          "t_full_s": 0.86,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.06,
+          "level": "full",
+          "t_full_s": 3.06,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.16,
+          "level": "evict",
+          "t_full_s": 3.0799,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-slice15600-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.08,
+          "level": "full",
+          "t_full_s": 3.08,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-slice22700-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 6.63,
+          "level": "stream",
+          "t_full_s": 3.0794,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-slice8000-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.81,
+          "level": "tiled",
+          "t_full_s": 3.08,
+          "flags": [
+            "--vae-tiling"
+          ],
+          "engine": "682da3a",
+          "config": "ig3-flux1-q8-vae-tiling-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/flux2/q4_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "flux2",
+      "precision": "q4_0",
+      "threads": null,
+      "t_encode_s": 0.288,
+      "eval": {
+        "a": 0.042588,
+        "b": 1.3119
+      },
+      "decode": {
+        "a": 0.08165,
+        "b": 1.0333
+      },
+      "decode_basis": "stage split: ig3-klein-q4-1024@682da3a, ig3-klein-q4-512@682da3a, ig3-klein-q8-1024@682da3a, ig3-klein-q8-512@682da3a, ig3-klein-q8-slice11700-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 0.54,
+          "level": "full",
+          "t_full_s": 0.54,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 1.68,
+          "level": "full",
+          "t_full_s": 1.68,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q4-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/flux2/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "flux2",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.288,
+      "eval": {
+        "a": 0.047588,
+        "b": 1.2654
+      },
+      "decode": {
+        "a": 0.08165,
+        "b": 1.0333
+      },
+      "decode_basis": "stage split: ig3-klein-q4-1024@682da3a, ig3-klein-q4-512@682da3a, ig3-klein-q8-1024@682da3a, ig3-klein-q8-512@682da3a, ig3-klein-q8-slice11700-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 0.56,
+          "level": "full",
+          "t_full_s": 0.56,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 1.73,
+          "level": "full",
+          "t_full_s": 1.73,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 1.73,
+          "level": "full",
+          "t_full_s": 1.73,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q8-slice11700-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 3.04,
+          "level": "stream",
+          "t_full_s": 1.7302,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-klein-q8-slice6000-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/qwenimage/q4_k": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "qwenimage",
+      "precision": "q4_k",
+      "threads": null,
+      "t_encode_s": 0.2457,
+      "eval": {
+        "a": 0.169048,
+        "b": 1.0654
+      },
+      "decode": {
+        "a": 0.09072,
+        "b": 1.0916
+      },
+      "decode_basis": "stage split: ig3-qwen-q4-1024@682da3a, ig3-qwen-q4-1328@682da3a, ig3-qwen-q4-512@682da3a, ig3-qwen-q8-1024@682da3a, ig3-qwen-q8-1328@682da3a, ig3-qwen-q8-512@682da3a, ig3-qwen-q8-slice33800-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 7.23,
+          "level": "full",
+          "t_full_s": 7.23,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 28.25,
+          "level": "full",
+          "t_full_s": 28.25,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q4-1024"
+        },
+        {
+          "width": 1328,
+          "height": 1328,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 55.22,
+          "level": "full",
+          "t_full_s": 55.22,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q4-1328"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/qwenimage/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "qwenimage",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.2457,
+      "eval": {
+        "a": 0.167796,
+        "b": 1.0427
+      },
+      "decode": {
+        "a": 0.09072,
+        "b": 1.0916
+      },
+      "decode_basis": "stage split: ig3-qwen-q4-1024@682da3a, ig3-qwen-q4-1328@682da3a, ig3-qwen-q4-512@682da3a, ig3-qwen-q8-1024@682da3a, ig3-qwen-q8-1328@682da3a, ig3-qwen-q8-512@682da3a, ig3-qwen-q8-slice33800-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 7.24,
+          "level": "full",
+          "t_full_s": 7.24,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 27.65,
+          "level": "full",
+          "t_full_s": 27.65,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 65.95,
+          "level": "stream",
+          "t_full_s": 27.7684,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q8-slice18000-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 27.77,
+          "level": "full",
+          "t_full_s": 27.77,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q8-slice33800-1024"
+        },
+        {
+          "width": 1328,
+          "height": 1328,
+          "steps": 20,
+          "cfg": 2.5,
+          "t_image_s": 53.78,
+          "level": "full",
+          "t_full_s": 53.78,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-qwen-q8-1328"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
     "L40S_48GB_GPU/sd1/f16": {
       "device_class": "L40S_48GB_GPU",
       "device_type": "cuda",
@@ -454,6 +988,246 @@
         }
       }
     },
+    "L40S_48GB_GPU/sd3-large/q4_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd3-large",
+      "precision": "q4_0",
+      "threads": null,
+      "t_encode_s": 0.2508,
+      "eval": {
+        "a": 0.083542,
+        "b": 0.8888
+      },
+      "decode": {
+        "a": 0.08085,
+        "b": 1.0354
+      },
+      "decode_basis": "stage split: ig3-sd35l-q4-1024@682da3a, ig3-sd35l-q4-512@682da3a, ig3-sd35l-q8-1024@682da3a, ig3-sd35l-q8-512@682da3a, ig3-sd35l-q8-slice20200-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 5.01,
+          "level": "full",
+          "t_full_s": 5.01,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 16.63,
+          "level": "full",
+          "t_full_s": 16.63,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q4-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/sd3-large/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd3-large",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.2508,
+      "eval": {
+        "a": 0.090149,
+        "b": 0.8647
+      },
+      "decode": {
+        "a": 0.08085,
+        "b": 1.0354
+      },
+      "decode_basis": "stage split: ig3-sd35l-q4-1024@682da3a, ig3-sd35l-q4-512@682da3a, ig3-sd35l-q8-1024@682da3a, ig3-sd35l-q8-512@682da3a, ig3-sd35l-q8-slice20200-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 5.38,
+          "level": "full",
+          "t_full_s": 5.38,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 17.42,
+          "level": "full",
+          "t_full_s": 17.42,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 17.38,
+          "level": "evict",
+          "t_full_s": 17.2421,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q8-slice11000-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 28,
+          "cfg": 4.5,
+          "t_image_s": 17.24,
+          "level": "full",
+          "t_full_s": 17.24,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35l-q8-slice20200-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/sd3-medium/q4_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd3-medium",
+      "precision": "q4_0",
+      "threads": null,
+      "t_encode_s": 0.2575,
+      "eval": {
+        "a": 0.043761,
+        "b": 0.7521
+      },
+      "decode": {
+        "a": 0.0816,
+        "b": 1.0317
+      },
+      "decode_basis": "stage split: ig3-sd35m-q4-1024@682da3a, ig3-sd35m-q4-512@682da3a, ig3-sd35m-q8-1024@682da3a, ig3-sd35m-q8-512@682da3a, ig3-sd35m-q8-slice14200-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 3.84,
+          "level": "full",
+          "t_full_s": 3.84,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 10.53,
+          "level": "full",
+          "t_full_s": 10.53,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q4-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/sd3-medium/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "sd3-medium",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.2575,
+      "eval": {
+        "a": 0.045511,
+        "b": 0.758
+      },
+      "decode": {
+        "a": 0.0816,
+        "b": 1.0317
+      },
+      "decode_basis": "stage split: ig3-sd35m-q4-1024@682da3a, ig3-sd35m-q4-512@682da3a, ig3-sd35m-q8-1024@682da3a, ig3-sd35m-q8-512@682da3a, ig3-sd35m-q8-slice14200-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 3.98,
+          "level": "full",
+          "t_full_s": 3.98,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 11.26,
+          "level": "full",
+          "t_full_s": 11.26,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 10.77,
+          "level": "full",
+          "t_full_s": 10.77,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q8-slice14200-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 40,
+          "cfg": 4.5,
+          "t_image_s": 11.06,
+          "level": "evict",
+          "t_full_s": 10.7692,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-sd35m-q8-slice6000-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
     "L40S_48GB_GPU/sdxl/f16": {
       "device_class": "L40S_48GB_GPU",
       "device_type": "cuda",
@@ -552,6 +1326,126 @@
           ],
           "engine": "682da3a",
           "config": "sdxl-1024-vram6"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/zimage/q4_k": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "zimage",
+      "precision": "q4_k",
+      "threads": null,
+      "t_encode_s": 0.2493,
+      "eval": {
+        "a": 0.081088,
+        "b": 1.1117
+      },
+      "decode": {
+        "a": 0.08199,
+        "b": 1.029
+      },
+      "decode_basis": "stage split: ig3-zimage-q4-1024@682da3a, ig3-zimage-q4-512@682da3a, ig3-zimage-q8-1024@682da3a, ig3-zimage-q8-512@682da3a, ig3-zimage-q8-slice15000-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 0.98,
+          "level": "full",
+          "t_full_s": 0.98,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q4-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 3.62,
+          "level": "full",
+          "t_full_s": 3.62,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q4-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "L40S_48GB_GPU/zimage/q8_0": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "zimage",
+      "precision": "q8_0",
+      "threads": null,
+      "t_encode_s": 0.2493,
+      "eval": {
+        "a": 0.079838,
+        "b": 1.1011
+      },
+      "decode": {
+        "a": 0.08199,
+        "b": 1.029
+      },
+      "decode_basis": "stage split: ig3-zimage-q4-1024@682da3a, ig3-zimage-q4-512@682da3a, ig3-zimage-q8-1024@682da3a, ig3-zimage-q8-512@682da3a, ig3-zimage-q8-slice15000-1024@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 0.97,
+          "level": "full",
+          "t_full_s": 0.97,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 3.54,
+          "level": "full",
+          "t_full_s": 3.54,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q8-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 3.52,
+          "level": "full",
+          "t_full_s": 3.52,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q8-slice15000-1024"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 3.66,
+          "level": "evict",
+          "t_full_s": 3.5192,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig3-zimage-q8-slice8000-1024"
         }
       ],
       "engines": [

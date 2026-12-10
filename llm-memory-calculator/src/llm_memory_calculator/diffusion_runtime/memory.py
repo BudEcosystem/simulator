@@ -39,6 +39,24 @@ buffers are the CPU backend's own (VAE 1664 MiB per 512^2, not CUDA's 704). Meas
 under the rule (SD-Turbo q8 512^2 3,793; 1024^2 8,850; SD1.5 512^2 3,906; 1024^2 8,968; SDXL 1024^2 13,618 MiB),
 including four concurrent clients (<= 110 MiB more) and two images per call (<= 70 MiB more); 4 vs 16 threads made
 no difference. The page cache of the model file (up to ~1.9 GiB) is extra and reclaimable, so it is not counted.
+
+IG3 DiT families (spikes/sdcpp/IG3_RESULTS.md, L40S, q8_0/q4 GGUF): the full level is the same rule (peak = idle +
+the largest stage buffer, which from 512^2 up is the VAE decode: 704 MiB per 512^2 for the FLUX VAEs, 578 for Qwen
+Image's Wan VAE), with the DiT's own buffer in place of the UNet's. Two levels differ:
+
+- **evict** keeps the DiT and the VAE resident and evicts only the text encoders after the encode: ``max(text
+  encoders, DiT + VAE + max(DiT buffer, VAE buffer)) + ctx``. That is the level IG3 measured at full speed (FLUX.1
+  15.6 GiB +3%, Z-Image 8 GiB +3%, SD3.5 medium 6 GiB +3%, large 11 GiB +1%); a budget below it makes the engine move
+  the DiT itself, which is the stream level's cost.
+- **stream** keeps the measured share of the DiT on the GPU (``calibration.stream_resident_share``: FLUX.1 0.34,
+  FLUX.2 0.53, Qwen Image 0.71) beside the VAE and the largest buffer, at the measured factor (x1.8-2.4); below that
+  share the factor is not measured, so the plan never budgets less.
+
+The context term stays the UNet runs' 375 MiB on the L40S: FLUX.1 and SD3.5 idle at weights + 373, Z-Image + 271,
+Qwen Image + 247, and FLUX.2 klein 547 MiB *below* its weights (part of its LLM encoder stays off the GPU), so the
+weight sum + 375 never counts low. A DiT replica's host memory with every weight on the GPU is **provisional**:
+the GGUF loads peaked at 2.0-3.2 GiB anonymous memory (klein 3.2), so the pod requests 2 GiB and is limited to 3.5
+GiB, until the IG3.0 diffusers spike measures a load that quantizes at load (``--type q8_0``).
 """
 
 from __future__ import annotations
@@ -69,6 +87,9 @@ EDIT_VRAM_MIB_PER_512SQ = 66.0 / 4.0
 CPU_PROCESS_OVERHEAD_MIB = 0.4 * 1024
 #: a CPU replica's pod memory limit = its RAM rule x (1 + this)
 CPU_RAM_MARGIN = 0.10
+#: a DiT replica's host RAM with the weights on the GPU: request and limit (provisional, module docstring)
+HOST_RAM_DIT_REQUEST_MIB = 2.0 * 1024
+HOST_RAM_DIT_LIMIT_MIB = 3.5 * 1024
 
 FULL, EVICT, TILED, TILED_EVICT, STREAM, STREAM_TILED = (
     "full", "evict", "tiled", "tiled+evict", "stream", "stream+tiled")
@@ -182,7 +203,7 @@ def stage_buffers(
     facts: DiffusionFacts, width: int, height: int, cfg: float, *, tiled: bool = False, kind: str = "cuda",
 ) -> Dict[str, float]:
     """Each stage's compute buffer, MiB. The text encoders' is a few MB (1.4 MB for SD1.5) and counted as 0."""
-    unet, _ = unet_buffer_mib(facts.family, cfg, width, height, kind)
+    unet, _ = unet_buffer_mib(facts.time_family, cfg, width, height, kind)
     return {ENCODE: 0.0, DENOISE: unet, DECODE: vae_buffer_mib(facts.vae_kind, width, height, tiled=tiled, kind=kind)}
 
 
@@ -196,16 +217,25 @@ def peak_vram_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ct
 def evicted_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ctx_mib: float,
                      *, tiled: bool = False) -> float:
     """Weights evicted between stages: the busiest stage's own weights and buffer, plus the context (SD1.5 1024^2
-    on the L40S: VAE 160 + 2,816 + 373 = 3,349 MiB, measured 3,349)."""
+    on the L40S: VAE 160 + 2,816 + 373 = 3,349 MiB, measured 3,349). A DiT keeps its DiT and VAE resident and evicts
+    only the text encoders (module docstring)."""
     bufs = stage_buffers(facts, width, height, cfg, tiled=tiled)
+    if facts.dit:
+        resident = (facts.stage_weights_mib(DENOISE) + facts.stage_weights_mib(DECODE)
+                    + max(bufs[DENOISE], bufs[DECODE]))
+        return max(facts.stage_weights_mib(ENCODE) + bufs[ENCODE], resident) + ctx_mib
     return max(facts.stage_weights_mib(stage) + bufs[stage] for stage in bufs) + ctx_mib
 
 
 def stream_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ctx_mib: float,
-                    *, tiled: bool = False) -> float:
+                    *, tiled: bool = False, device_class: str = "") -> float:
     """Weights streamed layer by layer: the largest buffer, the resident set measured while streaming (SDXL 1024^2 on
-    the RTX 3050: 616 MiB), the context."""
+    the RTX 3050: 616 MiB), the context. A DiT keeps its measured share of the DiT and its VAE (module docstring)."""
     bufs = stage_buffers(facts, width, height, cfg, tiled=tiled)
+    if facts.dit:
+        share = calibration.stream_resident_share(device_class, facts.time_family)
+        resident = share * facts.stage_weights_mib(DENOISE) + facts.stage_weights_mib(DECODE)
+        return max(bufs.values()) + resident + ctx_mib
     return max(bufs.values()) + calibration.stream_resident_mib() + ctx_mib
 
 
@@ -219,6 +249,8 @@ def host_memory_mib(facts: DiffusionFacts, level: str, *, edits: bool = False) -
     w = facts.weights_mib
     if level in OFFLOAD_LEVELS:
         return w + HOST_RAM_GPU_REQUEST_MIB, w + HOST_RAM_OFFLOAD_EXTRA_MIB, PROVISIONAL
+    if facts.dit:
+        return HOST_RAM_DIT_REQUEST_MIB, HOST_RAM_DIT_LIMIT_MIB, PROVISIONAL
     large = edits or facts.family == "sdxl"
     return (HOST_RAM_GPU_REQUEST_MIB, HOST_RAM_GPU_LARGE_LIMIT_MIB if large else HOST_RAM_GPU_LIMIT_MIB,
             CALIBRATED_RAM)
@@ -249,12 +281,12 @@ def levels(
         elif name in (EVICT, TILED_EVICT):
             peak = evicted_peak_mib(facts, width, height, cfg, ctx_mib, tiled=tiled)
         else:
-            peak = stream_peak_mib(facts, width, height, cfg, ctx_mib, tiled=tiled)
+            peak = stream_peak_mib(facts, width, height, cfg, ctx_mib, tiled=tiled, device_class=device_class)
         peak += extra
         sl = slice_mib(peak)
         budget = peak - ctx_mib if name in (STREAM, STREAM_TILED) else sl - ctx_mib
         request, host, basis = host_memory_mib(facts, name, edits=edits)
-        factor = calibration.level_factor(device_class, facts.family, name)
+        factor = calibration.level_factor(device_class, facts.time_family, name)
         out.append(Level(name, peak, sl, budget, tiled, factor, host, basis, request))
     # a level is worth offering only when it needs less than every faster one
     kept: List[Level] = []

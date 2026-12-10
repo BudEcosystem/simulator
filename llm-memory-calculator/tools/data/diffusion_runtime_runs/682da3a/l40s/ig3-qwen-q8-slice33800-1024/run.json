@@ -1,0 +1,31 @@
+{
+  "model": "IG3 qwen-q8-slice33800 (qwen-q8)",
+  "family": "qwenimage",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 2.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 33800,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 30716,
+  "gpu_mib_held": 28408,
+  "ram_peak_mib": 1322,
+  "secs": [
+    27.53,
+    27.61,
+    27.94
+  ],
+  "t_image_s": 27.77,
+  "stages": {
+    "sample_s": 27.11,
+    "decode_s": 0.4163,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

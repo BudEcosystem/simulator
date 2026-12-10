@@ -35,6 +35,14 @@ carries (``taesd`` for SD 1.x/2.x, ``taesdxl`` for SDXL). Only the decode term c
 against ~14.8 s), which carries to any calibrated CPU because both decoders run the same GEMM/conv kernels. Host
 memory is left at the VAE figure: TAESD's decode buffer is not calibrated (the run's peak RSS fell from 3.66 to
 2.41 GiB), so the plan stays conservative. The workload's ``taesd: False`` keeps the VAE.
+
+IG3 (D-16, D-17, CONTRACTS C14): a DiT family's plan names its components by engine flag (``layout = "components"``,
+``components = {flag: file}``), the load quantization (``weight_type = "q8_0"``), the startup sampler and flow shift,
+the samplers and schedulers a caller may pick (C13.2), and ``load_seconds``: the stored bytes read at
+``LOAD_READ_MIB_PER_S`` plus the bytes converted at ``LOAD_QUANTIZE_MIB_PER_S``, both conservative placeholders the
+IG3.0 diffusers spike measures. DiT families are GPU-only (no CPU run was measured: a CPU plan is refused) and Qwen
+Image is planned below ``Family.min_device_gb`` (24 GB) only at a streaming level that meets the target. A UNet plan
+carries none of these (``weight_type`` None, ``layout`` None: budsim keeps C2's layout).
 """
 
 from __future__ import annotations
@@ -65,6 +73,13 @@ TAESD_DECODE_FACTOR = round(1.7 / 14.8, 4)
 TAESD_FILES = {"sd1": "taesd", "sd2": "taesd", "sdxl": "taesdxl"}
 #: the decoders a plan names
 VAE, TAESD = "vae", "taesd"
+#: [MEASURE] the rate a replica reads its stored weights at load, MiB/s: a conservative network-volume figure (the
+#: IG3 L40S node's local disk read GGUFs at 30-55 MB/s; a registry PVC is usually faster). The IG3.0 diffusers spike
+#: sets it
+LOAD_READ_MIB_PER_S = 100.0
+#: [MEASURE] the rate the engine converts stored bf16/fp32 tensors to q8_0 at load (``--type``), MiB of stored bytes/s:
+#: a conservative single-node CPU figure until the IG3.0 diffusers spike measures it
+LOAD_QUANTIZE_MIB_PER_S = 250.0
 
 
 def taesd_file(family: str) -> Optional[str]:
@@ -137,6 +152,18 @@ class DiffusionPlan:
     taesd: Optional[str] = None
     #: whether a CPU plan may decode with TAESD (the workload's ``taesd``, default True)
     allow_taesd: bool = field(default=True, repr=False)
+    #: IG3 (C14.1): ``components`` for a DiT (None: budsim keeps C2's layout), {engine flag: file}, ``--type``
+    layout: Optional[str] = None
+    components: Dict[str, str] = field(default_factory=dict)
+    weight_type: Optional[str] = None
+    #: the startup sampler and flow shift (``defaults.sampler``, ``defaults.flow_shift``); None leaves the engine's
+    sampler: Optional[str] = None
+    flow_shift: Optional[float] = None
+    #: C13.2: the names a caller may pick (empty: none)
+    samplers: List[str] = field(default_factory=list)
+    schedulers: List[str] = field(default_factory=list)
+    #: C14.1: the replica's load time, seconds (stored bytes read + quantized at load); None for a UNet plan
+    load_seconds: Optional[int] = None
 
     @property
     def engine_flags(self) -> List[str]:
@@ -270,7 +297,9 @@ def size(
         family=facts.family, profile=facts.profile, precision=facts.precision, device_type="", device_class="",
         width=width, height=height, steps=steps, cfg=cfg, images_per_minute=ipm, target_seconds_per_image=target,
         weights_mib=round(facts.weights_mib, 1), edits=edits, edit_ok=facts.edit_ok, max_steps=max_steps,
-        allow_taesd=allow_taesd,
+        allow_taesd=allow_taesd, layout=facts.layout, components=dict(facts.engine_components),
+        weight_type=facts.weight_type, sampler=facts.sampler, flow_shift=facts.flow_shift,
+        samplers=list(facts.samplers), schedulers=list(facts.schedulers), load_seconds=load_seconds(facts),
     )
     try:
         _size(plan, facts, device, threads)
@@ -282,6 +311,16 @@ def size(
     if plan.refused:
         plan.replicas = plan.gpus = 0
     return plan
+
+
+def load_seconds(facts: DiffusionFacts) -> Optional[int]:
+    """C14.1 ``load_seconds``: the stored weights read at ``LOAD_READ_MIB_PER_S`` plus the bytes the engine quantizes
+    at ``LOAD_QUANTIZE_MIB_PER_S``, rounded up; None for a UNet family or facts without stored sizes."""
+    if not facts.dit or facts.stored_bytes <= 0:
+        return None
+    mib = 2.0**20
+    seconds = facts.stored_bytes / mib / LOAD_READ_MIB_PER_S + facts.converted_bytes / mib / LOAD_QUANTIZE_MIB_PER_S
+    return int(math.ceil(seconds))
 
 
 def _size(plan: DiffusionPlan, facts: DiffusionFacts, device: Mapping[str, Any], threads: Optional[int]) -> None:
@@ -306,6 +345,11 @@ def _size(plan: DiffusionPlan, facts: DiffusionFacts, device: Mapping[str, Any],
     plan.device_class = calibration.device_class(device, hardware)
     plan.engine_backend = calibration.engine_backend(device, hardware)
     plan.deployable = kind in calibration.DEPLOYABLE
+    if kind == CPU and facts.dit:
+        plan.refused = (f"{facts.profile or facts.family} runs on GPUs only: no CPU run of a DiT family was measured "
+                        "(spec 035 IG3; FLUX.2 klein, the cheapest, would take ~30-40 s per 512x512 image on 16 Xeon "
+                        "cores by the L40S per-step ratios)")
+        return
     if kind == calibration.ACCELERATOR:
         if plan.engine_backend is None:
             plan.warnings.append(f"sd.cpp has no backend for {plan.device_class}: this plan is a peak-rate estimate "
@@ -375,7 +419,7 @@ def _device_mib(device: Mapping[str, Any], hardware: Optional[Mapping[str, Any]]
 
 
 def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> None:
-    model, why = calibration.lookup(device, hardware, facts.family, facts.precision, width=plan.width,
+    model, why = calibration.lookup(device, hardware, facts.time_family, facts.precision, width=plan.width,
                                     height=plan.height, steps=plan.steps, cfg=plan.cfg)
     if model is None:
         plan.refused = why
@@ -417,8 +461,22 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
     if two is not None and two.refused is None and (one.refused or two.gpus < one.gpus):
         pick = two
     _copy(pick, plan)
+    floor = facts.family_spec.min_device_gb
+    if floor and card < floor * 1024.0:
+        # Qwen Image (IG3_RESULTS): admitted on >= 24 GB GPUs; below, only a streaming level that meets the target
+        where = (f"{facts.profile or facts.family} is planned on GPUs of at least {floor:g} GB; this one has "
+                 f"{card / 1024:.0f} GiB")
+        if not (plan.level or "").startswith(memory.STREAM):
+            plan.refused = f"{where}, and its {plan.level} level is not a streaming one"
+        elif plan.refused:
+            plan.refused = f"{where}, so it streams its DiT (x{alone.time_factor:.2g}): {plan.refused}"
+        else:
+            plan.warnings.append(f"{where}: it streams its DiT, x{alone.time_factor:.2g} the full-speed time")
     _time_warning(plan, model, source)
-    if plan.host_memory_basis == memory.PROVISIONAL:
+    if plan.host_memory_basis == memory.PROVISIONAL and facts.dit and plan.level not in memory.OFFLOAD_LEVELS:
+        plan.warnings.append("host memory is provisional (2 GiB request, 3.5 GiB limit): the IG3 loads were GGUF "
+                             "files; a load that quantizes the diffusers weights (--type q8_0) is not measured yet")
+    elif plan.host_memory_basis == memory.PROVISIONAL:
         plan.warnings.append(f"host memory at the {plan.level} level is provisional (weights + 2.5 GiB): no evicting "
                              "or streaming replica was measured under load")
     # TODO(NG-7): a GPU shared with another model's pod keeps memory isolated but not compute (L40S, SD1.5 1024^2

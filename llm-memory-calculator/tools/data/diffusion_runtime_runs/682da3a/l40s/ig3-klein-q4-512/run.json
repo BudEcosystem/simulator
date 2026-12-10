@@ -1,0 +1,32 @@
+{
+  "model": "IG3 klein-q4 (klein-q4)",
+  "family": "flux2",
+  "precision": "q4_0",
+  "width": 512,
+  "height": 512,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 6740,
+  "gpu_mib_held": 6036,
+  "ram_peak_mib": 1526,
+  "secs": [
+    0.54,
+    0.54,
+    0.53,
+    0.54
+  ],
+  "t_image_s": 0.54,
+  "stages": {
+    "sample_s": 0.3634,
+    "decode_s": 0.0815,
+    "encode_s": 0.0014
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

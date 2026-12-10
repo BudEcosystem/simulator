@@ -17,8 +17,9 @@ first, with the same marking as ``decision_runtime`` (FRD §5.5.1):
    in another precision -> ``estimated`` (x 1/0.8);
 2. another device class of the same GPU architecture or CPU instruction set, this family and precision ->
    ``same-architecture``, its times carried by the two devices' peak rates (``carry``, ``cpu_carry``);
-3. anything measured on the device type, this family first, else any family -> ``estimated``: carried from the
-   measured device nearest in peak rate, its times divided by 0.8 (DM4's safety factor).
+3. anything measured on the device type, this family and precision first, then this family, else any family ->
+   ``estimated``: carried from the measured device nearest in peak rate, its times divided by 0.8 (DM4's safety
+   factor).
 
 Every device is sized, not only the three measured (CUDA GPUs, CPUs). A GPU or accelerator of another vendor (ROCm,
 Intel XPU, Gaudi, TPU, other ASICs) is ``estimated`` from the measured CUDA GPUs by its hardware-table peak rate; a
@@ -38,6 +39,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..decision_runtime import calibration as _dcal
 from ..decision_runtime.precision import CPU, CUDA, cpu_isa, device_kind
+from .families import is_dit
 
 _PATH = os.path.join(os.path.dirname(__file__), "calibration.json")
 #: what an estimate keeps of the measured speed (DM4's lowest-efficiency x 0.8)
@@ -287,7 +289,8 @@ def lookup(
         found = slowest(arch_kin, SAME_ARCHITECTURE)
         if found:
             return found, ""
-    for cands in ({k: e for k, e in mine.items() if e["family"] == family}, mine):
+    for cands in ({k: e for k, e in mine.items() if e["family"] == family and e["precision"] == precision},
+                  {k: e for k, e in mine.items() if e["family"] == family}, mine):
         found = slowest(cands, ESTIMATED, 1.0 / ESTIMATE_FACTOR)
         if found:
             return found, ""
@@ -312,8 +315,9 @@ def ctx_mib(device_class_name: str, kind: str, path: str = _PATH) -> Tuple[float
 
 
 def level_factor(device_class_name: str, family: str, level: str, path: str = _PATH) -> float:
-    """A memory level's time factor (D-14): this device and family's, else this device's largest, else the largest
-    measured anywhere. A combined level (``tiled+evict``) multiplies its parts."""
+    """A memory level's time factor (D-14): this device and family's, else this device's largest over families of the
+    same kind (UNet or DiT), else the largest of that kind measured anywhere (``level_factors`` /
+    ``level_factors_dit``). A combined level (``tiled+evict``) multiplies its parts."""
     if level == "full":
         return 1.0
     if "+" in level:
@@ -327,9 +331,11 @@ def level_factor(device_class_name: str, family: str, level: str, path: str = _P
             mine = (d.get("level_factors") or {}).get(level) or {}
             if family in mine:
                 return float(mine[family])
-            if mine:
-                return float(max(mine.values()))
-    return float((data.get("level_factors") or {}).get(level, 1.0))
+            kin = [float(v) for f, v in mine.items() if is_dit(f) == is_dit(family)]
+            if kin:
+                return max(kin)
+    key = "level_factors_dit" if is_dit(family) else "level_factors"
+    return float((data.get(key) or {}).get(level, 1.0))
 
 
 def buffers(kind: str, path: str = _PATH) -> Mapping[str, Any]:
@@ -339,6 +345,19 @@ def buffers(kind: str, path: str = _PATH) -> Mapping[str, Any]:
 
 def stream_resident_mib(path: str = _PATH) -> float:
     return float(load(path).get("stream_resident_mib") or 0.0)
+
+
+def stream_resident_share(device_class_name: str, family: str, path: str = _PATH) -> float:
+    """The share of a DiT's weights a streaming replica keeps on the GPU, as measured (IG3: FLUX.1 0.33, FLUX.2 0.51,
+    Qwen Image 0.70): this device and family's, else the largest measured (the most memory, so never low; the
+    level's time factor was measured at that share, not below it)."""
+    shares = []
+    for name, d in (load(path).get("devices") or {}).items():
+        mine = d.get("stream_resident_share") or {}
+        if _same_class(name, device_class_name) and family in mine:
+            return float(mine[family])
+        shares += [float(v) for v in mine.values()]
+    return max(shares) if shares else 1.0
 
 
 def round_up(value: float, step: float) -> float:

@@ -96,8 +96,8 @@ def test_detects_the_family_of_diffusers_and_single_files(path, family):
 
 def test_a_non_unet_checkpoint_is_not_a_family(tmp_path):
     with open(tmp_path / "model_index.json", "w") as f:
-        json.dump({"_class_name": "FluxPipeline"}, f)
-    with pytest.raises(dr.FamilyError, match="FluxPipeline"):
+        json.dump({"_class_name": "FluxKontextPipeline"}, f)
+    with pytest.raises(dr.FamilyError, match="FluxKontextPipeline"):
         dr.detect(str(tmp_path))
     with pytest.raises(dr.FamilyError, match="not sd2"):
         dr.facts(os.path.join(FIX, "sd15"), "sd2")
@@ -134,7 +134,7 @@ def test_precision_profile_and_cpu_eligibility():
     assert dr.facts(os.path.join(FIX, "sd15"), profile="lcm").default_steps == 4
     with pytest.raises(dr.FamilyError):
         dr.facts(os.path.join(FIX, "sd15"), profile="sd-turbo")
-    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl"}
+    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3"}
     assert not any(f.cpu_ok for f in dr.FAMILIES.values())
 
 
@@ -253,6 +253,8 @@ def test_every_unbudgeted_run_that_fit_is_within_the_context_bound():
     checked = 0
     for r in _runs():
         if r["engine"] != "682da3a" or r.get("gpu_mib_peak") is None or r.get("loads"):
+            continue
+        if r["family"] not in _PREFIX:                          # IG3 DiT runs: tests/test_diffusion_runtime_dit.py
             continue
         if "--max-vram" in r["flags"] or (r.get("slice_mib") or 1e9) < 8192:
             continue
@@ -452,7 +454,11 @@ def test_time_model_reproduces_the_measured_points():
                 continue
             assert m.model_s(p["width"], p["height"], p["steps"], p["cfg"]) == pytest.approx(p["t_full_s"], rel=0.12), \
                 (key, p["config"])
-            assert m.t_full(p["width"], p["height"], p["steps"], p["cfg"]) == (p["t_full_s"], "measured")
+            # IG3 measured some shapes twice at full level (unsliced and at a full-speed slice): either is measured
+            same = {q["t_full_s"] for q in e["points"] if q["level"] == "full" and (q["width"], q["height"],
+                    q["steps"], q["cfg"]) == (p["width"], p["height"], p["steps"], p["cfg"])}
+            t, source = m.t_full(p["width"], p["height"], p["steps"], p["cfg"])
+            assert source == "measured" and t in same
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -712,8 +718,8 @@ def test_cpu_vae_buffer_without_its_own_figure_is_scaled_from_cuda(monkeypatch):
 def test_every_unet_family_and_profile_serves_edits():
     """C13.1 ``edit``: sd-server's img2img runs on every UNet family and few-step profile (the A1111 img2img route
     slices the schedule by strength and keeps at least one step, so a 1-step profile still edits)."""
-    assert all(f.edit_ok for f in dr.FAMILIES.values())
-    assert all(p.edit_ok for p in dr.PROFILES.values())
+    assert all(f.edit_ok for f in dr.FAMILIES.values() if not f.dit)
+    assert all(p.edit_ok for p in dr.PROFILES.values() if not dr.FAMILIES[p.families[0]].dit)
     for name in ("sd15", "turbo", "sdxl"):
         assert _facts(name).edit_ok, name
     assert dr.facts_from_components("sd2", {

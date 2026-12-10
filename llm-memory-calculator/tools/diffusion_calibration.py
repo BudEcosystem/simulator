@@ -29,6 +29,15 @@ What the tool derives (each step is one function below):
   level's factor. A CPU entry is per thread count.
 - **Two processes per GPU** (D-13), from the closed-loop sweeps: ``t_alone`` (one process, one client),
   ``t_shared`` (two processes, one client each) and the gain in saturated images/min.
+- **IG3 DiT families** (Bud spec 035 D-16; runs from ``tools/diffusion_ig3_import.py``): the same physics, with three
+  differences. Their pixel term and ``t_encode`` are fit per family (each run reports its stage split, and a 7B LLM
+  encoder and a CLIP pair share nothing), never per device, so the UNet entries keep theirs. Their level is the run's
+  own ``level`` (IG3_RESULTS' "what the engine did"): the log says when weights moved, not whether the DiT streamed.
+  Their level-factor fallbacks (a family without its own factor) come from DiT families only, and the UNet ones from
+  UNet families only (``level_factors`` and ``level_factors_dit``). The device context stays the UNet runs' (a DiT
+  with an LLM encoder keeps part of it off the GPU: FLUX.2 klein's idle VRAM is 547 MiB under its weights), and a
+  streamed DiT run gives its family's resident share (``stream_resident_share``: the DiT weights the GPU held while
+  streaming, over the DiT's weights).
 - **Carrying a device's time to another GPU**: ``t`` scales as ``(peak_ref / peak_here)^alpha``; ``alpha`` is fit
   on the points two calibrated GPUs share (L40S vs RTX 3050: 0.44-0.71, far from 1: small images do not fill a large
   GPU) and the plan takes the end of the range that predicts the slower time.
@@ -47,7 +56,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from llm_memory_calculator.decision_runtime import calibration as dcal
 from llm_memory_calculator.decision_runtime.plan import resolve_hardware
-from llm_memory_calculator.diffusion_runtime.families import FAMILIES
+from llm_memory_calculator.diffusion_runtime.families import FAMILIES, base_family, is_dit
 
 PX512 = 512 * 512
 #: the pixel-only term's exponent where one size was measured (the VAE's buffer is linear in pixels)
@@ -61,6 +70,9 @@ _LOAD = re.compile(r"load_(\w+): ([\d.]+) MiB params")
 _BUF = re.compile(r"(\w+) compute buffer size: ([\d.]+) MB\((VRAM|RAM)\)")
 _BUDGET = re.compile(r"available weight/compute budget ([\d.]+) MiB")
 _MOVED = re.compile(r"moved ([\d.]+) MiB of weights from \S+ to RAM")
+#: the engine's stage names for the denoiser (UNet and the DiTs) and the VAE decode
+DENOISER_STAGES = ("unet", "flux", "z_image", "mmdit", "qwen_image")
+VAE_STAGES = ("vae", "wan_vae")
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -147,7 +159,10 @@ def guidance(cfg: float) -> int:
 
 
 def level_of(run: Dict[str, Any]) -> str:
-    """full | evict | tiled | tiled+evict | stream (D-14), from the flags and the engine log."""
+    """full | evict | tiled | tiled+evict | stream (D-14): the run's own ``level`` where it names one (IG3), else from
+    the flags and the engine log."""
+    if run.get("level"):
+        return run["level"]
     log = run.get("log") or {}
     if log.get("segmented"):
         return "stream"
@@ -176,19 +191,22 @@ def fit_buffers(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
         tiled: Dict[str, List[float]] = {}
         for r in runs:
             log = r.get("log")
-            if not log or r["device_type"] != dtype or log["segmented"] or log["oom_retry"]:
+            if not log or r["device_type"] != dtype or log["segmented"] or log["oom_retry"] or level_of(r) == "stream":
                 continue
             bufs = log["buffers"][mem]
             x = pixels(r)
-            vae_kind = FAMILIES[r["family"]].vae_kind
+            vae_kind = FAMILIES[base_family(r["family"])].vae_kind
             mode = "cfg" if guidance(r["cfg"]) == 2 else "nocfg"
-            if "unet" in bufs:
-                unet.setdefault(f"{r['family']}/{mode}", []).append(bufs["unet"] / x)
-            if "vae" in bufs:
+            for stage in DENOISER_STAGES:
+                if stage in bufs:
+                    unet.setdefault(f"{r['family']}/{mode}", []).append(bufs[stage] / x)
+            for stage in VAE_STAGES:
+                if stage not in bufs:
+                    continue
                 if "--vae-tiling" in (r.get("flags") or []):
-                    tiled.setdefault(vae_kind, []).append(bufs["vae"])
+                    tiled.setdefault(vae_kind, []).append(bufs[stage])
                 else:
-                    vae.setdefault(vae_kind, []).append(bufs["vae"] / x)
+                    vae.setdefault(vae_kind, []).append(bufs[stage] / x)
         if not (unet or vae):
             continue
         out[dtype] = {
@@ -214,12 +232,12 @@ def fit_weights(runs: List[Dict[str, Any]]) -> Dict[str, Dict[str, float]]:
 
 
 def fit_context(runs: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """Each CUDA device's context term: ``peak - weights - largest buffer`` over unbudgeted runs that held every
-    weight between requests."""
+    """Each CUDA device's context term: ``peak - weights - largest buffer`` over unbudgeted UNet runs that held every
+    weight between requests (a DiT with an LLM text encoder keeps part of it off the GPU, module docstring)."""
     seen: Dict[str, List[float]] = {}
     for r in runs:
         log = r.get("log")
-        if not log or r["device_type"] != "cuda" or r.get("gpu_mib_peak") is None:
+        if not log or r["device_type"] != "cuda" or r.get("gpu_mib_peak") is None or is_dit(r["family"]):
             continue
         if any(f == "--max-vram" for f in r.get("flags") or []) or level_of(r) not in ("full", "tiled"):
             continue
@@ -241,13 +259,43 @@ def fit_stream_resident(runs: List[Dict[str, Any]], ctx: Dict[str, Dict[str, Any
     seen = []
     for r in runs:
         log = r.get("log")
-        if not log or not log["segmented"] or r.get("gpu_mib_peak") is None:
+        if not log or not log["segmented"] or r.get("gpu_mib_peak") is None or is_dit(r["family"]):
             continue
         device_ctx = ctx.get(r["device_class"], {}).get("ctx_mib")
         if device_ctx is None:
             continue
         seen.append(r["gpu_mib_peak"] - device_ctx - max(log["buffers"]["VRAM"].values() or [0.0]))
     return float(math.ceil(min(seen) / CTX_ROUND_MIB) * CTX_ROUND_MIB) if seen else None
+
+
+def fit_stream_share(runs: List[Dict[str, Any]], ctx: Dict[str, Dict[str, Any]],
+                     buffers: Dict[str, Any]) -> Dict[str, Dict[str, float]]:
+    """Per CUDA device and DiT family: the share of the DiT's weights a streamed run kept on the GPU, the larger of
+    ``(held VRAM - context - VAE weights) / DiT weights`` and ``(peak VRAM - context - VAE weights - the largest
+    buffer) / DiT weights`` (the planner adds that buffer to the share), the smallest seen, rounded up to 0.01
+    (FLUX.1 at 8,000 MiB: 0.34)."""
+    out: Dict[str, Dict[str, float]] = {}
+    cuda = buffers.get("cuda", {})
+    for r in runs:
+        log = r.get("log")
+        if not log or not is_dit(r["family"]) or level_of(r) != "stream" or r.get("gpu_mib_held") is None:
+            continue
+        device_ctx = ctx.get(r["device_class"], {}).get("ctx_mib")
+        dit = log["weights"].get("dit")
+        if device_ctx is None or not dit:
+            continue
+        vae_w = log["weights"].get("vae", 0.0)
+        share = (r["gpu_mib_held"] - device_ctx - vae_w) / dit
+        px = r["width"] * r["height"] / 512.0**2
+        kind = FAMILIES[base_family(r["family"])].vae_kind
+        vae_buf = cuda.get("vae_mib_per_512sq", {}).get(kind)
+        dit_buf = cuda.get("unet_mib_per_512sq", {}).get(f"{r['family']}/{'cfg' if r['cfg'] > 1 else 'nocfg'}")
+        if r.get("gpu_mib_peak") is not None and vae_buf is not None:
+            buf = max(vae_buf * px, (dit_buf or 0.0) * px)
+            share = max(share, (r["gpu_mib_peak"] - device_ctx - vae_w - buf) / dit)
+        cur = out.setdefault(r["device_class"], {})
+        cur[r["family"]] = min(cur.get(r["family"], 1.0), math.ceil(share * 100) / 100)
+    return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -299,16 +347,23 @@ def fit_level_factors(singles: List[Dict[str, Any]]) -> Tuple[Dict[str, Dict[str
             continue
         cur = per.setdefault(r["device_class"], {}).setdefault(lvl, {})
         cur[r["family"]] = round(max(cur.get(r["family"], 0.0), r["t_image_s"] / base), 3)
-    defaults: Dict[str, float] = {}
+    return per, {"unet": _defaults(per, False), "dit": _defaults(per, True)}
+
+
+def _defaults(per: Dict[str, Dict[str, Dict[str, float]]], dit: bool) -> Dict[str, float]:
+    """The largest factor of each level over the UNet families, or over the DiT families."""
+    out: Dict[str, float] = {}
     for dev in per.values():
         for lvl, fams in dev.items():
-            defaults[lvl] = max(defaults.get(lvl, 0.0), max(fams.values()))
-    return per, defaults
+            mine = [v for f, v in fams.items() if is_dit(f) == dit]
+            if mine:
+                out[lvl] = max(out.get(lvl, 0.0), max(mine))
+    return {k: round(v, 3) for k, v in sorted(out.items())}
 
 
 def level_factor(per: Dict, defaults: Dict, device_class: str, family: str, level: str) -> float:
-    """A level's time factor: the device and family's, else the device's largest, else the largest measured; a
-    combined level multiplies its parts."""
+    """A level's time factor: the device and family's, else the device's largest over families of the same kind
+    (UNet or DiT), else the largest of that kind measured; a combined level multiplies its parts."""
     if level == "full":
         return 1.0
     if "+" in level:
@@ -319,9 +374,10 @@ def level_factor(per: Dict, defaults: Dict, device_class: str, family: str, leve
     dev = per.get(device_class, {}).get(level, {})
     if family in dev:
         return dev[family]
-    if dev:
-        return max(dev.values())
-    return defaults.get(level, 1.0)
+    kin = [v for f, v in dev.items() if is_dit(f) == is_dit(family)]
+    if kin:
+        return max(kin)
+    return defaults["dit" if is_dit(family) else "unet"].get(level, 1.0)
 
 
 def _loglog(points: List[Tuple[float, ...]], default_exp: float) -> Tuple[float, float]:
@@ -341,20 +397,27 @@ def _loglog(points: List[Tuple[float, ...]], default_exp: float) -> Tuple[float,
     return math.exp(my - b * mx), b
 
 
+def term_key(r: Dict[str, Any]) -> Tuple:
+    """The pixel term's group: per device and CPU thread count; a DiT family's per device and family (module
+    docstring)."""
+    return (r["device_class"], _threads(r)) + ((r["family"],) if is_dit(r["family"]) else ())
+
+
 def fit_pixel_terms(
     singles: List[Dict[str, Any]], runs: List[Dict[str, Any]],
-) -> Dict[Tuple[str, Optional[int]], Dict[str, Any]]:
-    """Per device (and CPU thread count): the per-image pixel term ``d x^e`` and the fixed ``t_encode``. Stage splits
-    are read from every revision (the 11-27 spike's are the only ones), times from the trusted single runs."""
-    groups: Dict[Tuple[str, Optional[int]], List[Dict[str, Any]]] = {}
+) -> Dict[Tuple, Dict[str, Any]]:
+    """Per device (and CPU thread count; a DiT family per device and family): the per-image pixel term ``d x^e`` and
+    the fixed ``t_encode``. Stage splits are read from every revision (the 11-27 spike's are the only UNet ones),
+    times from the trusted single runs; a split taken off the full level (streaming, tiling) is not used."""
+    groups: Dict[Tuple, List[Dict[str, Any]]] = {}
     for r in singles:
         if r.get("sweep_processes", 1) != 1 and r["device_type"] == "cuda":
             continue
-        groups.setdefault((r["device_class"], _threads(r)), []).append(r)
-    splits: Dict[Tuple[str, Optional[int]], List[Dict[str, Any]]] = {}
+        groups.setdefault(term_key(r), []).append(r)
+    splits: Dict[Tuple, List[Dict[str, Any]]] = {}
     for r in runs:
-        if (r.get("stages") or {}).get("decode_s") is not None:
-            splits.setdefault((r["device_class"], _threads(r)), []).append(r)
+        if (r.get("stages") or {}).get("decode_s") is not None and (not r.get("level") or r["level"] == "full"):
+            splits.setdefault(term_key(r), []).append(r)
     out: Dict[Tuple[str, Optional[int]], Dict[str, Any]] = {}
     # 1. groups with measured stage splits
     for key in groups:
@@ -404,7 +467,7 @@ def fit_entries(
         groups.setdefault((r["device_class"], r["family"], r["precision"], _threads(r)), []).append(r)
     entries: Dict[str, Dict[str, Any]] = {}
     for (dc, fam, prec, threads), rs in sorted(groups.items(), key=lambda kv: tuple(str(k) for k in kv[0])):
-        term = terms[(dc, threads)]
+        term = terms[term_key(rs[0])]
         points, evals = [], []
         for r in sorted(rs, key=lambda r: (r["width"] * r["height"], r["steps"], r["cfg"], r["config"])):
             lvl = level_of(r) if r["device_type"] == "cuda" else "full"
@@ -514,6 +577,7 @@ def build(root: str, engines: List[str]) -> Dict[str, Any]:
     terms = fit_pixel_terms(singles, runs)
     entries = fit_entries(singles, runs, terms, per, defaults)
     ctx = fit_context(runs)
+    shares = fit_stream_share(runs, ctx, fit_buffers(runs))
     devices: Dict[str, Dict[str, Any]] = {}
     for e in entries.values():
         d = devices.setdefault(e["device_class"], {
@@ -522,6 +586,8 @@ def build(root: str, engines: List[str]) -> Dict[str, Any]:
         d.update(ctx.get(e["device_class"], {}))
         if e["device_class"] in per:
             d["level_factors"] = per[e["device_class"]]
+        if e["device_class"] in shares:
+            d["stream_resident_share"] = shares[e["device_class"]]
     return {
         "about": "sd-server (stable-diffusion.cpp) time and memory per device class / family / precision, from "
                  "tools/diffusion_calibration.py (Bud spec 035 FRD §5.5.1)",
@@ -529,7 +595,8 @@ def build(root: str, engines: List[str]) -> Dict[str, Any]:
         "buffers": fit_buffers(runs),
         "weights_mib": fit_weights(runs),
         "devices": {k: devices[k] for k in sorted(devices)},
-        "level_factors": {k: round(v, 3) for k, v in sorted(defaults.items())},
+        "level_factors": defaults["unet"],
+        "level_factors_dit": defaults["dit"],
         "stream_resident_mib": fit_stream_resident(runs, ctx),
         "flops_exponent": fit_flops_exponent(entries),
         "entries": entries,
