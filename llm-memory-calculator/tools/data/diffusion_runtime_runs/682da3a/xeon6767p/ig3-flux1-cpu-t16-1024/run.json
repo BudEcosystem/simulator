@@ -1,0 +1,30 @@
+{
+  "model": "IG3 CPU flux1-cpu-t16 (FLUX.1-schnell diffusers, --type q8_0)",
+  "family": "flux1",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "clients": 1,
+  "load_s": 28.81,
+  "secs": [
+    392.08,
+    385.91
+  ],
+  "t_image_s": 389.0,
+  "stages": {
+    "sample_s": 218.395,
+    "decode_s": 27.055,
+    "encode_s": 2.1557
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-cpu-pnap.jsonl (pnap-infer, ig3-cpu-bench.py, 2026-12-10)",
+  "ram": {
+    "idle_anon_mib": 17606,
+    "peak_anon_mib": 24414
+  }
+}

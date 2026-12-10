@@ -1,0 +1,31 @@
+{
+  "model": "IG3 klein-q8-slice6000 (klein-q8)",
+  "family": "flux2",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 6000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 5494,
+  "gpu_mib_held": 2613,
+  "ram_peak_mib": 1528,
+  "secs": [
+    3.06,
+    3.02,
+    3.06
+  ],
+  "t_image_s": 3.04,
+  "stages": {
+    "sample_s": 2.35,
+    "decode_s": 0.3887,
+    "encode_s": 0.0014
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

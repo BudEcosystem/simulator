@@ -1,0 +1,29 @@
+[V]   load_text_encoder: 235.06 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] model manager prepared params backend buffers (235.06 MB, 196 tensors, 1 blocks, RAM) on CPU --- model_manager.cpp:756
+[V] clip compute buffer size: 1.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1.42 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] clip compute buffer size: 1.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1.42 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager prepared params backend buffers (1640.25 MB, 686 tensors, 1 blocks, RAM) on CPU --- model_manager.cpp:756
+[V] unet compute buffer size: 246.14 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 246.14 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager prepared params backend buffers ( 94.47 MB, 140 tensors, 1 blocks, RAM) on CPU --- model_manager.cpp:756
+[V] vae compute buffer size: 1664.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1664.06 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 81911.42 MiB RAM for weights --- run_plan.cpp:77
+[V]   load_unet: 1640.25 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] unet compute buffer size: 246.14 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 246.14 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] vae compute buffer size: 1664.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1664.06 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 82095.95 MiB RAM for weights --- run_plan.cpp:77
+[V]   load_unet: 1640.25 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] unet compute buffer size: 246.14 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 246.14 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] vae compute buffer size: 1664.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1664.06 MB(RAM) on CPU --- compute_workspace.cpp:380

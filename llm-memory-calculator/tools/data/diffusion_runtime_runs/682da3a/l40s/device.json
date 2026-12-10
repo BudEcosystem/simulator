@@ -1,0 +1,5 @@
+{
+  "type": "cuda",
+  "name": "NVIDIA L40S",
+  "mem_per_GPU_in_GB": 46
+}

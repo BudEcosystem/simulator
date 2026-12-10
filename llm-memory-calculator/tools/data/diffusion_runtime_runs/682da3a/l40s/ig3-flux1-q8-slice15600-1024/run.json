@@ -1,0 +1,31 @@
+{
+  "model": "IG3 flux1-q8-slice15600 (flux1-q8)",
+  "family": "flux1",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 15600,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 14553,
+  "gpu_mib_held": 11737,
+  "ram_peak_mib": 963,
+  "secs": [
+    3.14,
+    3.17,
+    3.14
+  ],
+  "t_image_s": 3.16,
+  "stages": {
+    "sample_s": 2.545,
+    "decode_s": 0.3533,
+    "encode_s": 0.0009
+  },
+  "level": "evict",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

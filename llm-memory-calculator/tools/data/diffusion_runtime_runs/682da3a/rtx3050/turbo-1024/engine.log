@@ -1,0 +1,40 @@
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 3 phases, 27176.23 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 2632.72 MiB --- run_plan.cpp:79
+[V]   load_unet: 1411.02 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 358.79 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] model manager staged compute params (1411.07 MB, 686 tensors, 2 blocks) to CUDA0, taking 0.33s --- model_manager.cpp:1191
+[V] unet compute buffer size: 350.55 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 0.55 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 350.55 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.55 MB(RAM) on CPU --- compute_workspace.cpp:380
+[W] model manager memory on CUDA0: reported free 3050.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3050.25 MB device / unlimited budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[W] model manager memory on CUDA0: reported free 3050.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3050.25 MB device / unlimited budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 3 phases, 27149.86 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 2632.72 MiB --- run_plan.cpp:79
+[V]   load_unet: 1411.02 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 358.79 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] model manager staged compute params (1411.07 MB, 686 tensors, 2 blocks) to CUDA0, taking 0.33s --- model_manager.cpp:1191
+[V] unet compute buffer size: 350.55 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 0.55 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 350.55 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.55 MB(RAM) on CPU --- compute_workspace.cpp:380
+[W] model manager memory on CUDA0: reported free 3050.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3050.25 MB device / unlimited budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[W] model manager memory on CUDA0: reported free 3050.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3050.25 MB device / unlimited budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380

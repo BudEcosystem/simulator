@@ -1,0 +1,33 @@
+{
+  "model": "IG3 flux1-q8-vae-tiling (flux1-q8)",
+  "family": "flux1",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 18622,
+  "gpu_mib_held": 17803,
+  "ram_peak_mib": 968,
+  "secs": [
+    3.84,
+    3.81,
+    3.81
+  ],
+  "t_image_s": 3.81,
+  "stages": {
+    "sample_s": 2.48,
+    "decode_s": 1.08,
+    "encode_s": 0.0008
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

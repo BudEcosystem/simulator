@@ -1,0 +1,37 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "clients": 1,
+  "t_image_s": 51.09,
+  "ram": {
+    "idle_anon_mib": 2043,
+    "idle_file_mib": 16,
+    "peak_anon_mib": 8850,
+    "peak_file_mib": 16
+  },
+  "loads": [
+    {
+      "clients": 1,
+      "images_per_call": 1,
+      "images_per_min": 1.18,
+      "p50_s": 51.09,
+      "p95_s": 51.09
+    },
+    {
+      "clients": 4,
+      "images_per_call": 1,
+      "images_per_min": 1.21,
+      "p50_s": 148.51,
+      "p95_s": 198.9
+    }
+  ],
+  "source": "spikes/sdcpp/raw/memshare-cpu.jsonl (memshare.py, 2026-12-08; CPU RAM rule not calibrated yet)"
+}

@@ -1,0 +1,8 @@
+{
+  "type": "cpu",
+  "name": "Intel(R) Xeon(R) 6767P",
+  "cpu_amx": true,
+  "cpu_avx512": true,
+  "physical_cores": 64,
+  "numa_nodes": 1
+}

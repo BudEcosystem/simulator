@@ -1,0 +1,25 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": null,
+  "gpu_mib_before": 3,
+  "gpu_mib_peak": 3536,
+  "gpu_mib_held": 720,
+  "ram_peak_mib": 2244,
+  "secs": [
+    5.25,
+    3.36,
+    3.37
+  ],
+  "t_image_s": 3.37,
+  "source": "spikes/sdcpp/raw/memcalib-rtx3050.jsonl (accubits, memcalib.py, 2026-12-08)"
+}
