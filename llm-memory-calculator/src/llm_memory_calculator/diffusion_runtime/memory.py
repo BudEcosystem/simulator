@@ -259,16 +259,25 @@ def host_memory_mib(facts: DiffusionFacts, level: str, *, edits: bool = False) -
 #: Bud spec 035 D-18: a DiT's CPU process holds ~23 MiB more per thread (FLUX.1-schnell on a Xeon 6767P, idle anon
 #: over the weights: 209 MiB at 8 threads, 590 at 16, 738 at 32); the UNet runs' constant overhead does not show it
 CPU_DIT_THREAD_MIB = 23.0
+#: Bud spec 035 D-18 follow-up: while sd-server converts a DiT's diffusers weights to q8_0 each loader thread holds a
+#: scratch (FLUX.1-schnell, Xeon 6767P, anon peak over the weights at load: 1,260 MiB at 8 threads, 2,395 at 16,
+#: 4,374 at 32). The first product deploy, sized by the serving rule alone, was killed at load (2026-12-10).
+CPU_DIT_LOAD_THREAD_MIB = 130.0
 
 
 def cpu_ram_rule_mib(
     facts: DiffusionFacts, width: int, height: int, cfg: float, *, threads: Optional[int] = None,
 ) -> float:
     """A CPU replica's resident RAM, MiB: weights + the largest CPU stage buffer + the process overhead (a DiT's
-    grows with its threads)."""
+    grows with its threads), or for a DiT its load peak if larger (weights + the overhead + each loader thread's
+    conversion scratch)."""
     bufs = stage_buffers(facts, width, height, cfg, kind="cpu")
     per_thread = CPU_DIT_THREAD_MIB * threads if facts.dit and threads else 0.0
-    return facts.weights_mib + max(bufs.values()) + CPU_PROCESS_OVERHEAD_MIB + per_thread
+    serving = facts.weights_mib + max(bufs.values()) + CPU_PROCESS_OVERHEAD_MIB + per_thread
+    if not (facts.dit and threads):
+        return serving
+    loading = facts.weights_mib + CPU_PROCESS_OVERHEAD_MIB + CPU_DIT_LOAD_THREAD_MIB * threads
+    return max(serving, loading)
 
 
 def cpu_memory_mib(

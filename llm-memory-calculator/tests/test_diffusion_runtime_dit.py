@@ -525,3 +525,38 @@ def test_the_cpu_memory_rule_covers_flux1s_cpu_runs():
         assert peak <= rule <= peak + 0.4 * 1024, (config, rule, peak)
         seen.add(r["threads"])
     assert seen == {8, 16, 32}
+
+
+#: Bud spec 035 D-18 follow-up (2026-12-10): FLUX.1-schnell's anonymous peak while sd-server loads its diffusers repo
+#: as q8_0 on the Pnap Xeon 6767P (sdcpp-cpu 0.2.0-sd035-2, cgroup v2 memory.stat anon every 0.5-1 s). The first
+#: product deploy (pod limit 22,261 MiB at 32 threads) was killed at load: the bf16 -> q8_0 conversion holds a
+#: scratch per loader thread that the serving rule did not count.
+FLUX1_CPU_LOAD_PEAKS = {8: 18509, 16: 19644, 32: 21623}
+
+
+def test_the_cpu_memory_rule_covers_flux1s_load_peak():
+    """A CPU DiT replica's RAM is the larger of its serving peak and its load peak (weights + the process overhead +
+    ~130 MiB per loader thread): it covers each measured load peak, and where the load dominates (32 threads at 512^2,
+    the deploy that was killed) it overshoots by at most 0.4 GiB."""
+    comps = {"transformer": {"params": 1, "q8_0_bytes": int(12105.87 * 2**20)},
+             "text_encoder": {"params": 1, "bytes": 1}, "text_encoder_2": {"params": 1, "q8_0_bytes": int(4985.24 * 2**20)},
+             "vae": {"params": 1, "bytes": int(158.12 * 2**20)}}
+    f = dr.facts_from_components("flux1", comps, profile="flux1-schnell")
+    for threads, peak in FLUX1_CPU_LOAD_PEAKS.items():
+        rule = memory.cpu_ram_rule_mib(f, 512, 512, 1.0, threads=threads)
+        assert peak <= rule, (threads, rule, peak)
+        if threads == 32:
+            assert rule <= peak + 0.4 * 1024, (threads, rule, peak)
+        limit, _ = memory.cpu_memory_mib(f, 512, 512, 1.0, threads=threads)
+        assert limit >= peak + 1024, (threads, limit, peak)    # kernel memory and reclaim room above the anon peak
+
+
+def test_a_unet_cpu_rule_has_no_load_term():
+    """The load scratch is measured for DiT conversions only; UNet CPU rules (IG1 calibration) are unchanged."""
+    f = dr.facts_from_components("sd2", {"unet": {"params": 1, "bytes": int(1650 * 2**20)},
+                                          "text_encoder": {"params": 1, "bytes": int(650 * 2**20)},
+                                          "vae": {"params": 1, "bytes": int(160 * 2**20)}}, profile="sd-turbo") \
+        if hasattr(dr, "facts_from_components") else None
+    if f is None or f.dit:
+        pytest.skip("no UNet facts from components")
+    assert memory.cpu_ram_rule_mib(f, 512, 512, 1.0, threads=32) == memory.cpu_ram_rule_mib(f, 512, 512, 1.0)
