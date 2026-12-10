@@ -425,6 +425,8 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
         plan.refused = why
         return
     plan.basis, plan.calibration = model.basis, model.key
+    if facts.dit:
+        plan.threads = memory.GPU_DIT_LOAD_THREADS
     ctx, ctx_measured = calibration.ctx_mib(plan.device_class, plan.device_type)
     plan.ctx_mib = ctx
     if not ctx_measured:

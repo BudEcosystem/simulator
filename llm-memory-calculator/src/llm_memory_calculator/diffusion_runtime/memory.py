@@ -90,6 +90,9 @@ CPU_RAM_MARGIN = 0.10
 #: a DiT replica's host RAM with the weights on the GPU: request and limit (provisional, module docstring)
 HOST_RAM_DIT_REQUEST_MIB = 2.0 * 1024
 HOST_RAM_DIT_LIMIT_MIB = 3.5 * 1024
+#: Bud spec 035 D-18: a GPU DiT replica converts its weights to q8_0 on the host too, one scratch buffer per loader
+#: thread (CPU_DIT_LOAD_THREAD_MIB); sd-server defaults to the node's physical cores, so a GPU plan pins this many
+GPU_DIT_LOAD_THREADS = 8
 
 FULL, EVICT, TILED, TILED_EVICT, STREAM, STREAM_TILED = (
     "full", "evict", "tiled", "tiled+evict", "stream", "stream+tiled")
@@ -247,10 +250,11 @@ def slice_mib(peak_mib: float) -> int:
 def host_memory_mib(facts: DiffusionFacts, level: str, *, edits: bool = False) -> Tuple[float, float, str]:
     """(the GPU replica's pod memory request, its limit, MiB; ``calibrated`` | ``provisional``)."""
     w = facts.weights_mib
+    load = CPU_DIT_LOAD_THREAD_MIB * GPU_DIT_LOAD_THREADS if facts.dit else 0.0
     if level in OFFLOAD_LEVELS:
-        return w + HOST_RAM_GPU_REQUEST_MIB, w + HOST_RAM_OFFLOAD_EXTRA_MIB, PROVISIONAL
+        return w + HOST_RAM_GPU_REQUEST_MIB + load, w + HOST_RAM_OFFLOAD_EXTRA_MIB + load, PROVISIONAL
     if facts.dit:
-        return HOST_RAM_DIT_REQUEST_MIB, HOST_RAM_DIT_LIMIT_MIB, PROVISIONAL
+        return HOST_RAM_DIT_REQUEST_MIB + load, HOST_RAM_DIT_LIMIT_MIB + load, PROVISIONAL
     large = edits or facts.family == "sdxl"
     return (HOST_RAM_GPU_REQUEST_MIB, HOST_RAM_GPU_LARGE_LIMIT_MIB if large else HOST_RAM_GPU_LIMIT_MIB,
             CALIBRATED_RAM)

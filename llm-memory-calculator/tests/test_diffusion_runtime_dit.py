@@ -560,3 +560,23 @@ def test_a_unet_cpu_rule_has_no_load_term():
     if f is None or f.dit:
         pytest.skip("no UNet facts from components")
     assert memory.cpu_ram_rule_mib(f, 512, 512, 1.0, threads=32) == memory.cpu_ram_rule_mib(f, 512, 512, 1.0)
+
+
+def test_a_gpu_dit_replica_pins_its_loader_threads_and_counts_their_scratch(gated):
+    """The q8_0 conversion runs on the host on a GPU too. sd-server defaults to the node's physical cores, which a pod's
+    host limit cannot follow, so a GPU DiT plan pins its loader threads and adds each one's measured scratch."""
+    for facts in (gated["flux1-schnell"], _facts("qwen-image")):
+        p = _size(facts, L40S, images_per_minute=2, target_seconds_per_image=120)
+        assert p.refused is None, (facts.profile, p.refused)
+        assert p.threads == memory.GPU_DIT_LOAD_THREADS
+        assert "-t" in p.engine_flags
+        scratch = memory.CPU_DIT_LOAD_THREAD_MIB * memory.GPU_DIT_LOAD_THREADS
+        assert p.host_memory_mib >= memory.HOST_RAM_DIT_LIMIT_MIB + scratch
+        assert p.host_memory_request_mib >= memory.HOST_RAM_DIT_REQUEST_MIB + scratch
+
+
+def test_a_gpu_unet_plan_sets_no_threads():
+    """UNet plans load without conversion scratch (IG1 calibration): unchanged, no -t."""
+    p = _size(dr.facts(os.path.join(FIX, "sd15")), L40S, width=512, height=512, images_per_minute=6,
+              target_seconds_per_image=10)
+    assert p.threads is None and "-t" not in p.engine_flags
