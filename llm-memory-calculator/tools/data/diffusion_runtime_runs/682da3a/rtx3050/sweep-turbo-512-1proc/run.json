@@ -1,0 +1,59 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "loads": [
+    {
+      "clients": 1,
+      "requests": 40,
+      "images_per_min": 82.28,
+      "p50_s": 0.73,
+      "p95_s": 0.74,
+      "status": {
+        "200": 40
+      },
+      "gpu_util": 0.89
+    },
+    {
+      "clients": 2,
+      "requests": 40,
+      "images_per_min": 81.88,
+      "p50_s": 1.46,
+      "p95_s": 1.48,
+      "status": {
+        "200": 40
+      },
+      "gpu_util": 0.9
+    },
+    {
+      "clients": 4,
+      "requests": 40,
+      "images_per_min": 81.89,
+      "p50_s": 2.93,
+      "p95_s": 2.93,
+      "status": {
+        "200": 40
+      },
+      "gpu_util": 0.89
+    },
+    {
+      "clients": 8,
+      "requests": 40,
+      "images_per_min": 81.73,
+      "p50_s": 5.87,
+      "p95_s": 5.87,
+      "status": {
+        "200": 40
+      },
+      "gpu_util": 0.91
+    }
+  ],
+  "source": "spikes/sdcpp/raw/gpu-rtx3050-concurrency.txt (closed-loop sweep, 2026-12-08)"
+}

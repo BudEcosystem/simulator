@@ -1,0 +1,35 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "loads": [
+    {
+      "clients": 1,
+      "requests": 8,
+      "images_per_min": 5.05,
+      "p50_s": 11.91,
+      "p95_s": 13.24,
+      "status": {
+        "200": 8
+      }
+    },
+    {
+      "clients": 6,
+      "requests": 12,
+      "images_per_min": 4.8,
+      "p50_s": 74.78,
+      "p95_s": 76.25,
+      "status": {
+        "200": 12
+      }
+    }
+  ],
+  "source": "spikes/sdcpp/raw/cpu-concurrency.jsonl (closed-loop sweep, 2026-12-02; shared node, load ~21)"
+}

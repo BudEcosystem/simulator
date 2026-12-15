@@ -1,0 +1,26 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 768,
+  "height": 768,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "loads": [
+    {
+      "clients": 1,
+      "requests": 4,
+      "images_per_min": 3.39,
+      "p50_s": 17.59,
+      "p95_s": 17.96,
+      "status": {
+        "200": 4
+      },
+      "gpu_util": 0.97
+    }
+  ],
+  "source": "spikes/sdcpp/raw/gpu-rtx3050-concurrency.txt (closed-loop sweep, 2026-12-08)"
+}

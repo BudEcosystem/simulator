@@ -1,0 +1,39 @@
+[V] clip compute buffer size: 0.02 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 1.42 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.02 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager prepared params backend buffers (1640.25 MB, 686 tensors, 2 blocks, VRAM) on CUDA0 --- model_manager.cpp:756
+[V] unet compute buffer size: 0.95 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 752.95 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 752.95 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.95 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager prepared params backend buffers ( 94.47 MB, 140 tensors, 1 blocks, VRAM) on CUDA0 --- model_manager.cpp:756
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 21516.76 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 19049.87 MiB --- run_plan.cpp:79
+[V]   load_unet: 1640.25 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] unet compute buffer size: 0.95 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 752.95 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 752.95 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.95 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 21711.39 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 19049.87 MiB --- run_plan.cpp:79
+[V]   load_unet: 1640.25 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 235.06 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] unet compute buffer size: 0.95 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] unet compute buffer size: 752.95 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 752.95 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.95 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380

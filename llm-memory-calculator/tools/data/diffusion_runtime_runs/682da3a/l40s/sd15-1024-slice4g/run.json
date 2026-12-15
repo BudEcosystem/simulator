@@ -1,0 +1,25 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 4096,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 3349,
+  "gpu_mib_held": 533,
+  "ram_peak_mib": 2666,
+  "secs": [
+    5.74,
+    3.99,
+    3.94
+  ],
+  "t_image_s": 3.99,
+  "source": "spikes/sdcpp/raw/memcalib-l40s.jsonl (ltm, memcalib.py, 2026-12-08)"
+}

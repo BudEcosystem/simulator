@@ -1,0 +1,2 @@
+# engine -v logs are calibration input (tools/diffusion_calibration.py parses them)
+!engine.log

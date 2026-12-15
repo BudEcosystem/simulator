@@ -1,0 +1,40 @@
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] auto-fit plan: 3 models, 4 phases, 26867.87 MiB RAM for weights --- run_plan.cpp:77
+[V]   CUDA0: available weight/compute budget 3072.00 MiB --- run_plan.cpp:79
+[V]   load_unet: 4900.07 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 1564.36 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 159.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] free compute buffer: 120.52 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.52 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] free compute buffer: 321.23 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] free compute buffer: 331.22 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] free compute buffer: 161.23 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager moved 94.47 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] free compute buffer: 166.22 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] free compute buffer: 166.23 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] unet compute buffer size: 1.22 MB(RAM) on CPU (peak across 17 segments) --- execution_engine.cpp:814
+[V] unet compute buffer size: 331.22 MB(VRAM) on CUDA0 (peak across 17 segments) --- execution_engine.cpp:814
+[V] unet segmented execution (first graph, 17 segments), 0.00 MiB read from model files, 4800.35 MiB uploaded --- run_events.cpp:58
+  |==>                                               |  1/20 -   2.32s/it - ETA 00:44[V] model manager moved 67.15 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] model manager moved 8.41 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] model manager moved 6.46 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] model manager moved 6.46 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] model manager moved 0.02 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[V] free compute buffer: 321.22 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 1.22 MB(RAM) on CPU --- compute_workspace.cpp:380
+[V] model manager moved 18.25 MiB of weights from CUDA0 to RAM --- model_manager_reclaim.cpp:291
+[W] model manager memory on CUDA0: reported free 3136.25 MiB / total 3770.25 MiB, tracked weights 0.00 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3422.47 MB device / 2910.47 MB budget, available 3136.25 MB device / 3072.00 MB budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[V] model manager staged compute params ( 94.47 MB, 140 tensors, 1 blocks) to CUDA0, taking 0.03s --- model_manager.cpp:1191
+[W] model manager memory on CUDA0: reported free 3040.25 MiB / total 3770.25 MiB, tracked weights 94.47 MiB / other runtime 0.00 MiB / current runtime 0.00 MiB / idle buffer pool 0.00 MiB --- model_manager.cpp:2216
+[W] device memory precheck on CUDA0: need 3328.00 MB device / 2816.00 MB budget, available 3040.25 MB device / 2977.53 MB budget. Continuing with the backend allocation --- execution_engine.cpp:1028
+[V] vae compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] free compute buffer: 2816.00 MB(VRAM) on CUDA0 --- compute_workspace.cpp:380
+[V] free compute buffer: 0.25 MB(RAM) on CPU --- compute_workspace.cpp:380

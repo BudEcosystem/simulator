@@ -114,6 +114,8 @@ llm_memory_calculator = [
     "runtime/validation_records/*.json",
     # Bud spec 031 DM4: Bud-Decision-Runtime efficiency per device, from its decision benchmark
     "decision_runtime/calibration.json",
+    # Bud spec 035: sd-server time and memory per device, from tools/diffusion_calibration.py
+    "diffusion_runtime/calibration.json",
 ]
 
 [tool.black]

@@ -1,0 +1,48 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6565.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 5061.17 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] clip compute buffer size: 1.42 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] clip compute buffer size: 0.02 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] t5 compute buffer size: 0.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[V] t5 compute buffer size: 68.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[I] encode_prompt completed in 65.77 ms --- executor.cpp:249
+[V] flux compute buffer size: 819.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] flux compute buffer size: 9.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 2.52 s --- executor.cpp:249
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 348.47 ms --- executor.cpp:249
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6565.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 5061.17 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.79 ms --- executor.cpp:249
+[V] flux compute buffer size: 819.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] flux compute buffer size: 9.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 2.54 s --- executor.cpp:249
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 347.26 ms --- executor.cpp:249
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6565.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 5061.17 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.62 ms --- executor.cpp:249
+[V] flux compute buffer size: 819.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] flux compute buffer size: 9.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 2.53 s --- executor.cpp:249
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 351.51 ms --- executor.cpp:249
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6565.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 5061.17 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.59 ms --- executor.cpp:249
+[V] flux compute buffer size: 819.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] flux compute buffer size: 9.25 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] sample completed in 2.52 s --- executor.cpp:249
+[V] vae compute buffer size: 2816.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:814
+[V] vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:814
+[I] vae_decode completed in 347.24 ms --- executor.cpp:249

@@ -1,0 +1,32 @@
+{
+  "model": "IG3 sd35l-q4 (sd35l-q4)",
+  "family": "sd3-large",
+  "precision": "q4_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 28,
+  "cfg": 4.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 14519,
+  "gpu_mib_held": 11703,
+  "ram_peak_mib": 1303,
+  "secs": [
+    16.79,
+    16.58,
+    16.63,
+    16.63
+  ],
+  "t_image_s": 16.63,
+  "stages": {
+    "sample_s": 16.04,
+    "decode_s": 0.3392,
+    "encode_s": 0.0008
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

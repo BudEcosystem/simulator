@@ -1,0 +1,37 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 1,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "clients": 1,
+  "t_image_s": 62.08,
+  "ram": {
+    "idle_anon_mib": 2168,
+    "idle_file_mib": 0,
+    "peak_anon_mib": 8968,
+    "peak_file_mib": 0
+  },
+  "loads": [
+    {
+      "clients": 1,
+      "images_per_call": 1,
+      "images_per_min": 0.97,
+      "p50_s": 62.08,
+      "p95_s": 62.08
+    },
+    {
+      "clients": 4,
+      "images_per_call": 1,
+      "images_per_min": 0.95,
+      "p50_s": 188.98,
+      "p95_s": 253.26
+    }
+  ],
+  "source": "spikes/sdcpp/raw/memshare-cpu.jsonl (memshare.py, 2026-12-08; CPU RAM rule not calibrated yet)"
+}

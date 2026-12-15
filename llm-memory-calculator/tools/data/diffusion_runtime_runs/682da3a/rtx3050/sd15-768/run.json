@@ -1,0 +1,25 @@
+{
+  "model": "stable-diffusion-v1-5/stable-diffusion-v1-5 (fp16 diffusers)",
+  "family": "sd1",
+  "precision": "f16",
+  "width": 768,
+  "height": 768,
+  "steps": 20,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": null,
+  "gpu_mib_before": 3,
+  "gpu_mib_peak": 2718,
+  "gpu_mib_held": 1134,
+  "ram_peak_mib": 1785,
+  "secs": [
+    18.83,
+    17.2,
+    17.28
+  ],
+  "t_image_s": 17.28,
+  "source": "spikes/sdcpp/raw/memcalib-rtx3050.jsonl (accubits, memcalib.py, 2026-12-08)"
+}

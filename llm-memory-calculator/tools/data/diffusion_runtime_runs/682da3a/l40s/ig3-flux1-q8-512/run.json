@@ -1,0 +1,28 @@
+{
+  "model": "IG3 flux1-q8 (flux1-q8)",
+  "family": "flux1",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 18507,
+  "gpu_mib_held": 17803,
+  "ram_peak_mib": 926,
+  "secs": [
+    0.87,
+    0.88,
+    0.86,
+    0.86
+  ],
+  "t_image_s": 0.86,
+  "stages": null,
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

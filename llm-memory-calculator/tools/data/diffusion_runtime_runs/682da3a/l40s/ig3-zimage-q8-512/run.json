@@ -1,0 +1,32 @@
+{
+  "model": "IG3 zimage-q8 (zimage-q8)",
+  "family": "zimage",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 8,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 11484,
+  "gpu_mib_held": 10780,
+  "ram_peak_mib": 1159,
+  "secs": [
+    0.96,
+    0.96,
+    0.97,
+    0.97
+  ],
+  "t_image_s": 0.97,
+  "stages": {
+    "sample_s": 0.8041,
+    "decode_s": 0.083,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig3-l40s.txt (ltm, ig3-bench.py, 2026-12-09/10)"
+}

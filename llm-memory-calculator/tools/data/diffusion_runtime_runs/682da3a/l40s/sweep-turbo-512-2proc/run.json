@@ -1,0 +1,48 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 2,
+  "threads": null,
+  "loads": [
+    {
+      "clients": 2,
+      "requests": 60,
+      "images_per_min": 509.54,
+      "p50_s": 0.22,
+      "p95_s": 0.33,
+      "status": {
+        "200": 60
+      },
+      "gpu_util": 0.78
+    },
+    {
+      "clients": 4,
+      "requests": 60,
+      "images_per_min": 520.52,
+      "p50_s": 0.44,
+      "p95_s": 0.58,
+      "status": {
+        "200": 60
+      },
+      "gpu_util": 0.76
+    },
+    {
+      "clients": 8,
+      "requests": 60,
+      "images_per_min": 518.29,
+      "p50_s": 0.94,
+      "p95_s": 1.09,
+      "status": {
+        "200": 60
+      },
+      "gpu_util": 0.77
+    }
+  ],
+  "source": "spikes/sdcpp/raw/gpu-l40s-concurrency.txt (closed-loop sweep, 2026-12-08)"
+}

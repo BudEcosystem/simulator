@@ -1,0 +1,30 @@
+{
+  "model": "sd_xl_base_1.0.safetensors + sdxl-vae-fp16-fix",
+  "family": "sdxl",
+  "precision": "f16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 1,
+  "cfg": 7,
+  "flags": [],
+  "processes": 1,
+  "threads": 16,
+  "clients": 1,
+  "t_image_s": 71.2,
+  "ram": {
+    "idle_anon_mib": 6923,
+    "idle_file_mib": 343,
+    "peak_anon_mib": 13618,
+    "peak_file_mib": 343
+  },
+  "loads": [
+    {
+      "clients": 1,
+      "images_per_call": 1,
+      "images_per_min": 0.86,
+      "p50_s": 71.2,
+      "p95_s": 71.2
+    }
+  ],
+  "source": "spikes/sdcpp/raw/memshare-cpu.jsonl (memshare.py, 2026-12-08; CPU RAM rule not calibrated yet)"
+}

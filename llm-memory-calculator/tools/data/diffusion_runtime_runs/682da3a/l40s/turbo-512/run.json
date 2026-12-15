@@ -1,0 +1,25 @@
+{
+  "model": "Green-Sky/SD-Turbo-GGUF sd_turbo-f16-q8_0.gguf",
+  "family": "sd2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 1,
+  "cfg": 1,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 20000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 2994,
+  "gpu_mib_held": 2290,
+  "ram_peak_mib": 2879,
+  "secs": [
+    27.2,
+    0.19,
+    0.19
+  ],
+  "t_image_s": 0.19,
+  "source": "spikes/sdcpp/raw/memcalib-l40s.jsonl (ltm, memcalib.py, 2026-12-08)"
+}
