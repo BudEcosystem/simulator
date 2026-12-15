@@ -580,3 +580,46 @@ def test_a_gpu_unet_plan_sets_no_threads():
     p = _size(dr.facts(os.path.join(FIX, "sd15")), L40S, width=512, height=512, images_per_minute=6,
               target_seconds_per_image=10)
     assert p.threads is None and "-t" not in p.engine_flags
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# IG4.2 (spec 035 D-20): a DiT published as GGUF, with its pinned companions, held as stored
+# --------------------------------------------------------------------------------------------------------------------
+
+MIB = 2**20
+#: budmodel's C2 entries for leejet/FLUX.2-klein-4B-GGUF q8_0 + unsloth Qwen3-4B q8_0 + the FLUX.2 VAE (2026-12-15)
+KLEIN_GGUF = {
+    "transformer": {"params": 3_875_000_000, "bytes": int(4101.4 * MIB), "dtype": "q8_0",
+                    "flag": "diffusion_model", "file": "flux-2-klein-4b-Q8_0.gguf"},
+    "text_encoder": {"params": 4022468096, "bytes": 4274448384, "dtype": "q8_0", "flag": "llm",
+                     "file": "components/unsloth--Qwen3-4B-GGUF/Qwen3-4B-Q8_0.gguf"},
+    "vae": {"params": 84046371, "bytes": 168092742, "dtype": "f32", "flag": "vae",
+            "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors"},
+}
+
+
+def test_gguf_components_are_held_as_stored_and_load_without_type():
+    f = dr.facts_from_components("flux2", KLEIN_GGUF, name="leejet/FLUX.2-klein-4B-GGUF")
+    assert (f.profile, f.precision, f.weight_type, f.layout) == ("flux2-klein-4b", "q8_0", None, "components")
+    assert f.weight_bytes == sum(v["bytes"] for v in KLEIN_GGUF.values())
+    assert f.converted_bytes == 0
+    assert f.engine_components == {v["flag"]: v["file"] for v in KLEIN_GGUF.values()}
+    # the engine's own figures for these files (IG3 L40S, weights_mib flux2/q8_0) within 1%
+    w = calibration.load()["weights_mib"]["flux2/q8_0"]
+    assert f.weights_mib == pytest.approx(w["dit"] + w["text_encoder"] + w["vae"], rel=0.01)
+
+
+def test_a_q4_gguf_times_from_its_own_calibration():
+    q4 = dict(KLEIN_GGUF, transformer=dict(KLEIN_GGUF["transformer"], dtype="q4_0", bytes=int(2346.4 * MIB),
+                                           file="flux-2-klein-4b-Q4_0.gguf"))
+    f = dr.facts_from_components("flux2", q4, name="leejet/FLUX.2-klein-4B-GGUF")
+    assert f.precision == "q4_0" and f.weight_type is None
+    p = _size(f, L40S, width=1024, height=1024, images_per_minute=6, target_seconds_per_image=120)
+    assert p.refused is None, p.refused
+    assert (p.calibration, p.basis) == ("L40S_48GB_GPU/flux2/q4_0", calibration.CALIBRATED)
+    assert p.weight_type is None and p.components["diffusion_model"] == "flux-2-klein-4b-Q4_0.gguf"
+
+
+def test_a_diffusers_dit_still_quantizes_at_load():
+    z = _facts("z-image-turbo")
+    assert z.weight_type == "q8_0"

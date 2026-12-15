@@ -717,7 +717,10 @@ def _denoiser_params(facts: DiffusionFacts) -> int:
 def _with_defaults(facts: DiffusionFacts, name: str, profile: Optional[str]) -> DiffusionFacts:
     fam = FAMILIES[facts.family]
     p = profile_for(facts.family, name or facts.source, profile, _denoiser_params(facts) if fam.dit else None)
-    ig3 = dict(weight_type=fam.weight_type, sampler=fam.sampler, flow_shift=fam.flow_shift,
+    # IG4.2 (D-20): a denoiser stored quantized (GGUF) loads as it is, so no --type
+    den = [c for c in facts.components if c.role == DENOISER]
+    stored_q = fam.dit and bool(den) and den[0].dtype not in _FLOAT_TYPES and den[0].converted_bytes == 0
+    ig3 = dict(weight_type=None if stored_q else fam.weight_type, sampler=fam.sampler, flow_shift=fam.flow_shift,
                samplers=tuple(fam.samplers), schedulers=tuple(fam.schedulers))
     if p is None:
         if fam.profile_required:
@@ -857,6 +860,13 @@ def facts_from_components(
     return _with_defaults(DiffusionFacts(family, tuple(comps), source=name), name, profile)
 
 
+def _stored_quantized(fam: Family, components: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Whether the denoiser is a GGUF stored quantized (IG4.2): the model then loads without ``--type``, so every
+    floating component is held as stored (a VAE's fp32 at 16 bits, as budmodel counts it)."""
+    den = next((c.name for c in fam.components if c.role == DENOISER), None)
+    return str((components.get(den or "") or {}).get("dtype") or "bf16").lower() not in _FLOAT_TYPES
+
+
 def _dit_facts_from_components(
     fam: Family, components: Mapping[str, Mapping[str, Any]], name: str, profile: Optional[str],
 ) -> DiffusionFacts:
@@ -874,7 +884,10 @@ def _dit_facts_from_components(
         params = int(info.get("params") or 0)
         dtype = str(info.get("dtype") or "bf16").lower()
         on_disk = int(info.get("bytes") or params * 2)
-        if c.role != VAE and fam.weight_type:
+        if dtype not in _FLOAT_TYPES:
+            # IG4.2 (D-20): a GGUF component is held at its stored quantization; the engine gets no --type for it
+            comps.append(ComponentFacts(c.name, c.role, params, on_disk, dtype, c.flag, info.get("file"), on_disk, 0))
+        elif c.role != VAE and fam.weight_type and not _stored_quantized(fam, components):
             exact = info.get(f"{fam.weight_type}_bytes")
             held = int(exact) if exact else int(math.ceil(params * held_per_param(fam.name, c.flag)))
             comps.append(ComponentFacts(c.name, c.role, params, held, fam.weight_type, c.flag, info.get("file"),
