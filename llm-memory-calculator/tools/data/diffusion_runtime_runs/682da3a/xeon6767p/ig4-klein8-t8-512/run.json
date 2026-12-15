@@ -1,0 +1,25 @@
+{
+  "model": "IG4 CPU klein8-t8 (FLUX.2 klein 4B GGUF q8_0 + Qwen3-4B q8_0)",
+  "family": "flux2",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": 8,
+  "clients": 1,
+  "load_s": 23.97,
+  "secs": [
+    121.48
+  ],
+  "t_image_s": 121.48,
+  "stages": {
+    "sample_s": 102.4,
+    "decode_s": 10.67,
+    "encode_s": 8.31
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig4-cpu-pnap.jsonl (pnap-infer, ig4-cpu-bench.py, 2026-12-15)"
+}

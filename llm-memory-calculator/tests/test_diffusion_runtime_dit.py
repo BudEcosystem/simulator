@@ -138,9 +138,11 @@ def test_profiles_are_ig3_results_recommended_ones(gated):
     }
     for f in got:
         assert dr.PROFILES[f].base_size % 64 == 0
-    for f in (_facts("flux2-klein-4b"), _facts("qwen-image"), gated["sd35-large"]):
+    for f in (_facts("qwen-image"), gated["sd35-large"]):
         assert not f.cpu_ok and not f.edit_ok
-    assert gated["flux1-schnell"].cpu_ok and not gated["flux1-schnell"].edit_ok      # D-18: four steps run on CPUs
+    # D-18 / IG4.2: the few-step DiTs measured on the Xeon 6767P run on CPUs
+    for f in (gated["flux1-schnell"], _facts("flux2-klein-4b"), _facts("z-image-turbo")):
+        assert f.cpu_ok and not f.edit_ok
 
 
 def test_samplers_and_schedulers_a_caller_may_pick():
@@ -447,9 +449,9 @@ def test_more_threads_make_flux1_faster_on_cpu(gated):
     assert t32 < t8
 
 
-@pytest.mark.parametrize("name", ["qwen-image", "z-image-turbo", "flux2-klein-4b"])
+@pytest.mark.parametrize("name", ["qwen-image"])
 def test_other_dit_families_stay_off_cpus(name):
-    """Qwen Image takes 20 steps (D-12); klein and Z-Image have no CPU run (and are not served, D-18)."""
+    """Qwen Image takes 20 steps (D-12) and has no CPU run."""
     p = _size(_facts(name), XEON, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=3600)
     assert p.refused and p.replicas == 0
 
@@ -623,3 +625,14 @@ def test_a_q4_gguf_times_from_its_own_calibration():
 def test_a_diffusers_dit_still_quantizes_at_load():
     z = _facts("z-image-turbo")
     assert z.weight_type == "q8_0"
+
+
+def test_a_gguf_klein_plans_on_the_measured_xeon():
+    """IG4.2: klein's GGUF CPU runs (Xeon 6767P) admit it on a CPU, timed by its own entry, RAM over the 14.2 GiB peak."""
+    f = dr.facts_from_components("flux2", KLEIN_GGUF, name="leejet/FLUX.2-klein-4B-GGUF")
+    p = _size(f, XEON, width=1024, height=1024, images_per_minute=0.2, target_seconds_per_image=300)
+    assert p.refused is None, p.refused
+    assert p.calibration.startswith("cpu-xeon-6767p/flux2/q8_0/t") and p.basis == calibration.CALIBRATED
+    assert p.weight_type is None and p.t_image_alone_s <= 300
+    # the measured 1024^2 peak (ig4-cpu-pnap.jsonl klein8-t32: 14,582 MiB anonymous), never under it
+    assert 14582 <= p.host_memory_request_mib <= 14582 * 1.15

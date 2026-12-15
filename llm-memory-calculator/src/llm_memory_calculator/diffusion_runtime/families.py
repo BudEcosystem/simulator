@@ -258,9 +258,11 @@ PROFILES: Dict[str, Profile] = {
     "lcm": Profile("lcm", ("sd1", "sdxl"), r"(^|[^a-z])lcm([^a-z]|$)", 4, 1.0, 0, True),
     # D-18: four steps, measured on a Xeon 6767P from the diffusers repository, so offered on CPUs like SD-Turbo (D-12)
     "flux1-schnell": Profile("flux1-schnell", ("flux1",), r"schnell", 4, 1.0, 1024, True, edit_ok=False),
-    "flux2-klein-4b": Profile("flux2-klein-4b", ("flux2",), r"klein[-_]?4b", 4, 1.0, 1024, False, edit_ok=False,
+    # IG4.2: both measured on the Xeon 6767P from their GGUF files (klein 4B q8_0: 46 s at 512^2, 162 s at 1024^2 on
+    # 32 threads; Z-Image-Turbo q8_0: 88 s / 358 s, q4_K: 42 s / 183 s), so offered on CPUs (D-12)
+    "flux2-klein-4b": Profile("flux2-klein-4b", ("flux2",), r"klein[-_]?4b", 4, 1.0, 1024, True, edit_ok=False,
                               params_range=(0, 5_000_000_000)),
-    "z-image-turbo": Profile("z-image-turbo", ("zimage",), r"z[-_]?image[-_]?turbo", 8, 1.0, 1024, False,
+    "z-image-turbo": Profile("z-image-turbo", ("zimage",), r"z[-_]?image[-_]?turbo", 8, 1.0, 1024, True,
                              edit_ok=False),
     # the model card's 50 steps at cfg 4 take ~68 s per 1024^2 image on an L40S; 20 at 2.5 is the measured profile
     "qwen-image": Profile("qwen-image", ("qwenimage",), r"qwen[-_]?image", 20, 2.5, 1024, False, edit_ok=False,

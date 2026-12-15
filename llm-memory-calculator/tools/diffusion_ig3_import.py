@@ -162,9 +162,20 @@ def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
 CPU_DEVICE_DIR = "xeon6767p"
 CPU_SOURCE = "spikes/sdcpp/raw/ig3-cpu-pnap.jsonl (pnap-infer, ig3-cpu-bench.py, 2026-12-10)"
 CPU_RUNS = {"flux1": ("flux1", "q8_0")}
+#: (family, precision, steps, model) of each name prefix; IG3's runs are FLUX.1-schnell's diffusers repository at
+#: ``--type q8_0``, IG4's (spec 035 IG4.2, ``ig4-cpu-bench.py``) the GGUF files at their stored type, no ``--type``
+CPU_SETS = {
+    "ig3": (CPU_SOURCE, {"flux1": ("flux1", "q8_0", 4, "FLUX.1-schnell diffusers, --type q8_0")}),
+    "ig4": ("spikes/sdcpp/raw/ig4-cpu-pnap.jsonl (pnap-infer, ig4-cpu-bench.py, 2026-12-15)", {
+        "klein8": ("flux2", "q8_0", 4, "FLUX.2 klein 4B GGUF q8_0 + Qwen3-4B q8_0"),
+        "klein4": ("flux2", "q4_0", 4, "FLUX.2 klein 4B GGUF q4_0 + Qwen3-4B q8_0"),
+        "zimage8": ("zimage", "q8_0", 8, "Z-Image-Turbo GGUF q8_0 + Qwen3-4B q8_0"),
+        "zimage4": ("zimage", "q4_k", 8, "Z-Image-Turbo GGUF q4_K + Qwen3-4B q8_0"),
+    }),
+}
 
 
-def convert_cpu(raw_path: str, logs: str, out_root: str) -> List[str]:
+def convert_cpu(raw_path: str, logs: str, out_root: str, run_set: str = "ig3") -> List[str]:
     """One calibration run per (thread count, size) of ``ig3-cpu-bench.py``'s records: 4 steps, cfg 1, ``--type q8_0``.
 
     Each record holds its client times per size (all measured: a CPU has no first-request warm-up beyond the
@@ -174,12 +185,16 @@ def convert_cpu(raw_path: str, logs: str, out_root: str) -> List[str]:
     written = []
     with open(raw_path) as f:
         records = [json.loads(line) for line in f if line.strip()]
+    source, runs = CPU_SETS[run_set]
     for r in records:
-        family, precision = CPU_RUNS[r["name"].split("-")[0]]
+        family, precision, steps, model = runs[r["name"].split("-")[0]]
         with open(os.path.join(logs, f"{r['name']}.log"), errors="replace") as f:
             lines = f.read().splitlines()
         start = next((i for i, line in enumerate(lines) if "preloaded model in" in line), -1) + 1
         reqs = split_requests(lines[start:])
+        # the preload image's VAE decode can finish after "preloaded model in": that tail is no request of the record
+        while reqs and not any("sample completed" in line for line in reqs[0]):
+            reqs.pop(0)
         i = 0
         for size, times in r["phases"].items():
             mine = reqs[i:i + len(times)]
@@ -188,8 +203,8 @@ def convert_cpu(raw_path: str, logs: str, out_root: str) -> List[str]:
             if not secs or len(mine) != len(times):
                 continue
             run = {
-                "model": f"IG3 CPU {r['name']} (FLUX.1-schnell diffusers, --type q8_0)",
-                "family": family, "precision": precision, "width": int(size), "height": int(size), "steps": 4,
+                "model": f"{run_set.upper()} CPU {r['name']} ({model})",
+                "family": family, "precision": precision, "width": int(size), "height": int(size), "steps": steps,
                 "cfg": 1.0, "flags": [], "processes": 1, "threads": r["threads"], "clients": 1,
                 "load_s": r["load_s"], "secs": secs, "t_image_s": round(statistics.median(secs), 2),
                 "stages": {
@@ -198,12 +213,12 @@ def convert_cpu(raw_path: str, logs: str, out_root: str) -> List[str]:
                     "encode_s": round(statistics.median(_stage_s(q, "encode_prompt") for q in mine), 4),
                 },
                 "level": "full",
-                "source": CPU_SOURCE,
+                "source": source,
             }
             if int(size) == max(int(k) for k in r["phases"]):
                 # the process's peak is the whole record's, reached at its largest size
                 run["ram"] = {"idle_anon_mib": r["idle_anon_mib"], "peak_anon_mib": r["peak_anon_mib"]}
-            cdir = os.path.join(out_root, ENGINE, CPU_DEVICE_DIR, f"ig3-{r['name']}-{size}")
+            cdir = os.path.join(out_root, ENGINE, CPU_DEVICE_DIR, f"{run_set}-{r['name']}-{size}")
             os.makedirs(cdir, exist_ok=True)
             with open(os.path.join(cdir, "run.json"), "w") as f:
                 json.dump(run, f, indent=2)
@@ -220,13 +235,15 @@ def main(argv=None) -> int:
     ap.add_argument("logs", help="the directory of <run>.log engine logs")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "data", "diffusion_runtime_runs"))
     ap.add_argument("--cpu", action="store_true", help="the raw file is ig3-cpu-pnap.jsonl (D-18 CPU runs)")
+    ap.add_argument("--ig4-cpu", action="store_true", help="the raw file is ig4-cpu-pnap.jsonl (IG4.2 GGUF CPU runs)")
     args = ap.parse_args(argv)
-    if args.cpu:
+    if args.cpu or args.ig4_cpu:
+        run_set = "ig4" if args.ig4_cpu else "ig3"
         ddir = os.path.join(args.out, ENGINE, CPU_DEVICE_DIR)
-        for old in [d for d in os.listdir(ddir) if d.startswith("ig3-")] if os.path.isdir(ddir) else []:
+        for old in [d for d in os.listdir(ddir) if d.startswith(run_set + "-")] if os.path.isdir(ddir) else []:
             shutil.rmtree(os.path.join(ddir, old))
-        written = convert_cpu(args.raw, args.logs, args.out)
-        print(f"wrote {len(written)} IG3 CPU runs under {ddir}")
+        written = convert_cpu(args.raw, args.logs, args.out, run_set)
+        print(f"wrote {len(written)} {run_set.upper()} CPU runs under {ddir}")
         return 0
     ddir = os.path.join(args.out, ENGINE, DEVICE_DIR)
     for old in [d for d in os.listdir(ddir) if d.startswith("ig3-")] if os.path.isdir(ddir) else []:

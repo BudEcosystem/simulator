@@ -91,12 +91,15 @@
     "cpu": {
       "unet_mib_per_512sq": {
         "flux1/nocfg": 244.0,
+        "flux2/nocfg": 311.0,
         "sd1/cfg": 246.14,
         "sd2/nocfg": 123.14,
-        "sdxl/cfg": 245.99
+        "sdxl/cfg": 245.99,
+        "zimage/nocfg": 130.81
       },
       "vae_mib_per_512sq": {
         "flux-16ch": 1664.25,
+        "flux2-32ch": 1664.5,
         "sd-4ch": 1664.06
       },
       "vae_tiled_mib": {},
@@ -105,6 +108,10 @@
           "flux1/nocfg": [
             201.44,
             244.0
+          ],
+          "flux2/nocfg": [
+            232.62,
+            311.0
           ],
           "sd1/cfg": [
             245.8,
@@ -117,12 +124,20 @@
           "sdxl/cfg": [
             245.99,
             245.99
+          ],
+          "zimage/nocfg": [
+            127.42,
+            130.81
           ]
         },
         "vae": {
           "flux-16ch": [
             1664.25,
             1664.25
+          ],
+          "flux2-32ch": [
+            1664.5,
+            1664.5
           ],
           "sd-4ch": [
             1664.06,
@@ -1705,14 +1720,14 @@
       "family": "flux1",
       "precision": "q8_0",
       "threads": 16,
-      "t_encode_s": 98.085,
+      "t_encode_s": 2.36,
       "eval": {
-        "a": 0.52875,
-        "b": 3.4815
+        "a": 23.525,
+        "b": 0.9335
       },
       "decode": {
-        "a": 6.82,
-        "b": 0.994
+        "a": 10.56,
+        "b": 1.019
       },
       "decode_basis": "stage split: ig3-flux1-cpu-t16-1024@682da3a, ig3-flux1-cpu-t16-512@682da3a",
       "points": [
@@ -1835,6 +1850,198 @@
           "flags": [],
           "engine": "682da3a",
           "config": "ig3-flux1-cpu-t8-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux2/q4_0/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux2",
+      "precision": "q4_0",
+      "threads": 32,
+      "t_encode_s": 1.69,
+      "eval": {
+        "a": 7.768079,
+        "b": 0.8276
+      },
+      "decode": {
+        "a": 17.14768,
+        "b": 0.9747
+      },
+      "decode_basis": "stage split: ig4-klein4-t32-1024@682da3a, ig4-klein4-t32-512@682da3a, ig4-klein8-t32-1024@682da3a, ig4-klein8-t32-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 49.91,
+          "level": "full",
+          "t_full_s": 49.91,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein4-t32-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 165.78,
+          "level": "full",
+          "t_full_s": 165.78,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein4-t32-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux2/q8_0/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux2",
+      "precision": "q8_0",
+      "threads": 16,
+      "t_encode_s": 4.63,
+      "eval": {
+        "a": 13.2975,
+        "b": 0.842
+      },
+      "decode": {
+        "a": 10.23,
+        "b": 1.0021
+      },
+      "decode_basis": "stage split: ig4-klein8-t16-1024@682da3a, ig4-klein8-t16-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 68.05,
+          "level": "full",
+          "t_full_s": 68.05,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t16-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 216.59,
+          "level": "full",
+          "t_full_s": 216.59,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t16-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux2/q8_0/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux2",
+      "precision": "q8_0",
+      "threads": 32,
+      "t_encode_s": 1.69,
+      "eval": {
+        "a": 7.143079,
+        "b": 0.8599
+      },
+      "decode": {
+        "a": 17.14768,
+        "b": 0.9747
+      },
+      "decode_basis": "stage split: ig4-klein4-t32-1024@682da3a, ig4-klein4-t32-512@682da3a, ig4-klein8-t32-1024@682da3a, ig4-klein8-t32-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 47.41,
+          "level": "full",
+          "t_full_s": 47.41,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t32-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 162.03,
+          "level": "full",
+          "t_full_s": 162.03,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t32-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/flux2/q8_0/t8": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "flux2",
+      "precision": "q8_0",
+      "threads": 8,
+      "t_encode_s": 8.39,
+      "eval": {
+        "a": 25.605,
+        "b": 0.8564
+      },
+      "decode": {
+        "a": 10.67,
+        "b": 1.0359
+      },
+      "decode_basis": "stage split: ig4-klein8-t8-1024@682da3a, ig4-klein8-t8-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 121.48,
+          "level": "full",
+          "t_full_s": 121.48,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 4,
+          "cfg": 1.0,
+          "t_image_s": 388.98,
+          "level": "full",
+          "t_full_s": 388.98,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-klein8-t8-1024"
         }
       ],
       "engines": [
@@ -2164,6 +2371,198 @@
       ],
       "engines": [
         "master-vulkan-2026-12-08"
+      ]
+    },
+    "cpu-xeon-6767p/zimage/q4_k/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "zimage",
+      "precision": "q4_k",
+      "threads": 32,
+      "t_encode_s": 0.42,
+      "eval": {
+        "a": 3.193029,
+        "b": 1.0958
+      },
+      "decode": {
+        "a": 16.28577,
+        "b": 1.0123
+      },
+      "decode_basis": "stage split: ig4-zimage4-t32-1024@682da3a, ig4-zimage4-t32-512@682da3a, ig4-zimage8-t32-1024@682da3a, ig4-zimage8-t32-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 42.25,
+          "level": "full",
+          "t_full_s": 42.25,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage4-t32-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 183.37,
+          "level": "full",
+          "t_full_s": 183.37,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage4-t32-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/zimage/q8_0/t16": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "zimage",
+      "precision": "q8_0",
+      "threads": 16,
+      "t_encode_s": 0.785,
+      "eval": {
+        "a": 16.623125,
+        "b": 1.018
+      },
+      "decode": {
+        "a": 9.11,
+        "b": 1.1347
+      },
+      "decode_basis": "stage split: ig4-zimage8-t16-1024@682da3a, ig4-zimage8-t16-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 142.88,
+          "level": "full",
+          "t_full_s": 142.88,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t16-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 590.09,
+          "level": "full",
+          "t_full_s": 590.09,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t16-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/zimage/q8_0/t32": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "zimage",
+      "precision": "q8_0",
+      "threads": 32,
+      "t_encode_s": 0.42,
+      "eval": {
+        "a": 8.985529,
+        "b": 1.0113
+      },
+      "decode": {
+        "a": 16.28577,
+        "b": 1.0123
+      },
+      "decode_basis": "stage split: ig4-zimage4-t32-1024@682da3a, ig4-zimage4-t32-512@682da3a, ig4-zimage8-t32-1024@682da3a, ig4-zimage8-t32-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 88.59,
+          "level": "full",
+          "t_full_s": 88.59,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t32-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 358.78,
+          "level": "full",
+          "t_full_s": 358.78,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t32-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
+      ]
+    },
+    "cpu-xeon-6767p/zimage/q8_0/t8": {
+      "device_class": "cpu-xeon-6767p",
+      "device_type": "cpu",
+      "architecture": "cpu-amx",
+      "flops": null,
+      "family": "zimage",
+      "precision": "q8_0",
+      "threads": 8,
+      "t_encode_s": 1.025,
+      "eval": {
+        "a": 31.825625,
+        "b": 1.0339
+      },
+      "decode": {
+        "a": 9.25,
+        "b": 1.1224
+      },
+      "decode_basis": "stage split: ig4-zimage8-t8-1024@682da3a, ig4-zimage8-t8-512@682da3a",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 264.88,
+          "level": "full",
+          "t_full_s": 264.88,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 8,
+          "cfg": 1.0,
+          "t_image_s": 1112.32,
+          "level": "full",
+          "t_full_s": 1112.32,
+          "flags": [],
+          "engine": "682da3a",
+          "config": "ig4-zimage8-t8-1024"
+        }
+      ],
+      "engines": [
+        "682da3a"
       ]
     }
   }
