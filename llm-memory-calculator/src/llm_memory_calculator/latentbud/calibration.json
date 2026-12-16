@@ -1,0 +1,446 @@
+{
+ "about": "LatentBud sizing calibration, fitted by tools/latentbud_calibration.py from E0 (Bud FRD-027 \u00a721.15.5; LatentBud PR #7, bounded mode)",
+ "host": {
+  "about": "host memory: process + (admission threads + 2) tokenizer copies + the checkpoint as stored; E0 2026-12-15, every model over-predicted by 0-25% (CPU: activations are added on top)",
+  "large_vocab_from": 120000,
+  "process_bytes": {
+   "cpu": 1000000000.0,
+   "cuda": 1500000000.0
+  },
+  "tokenizer_bytes_per_entry": {
+   "gemma3": 1720,
+   "large_vocab": 1080,
+   "small_vocab": 280
+  },
+  "under_load_bytes": 500000000.0
+ },
+ "measured": "2026-12-15",
+ "memory": {
+  "cpu/float32/bert/sdpa": {
+   "fit_err_max": 0.1028,
+   "k_bytes_per_hidden_token": 64.79,
+   "k_spread": [
+    43.26,
+    64.79
+   ],
+   "models": [
+    "BAAI/bge-reranker-base",
+    "BAAI/bge-small-en-v1.5",
+    "SamLowe/roberta-base-go_emotions",
+    "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "intfloat/multilingual-e5-small",
+    "sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "s_bytes_per_nL2": 0.0
+  },
+  "cpu/float32/gemma3/sdpa": {
+   "fit_err_max": 0.0288,
+   "k_bytes_per_hidden_token": 62.22,
+   "k_spread": [
+    62.22,
+    62.22
+   ],
+   "models": [
+    "microsoft/harrier-oss-v1-270m"
+   ],
+   "s_bytes_per_nL2": 0.0
+  },
+  "cpu/float32/modernbert/sdpa": {
+   "fit_err_max": 0.1427,
+   "k_bytes_per_hidden_token": 42.84,
+   "k_spread": [
+    41.77,
+    42.84
+   ],
+   "models": [
+    "Alibaba-NLP/gte-modernbert-base",
+    "Alibaba-NLP/gte-reranker-modernbert-base"
+   ],
+   "s_bytes_per_nL2": 9.702
+  },
+  "cuda/half16/bert/sdpa": {
+   "fit_err_max": 0.0091,
+   "k_bytes_per_hidden_token": 22.01,
+   "k_spread": [
+    21.87,
+    22.01
+   ],
+   "models": [
+    "BAAI/bge-m3",
+    "BAAI/bge-reranker-base",
+    "BAAI/bge-small-en-v1.5",
+    "SamLowe/roberta-base-go_emotions",
+    "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "intfloat/multilingual-e5-small",
+    "sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "s_bytes_per_nL2": 0.0
+  },
+  "cuda/half16/gemma3/sdpa": {
+   "fit_err_max": 0.0172,
+   "k_bytes_per_hidden_token": 27.07,
+   "k_spread": [
+    26.99,
+    27.07
+   ],
+   "models": [
+    "microsoft/harrier-oss-v1-270m"
+   ],
+   "s_bytes_per_nL2": 1.055
+  },
+  "cuda/half16/modernbert/flash_attention_2": {
+   "fit_err_max": 0.2098,
+   "k_bytes_per_hidden_token": 17.28,
+   "k_spread": [
+    16.91,
+    17.28
+   ],
+   "models": [
+    "Alibaba-NLP/gte-modernbert-base",
+    "Alibaba-NLP/gte-reranker-modernbert-base"
+   ],
+   "s_bytes_per_nL2": 0.0
+  }
+ },
+ "request_path": {
+  "L40S_48GB_GPU": {
+   "cells": 17,
+   "device_class": "L40S_48GB_GPU",
+   "device_type": "cuda",
+   "err_max_pct": 12.1,
+   "err_median_pct": 3.3,
+   "h0_ms": 0.7964,
+   "h_b64_float_us": 0.1445,
+   "h_float_us": 0.1139,
+   "h_input_us": 33.9796,
+   "h_token_us": 0.4007,
+   "net_ms": 2.0734,
+   "overlap_k": 1.2722
+  }
+ },
+ "time": {
+  "L40S_48GB_GPU/half16/bert": {
+   "alpha": 0.481,
+   "architecture": "ADA_LOVELACE",
+   "attn_basis": "fitted",
+   "attn_eff": 0.4809,
+   "cells": 59,
+   "contended": false,
+   "device_class": "L40S_48GB_GPU",
+   "device_type": "cuda",
+   "eff": 0.3472,
+   "err_max_pct": 37.1,
+   "err_median_pct": 5.1,
+   "family": "bert",
+   "floor_a_ms": 0.596,
+   "floor_b_ms": 0.3351,
+   "leave_one_out_pct": {
+    "BAAI/bge-m3": [
+     4.3,
+     41.5
+    ],
+    "BAAI/bge-reranker-base": [
+     2.4,
+     9.8
+    ],
+    "BAAI/bge-small-en-v1.5": [
+     10.8,
+     19.3
+    ],
+    "SamLowe/roberta-base-go_emotions": [
+     5.7,
+     25.1
+    ],
+    "cross-encoder/ms-marco-MiniLM-L6-v2": [
+     2.8,
+     29.2
+    ],
+    "intfloat/multilingual-e5-small": [
+     9.8,
+     11.2
+    ],
+    "sentence-transformers/all-MiniLM-L6-v2": [
+     3.0,
+     24.1
+    ]
+   },
+   "models": [
+    "BAAI/bge-m3",
+    "BAAI/bge-reranker-base",
+    "BAAI/bge-small-en-v1.5",
+    "SamLowe/roberta-base-go_emotions",
+    "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "intfloat/multilingual-e5-small",
+    "sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "L40S_48GB_GPU/half16/gemma3": {
+   "alpha": 0.481,
+   "architecture": "ADA_LOVELACE",
+   "attn_basis": "fitted",
+   "attn_eff": 0.5704,
+   "cells": 15,
+   "contended": false,
+   "device_class": "L40S_48GB_GPU",
+   "device_type": "cuda",
+   "eff": 0.1425,
+   "err_max_pct": 39.4,
+   "err_median_pct": 15.3,
+   "family": "gemma3",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 1.0992,
+   "leave_one_out_pct": {},
+   "models": [
+    "microsoft/harrier-oss-v1-270m"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "L40S_48GB_GPU/half16/modernbert": {
+   "alpha": 0.481,
+   "architecture": "ADA_LOVELACE",
+   "attn_basis": "fitted",
+   "attn_eff": 0.6864,
+   "cells": 30,
+   "contended": false,
+   "device_class": "L40S_48GB_GPU",
+   "device_type": "cuda",
+   "eff": 0.2822,
+   "err_max_pct": 8.0,
+   "err_median_pct": 2.4,
+   "family": "modernbert",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 0.8732,
+   "leave_one_out_pct": {
+    "Alibaba-NLP/gte-modernbert-base": [
+     2.9,
+     8.6
+    ],
+    "Alibaba-NLP/gte-reranker-modernbert-base": [
+     1.7,
+     8.2
+    ]
+   },
+   "models": [
+    "Alibaba-NLP/gte-modernbert-base",
+    "Alibaba-NLP/gte-reranker-modernbert-base"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "RTX3060_LAPTOP_GPU/half16/bert": {
+   "alpha": 0.416,
+   "architecture": "AMPERE",
+   "attn_basis": "fixed at 1.39 x eff (no long sequences measured)",
+   "attn_eff": 0.8773,
+   "cells": 44,
+   "contended": false,
+   "device_class": "RTX3060_LAPTOP_GPU",
+   "device_type": "cuda",
+   "eff": 0.6312,
+   "err_max_pct": 21.8,
+   "err_median_pct": 7.3,
+   "family": "bert",
+   "floor_a_ms": 0.728,
+   "floor_b_ms": 0.5639,
+   "leave_one_out_pct": {
+    "BAAI/bge-reranker-base": [
+     12.3,
+     18.6
+    ],
+    "BAAI/bge-small-en-v1.5": [
+     8.5,
+     18.7
+    ],
+    "SamLowe/roberta-base-go_emotions": [
+     13.0,
+     16.2
+    ],
+    "cross-encoder/ms-marco-MiniLM-L6-v2": [
+     6.4,
+     20.3
+    ],
+    "intfloat/multilingual-e5-small": [
+     9.3,
+     21.1
+    ],
+    "sentence-transformers/all-MiniLM-L6-v2": [
+     6.0,
+     12.3
+    ]
+   },
+   "models": [
+    "BAAI/bge-reranker-base",
+    "BAAI/bge-small-en-v1.5",
+    "SamLowe/roberta-base-go_emotions",
+    "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "intfloat/multilingual-e5-small",
+    "sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "RTX3060_LAPTOP_GPU/half16/gemma3": {
+   "alpha": 0.416,
+   "architecture": "AMPERE",
+   "attn_basis": "fitted",
+   "attn_eff": 1.5271,
+   "cells": 15,
+   "contended": false,
+   "device_class": "RTX3060_LAPTOP_GPU",
+   "device_type": "cuda",
+   "eff": 0.3459,
+   "err_max_pct": 9.9,
+   "err_median_pct": 4.1,
+   "family": "gemma3",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 1.6337,
+   "leave_one_out_pct": {},
+   "models": [
+    "microsoft/harrier-oss-v1-270m"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "RTX3060_LAPTOP_GPU/half16/modernbert": {
+   "alpha": 0.416,
+   "architecture": "AMPERE",
+   "attn_basis": "fitted",
+   "attn_eff": 0.9999,
+   "cells": 30,
+   "contended": false,
+   "device_class": "RTX3060_LAPTOP_GPU",
+   "device_type": "cuda",
+   "eff": 0.6019,
+   "err_max_pct": 17.7,
+   "err_median_pct": 5.6,
+   "family": "modernbert",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 0.9313,
+   "leave_one_out_pct": {
+    "Alibaba-NLP/gte-modernbert-base": [
+     5.7,
+     17.3
+    ],
+    "Alibaba-NLP/gte-reranker-modernbert-base": [
+     6.5,
+     18.1
+    ]
+   },
+   "models": [
+    "Alibaba-NLP/gte-modernbert-base",
+    "Alibaba-NLP/gte-reranker-modernbert-base"
+   ],
+   "precision": "half16",
+   "threads": null
+  },
+  "cpu-intel-6-173/float32/bert": {
+   "alpha": 0.786,
+   "architecture": "cpu-avx512",
+   "attn_basis": "fixed at 1.39 x eff (no long sequences measured)",
+   "attn_eff": 0.185,
+   "cells": 44,
+   "contended": true,
+   "device_class": "cpu-intel-6-173",
+   "device_type": "cpu",
+   "eff": 0.1331,
+   "err_max_pct": 175.7,
+   "err_median_pct": 13.7,
+   "family": "bert",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 10.4178,
+   "leave_one_out_pct": {
+    "BAAI/bge-reranker-base": [
+     12.3,
+     54.1
+    ],
+    "BAAI/bge-small-en-v1.5": [
+     17.1,
+     33.6
+    ],
+    "SamLowe/roberta-base-go_emotions": [
+     11.4,
+     23.4
+    ],
+    "cross-encoder/ms-marco-MiniLM-L6-v2": [
+     27.6,
+     52.8
+    ],
+    "intfloat/multilingual-e5-small": [
+     13.6,
+     43.7
+    ],
+    "sentence-transformers/all-MiniLM-L6-v2": [
+     9.9,
+     224.8
+    ]
+   },
+   "models": [
+    "BAAI/bge-reranker-base",
+    "BAAI/bge-small-en-v1.5",
+    "SamLowe/roberta-base-go_emotions",
+    "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "intfloat/multilingual-e5-small",
+    "sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "precision": "float32",
+   "threads": 16
+  },
+  "cpu-intel-6-173/float32/gemma3": {
+   "alpha": 0.786,
+   "architecture": "cpu-avx512",
+   "attn_basis": "fitted",
+   "attn_eff": 0.3154,
+   "cells": 13,
+   "contended": true,
+   "device_class": "cpu-intel-6-173",
+   "device_type": "cpu",
+   "eff": 0.1454,
+   "err_max_pct": 18.2,
+   "err_median_pct": 7.5,
+   "family": "gemma3",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 24.0171,
+   "leave_one_out_pct": {},
+   "models": [
+    "microsoft/harrier-oss-v1-270m"
+   ],
+   "precision": "float32",
+   "threads": 16
+  },
+  "cpu-intel-6-173/float32/modernbert": {
+   "alpha": 0.786,
+   "architecture": "cpu-avx512",
+   "attn_basis": "fitted",
+   "attn_eff": 0.0372,
+   "cells": 26,
+   "contended": true,
+   "device_class": "cpu-intel-6-173",
+   "device_type": "cpu",
+   "eff": 0.1379,
+   "err_max_pct": 54.1,
+   "err_median_pct": 9.6,
+   "family": "modernbert",
+   "floor_a_ms": 0.0,
+   "floor_b_ms": 11.4845,
+   "leave_one_out_pct": {
+    "Alibaba-NLP/gte-modernbert-base": [
+     11.9,
+     55.9
+    ],
+    "Alibaba-NLP/gte-reranker-modernbert-base": [
+     27.4,
+     39.1
+    ]
+   },
+   "models": [
+    "Alibaba-NLP/gte-modernbert-base",
+    "Alibaba-NLP/gte-reranker-modernbert-base"
+   ],
+   "precision": "float32",
+   "threads": 16
+  }
+ }
+}
