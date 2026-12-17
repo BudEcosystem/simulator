@@ -854,3 +854,20 @@ def test_taesd_file_by_family():
     assert plan.taesd_file("sd2") == "taesd"
     assert plan.taesd_file("sdxl") == "taesdxl"
     assert plan.taesd_file("flux") is None
+
+
+def test_attention_is_sage_only_where_measured():
+    """IG4.4 (FR-IG-23): SageAttention on an Ampere GPU for a measured family, the engine's flash default elsewhere;
+    the default sets no flag, so the pods of every other plan render as before."""
+    from llm_memory_calculator.diffusion_runtime import attention
+
+    sd15 = _facts("sd15")
+    ampere = _size(sd15, RTX3050, width=512, height=512, images_per_minute=2, target_seconds_per_image=60)
+    assert ampere.attention == attention.SAGE and "SageAttention" in ampere.attention_basis
+    assert ampere.engine_flags[-2:] == ["--attn-type", "sage"]
+    assert ampere.to_dict()["attention"] == "sage"
+    ada = _size(sd15, L40S, width=512, height=512, images_per_minute=2, target_seconds_per_image=60)
+    assert ada.attention == attention.AUTO and "--attn-type" not in ada.engine_flags
+    assert "not measured on Ada" in ada.attention_basis
+    with pytest.raises(ValueError):
+        attention.flags("fast")

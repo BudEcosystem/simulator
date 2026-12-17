@@ -54,7 +54,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..decision_runtime.plan import resolve_hardware
 from ..decision_runtime.precision import CPU
-from . import calibration, memory
+from . import attention, calibration, memory
 from .families import FAMILIES, DiffusionFacts
 
 #: the queue's utilisation ceiling (FRD §5.5.1)
@@ -164,6 +164,9 @@ class DiffusionPlan:
     schedulers: List[str] = field(default_factory=list)
     #: C14.1: the replica's load time, seconds (stored bytes read + quantized at load); None for a UNet plan
     load_seconds: Optional[int] = None
+    #: IG4.4 (FR-IG-23): the engine's ``--attn-type`` and why; ``auto`` (flash where supported) sets no flag
+    attention: str = attention.AUTO
+    attention_basis: str = ""
 
     @property
     def engine_flags(self) -> List[str]:
@@ -177,6 +180,7 @@ class DiffusionPlan:
             out += ["-t", str(self.threads)]
         if self.max_queued_requests:
             out += ["--max-queued-requests", str(self.max_queued_requests)]
+        out += attention.flags(self.attention)
         return out
 
     def t_image_at(self, steps: int) -> float:
@@ -425,6 +429,7 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
         plan.refused = why
         return
     plan.basis, plan.calibration = model.basis, model.key
+    plan.attention, plan.attention_basis = attention.choose(device, hardware, facts.time_family)
     if facts.dit:
         plan.threads = memory.GPU_DIT_LOAD_THREADS
     ctx, ctx_measured = calibration.ctx_mib(plan.device_class, plan.device_type)
