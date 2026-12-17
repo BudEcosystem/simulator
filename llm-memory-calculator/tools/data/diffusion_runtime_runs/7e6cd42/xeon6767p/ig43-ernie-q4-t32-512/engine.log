@@ -1,0 +1,9 @@
+[V]   load_dit: 4542.08 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 3475.00 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 164.43 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] ministral3.3b compute buffer size: 0.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 141.71 ms --- executor.cpp:22
+[V] ernie_image compute buffer size: 162.73 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 102.36 s --- executor.cpp:22
+[V] vae compute buffer size: 1664.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 16.18 s --- executor.cpp:22

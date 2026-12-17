@@ -159,6 +159,9 @@ class DiffusionPlan:
     #: the startup sampler and flow shift (``defaults.sampler``, ``defaults.flow_shift``); None leaves the engine's
     sampler: Optional[str] = None
     flow_shift: Optional[float] = None
+    #: IG4.3: the engine's ``--model-args`` and ``--extra-sample-args`` the family runs with (None: neither)
+    model_args: Optional[str] = None
+    sample_args: Optional[str] = None
     #: C13.2: the names a caller may pick (empty: none)
     samplers: List[str] = field(default_factory=list)
     schedulers: List[str] = field(default_factory=list)
@@ -304,6 +307,7 @@ def size(
         allow_taesd=allow_taesd, layout=facts.layout, components=dict(facts.engine_components),
         weight_type=facts.weight_type, sampler=facts.sampler, flow_shift=facts.flow_shift,
         samplers=list(facts.samplers), schedulers=list(facts.schedulers), load_seconds=load_seconds(facts),
+        model_args=facts.model_args, sample_args=facts.sample_args,
     )
     try:
         _size(plan, facts, device, threads)

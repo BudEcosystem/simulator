@@ -337,11 +337,12 @@ def test_ig3_level_factors_and_the_unet_ones_untouched():
     assert f("L40S_48GB_GPU", "flux2", "stream") == pytest.approx(1.76, abs=0.02)
     assert f("L40S_48GB_GPU", "qwenimage", "stream") == pytest.approx(2.375, abs=0.01)
     assert f("L40S_48GB_GPU", "flux1", "tiled") == pytest.approx(3.81 / 3.08, abs=0.01)
-    # a DiT without its own factor takes the largest DiT one; a UNet keeps the UNet ones
-    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(2.375, abs=0.01)
+    # a DiT without its own factor takes the largest DiT one (IG4.3: PixArt-Sigma at 3 GB, its whole DiT streamed,
+    # x3.87); a UNet keeps the UNet ones
+    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(3.873, abs=0.01)
     assert f("L40S_48GB_GPU", "sd1", "stream") == pytest.approx(2.205, abs=0.01)
     assert f("RTX3050_LAPTOP_GPU", "sdxl", "stream") == pytest.approx(2.205, abs=0.01)
-    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(2.375, abs=0.01)
+    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(3.873, abs=0.01)
     assert calibration.stream_resident_share("L40S_48GB_GPU", "flux1") == pytest.approx(0.34)
     assert calibration.stream_resident_share("L40S_48GB_GPU", "zimage") == pytest.approx(0.71)   # largest measured
 

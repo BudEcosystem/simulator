@@ -59,6 +59,38 @@ LEVELS = {
     "sd35l-q8-slice20200": "full", "sd35l-q8-slice11000": "evict",
     "qwen-q8-slice33800": "full", "qwen-q8-slice18000": "stream",
 }
+#: Bud spec 035 IG4.3 (FR-IG-22): the newer families on the L40S (``ig43-bench.py``, the Bud engine bud-v0.3.0-rc1+
+#: 7e6cd42), the same method and record shape as IG3's. The q4 GGUFs are q4_0, LongCat's q4_K_M
+IG43 = dict(
+    engine="7e6cd42", prefix="ig43",
+    source="spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)",
+    runs={
+        # the vendor's transformer is stored in fp32 (2,330 MiB held for 0.61B parameters); the run named f16 kept it
+        "pixart-f16": ("pixart", "f32"), "pixart-q8": ("pixart", "q8_0"),
+        # Solictous' "q5_0_akv" file keeps its attention and MLP projections at q6_k: most of its bytes are q6_k, the type
+        # budmodel and ``families`` name a GGUF by, so the entry is keyed q6_k for a plan to find it
+        "hidream-q5": ("hidream", "q6_k"),
+        "longcat-q8": ("longcat", "q8_0"), "longcat-q4": ("longcat", "q4_k"),
+        "ernie-q8": ("ernie", "q8_0"), "ernie-q4": ("ernie", "q4_0"),
+        "chroma-q8": ("chroma", "q8_0"), "chroma-q4": ("chroma", "q4_0"),
+        "boogu-q8": ("boogu", "q8_0"), "boogu-q4": ("boogu", "q4_0"),
+    },
+    # IG43_RESULTS "Smallest slice": what the engine did at each reduced slice, from its log
+    levels={
+        **{f"{m}-vae-tiling": "tiled" for m in ("pixart-f16", "pixart-q8", "hidream-q5", "longcat-q8", "longcat-q4",
+                                                "ernie-q8", "ernie-q4", "chroma-q8", "chroma-q4", "boogu-q8",
+                                                "boogu-q4")},
+        # the text encoder evicted after encoding, at the full time (within 2%)
+        "pixart-f16-slice6000": "evict", "longcat-q8-slice12000": "evict", "chroma-q8-slice12000": "evict",
+        "boogu-q8-slice15000": "evict",
+        # the DiT streamed (segmented execution): x2.0-2.4 (x3.0 HiDream-O1, x3.9 PixArt at 3 GB); ERNIE streams already at
+        # 10 GB (x1.7), since its DiT and Ministral encoder together outgrow the slice
+        "pixart-f16-slice3000": "stream", "hidream-q5-slice4000": "stream", "longcat-q8-slice7000": "stream",
+        "ernie-q8-slice10000": "stream", "ernie-q8-slice6000": "stream", "chroma-q8-slice7000": "stream",
+        "boogu-q8-slice9000": "stream",
+    },
+)
+IG3 = dict(engine=ENGINE, prefix="ig3", source=SOURCE, runs=RUNS, levels=LEVELS)
 _KEEP = re.compile(r"load_\w+: [\d.]+ MiB params|compute buffer size|available weight/compute budget|"
                    r"moved [\d.]+ MiB of weights|segmented execution|(encode_prompt|sample|vae_decode) completed in|"
                    r"commit [0-9a-f]+")
@@ -98,7 +130,9 @@ def _arg(args: List[str], flag: str) -> str:
     return args[args.index(flag) + 1]
 
 
-def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
+def convert(raw_path: str, logs: str, out_root: str, run_set: Dict[str, Any] = None) -> List[str]:
+    run_set = run_set or IG3
+    runs_map, levels, prefix = run_set["runs"], run_set["levels"], run_set["prefix"]
     records: Dict[str, Dict[str, Any]] = {}
     with open(raw_path) as f:
         for line in f:
@@ -109,9 +143,9 @@ def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
     written = []
     for name, r in sorted(records.items()):
         base = _base(name)
-        if base not in RUNS or (name != base and name not in LEVELS):
+        if base not in runs_map or (name != base and name not in levels):
             continue
-        family, precision = RUNS[base]
+        family, precision = runs_map[base]
         log_path = os.path.join(logs, f"{name}.log")
         if not os.path.isfile(log_path):
             raise SystemExit(f"no engine log for {name} at {log_path}")
@@ -131,7 +165,7 @@ def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
             split = len(mine) == len(ph["reqs"]) and all(_stage_s(q, "sample") > 0 for q in measured)
             size = int(ph["w"])
             run = {
-                "model": f"IG3 {name} ({r['model']})",
+                "model": f"{prefix.upper()} {name} ({r['model']})",
                 "family": family, "precision": precision, "width": size, "height": size, "steps": steps, "cfg": cfg,
                 "flags": list(r.get("extra") or []), "processes": 1, "threads": None, "clients": 1,
                 "slice_mib": r["slice_mib"], "gpu_mib_before": r.get("vram_before") or 0,
@@ -143,10 +177,10 @@ def convert(raw_path: str, logs: str, out_root: str) -> List[str]:
                     "decode_s": round(statistics.median(_stage_s(q, "vae_decode") for q in measured), 4),
                     "encode_s": round(statistics.median(_stage_s(q, "encode_prompt") for q in measured), 4),
                 } if split else None,
-                "level": LEVELS.get(name, "full"),
-                "source": SOURCE,
+                "level": levels.get(name, "full"),
+                "source": run_set["source"],
             }
-            cdir = os.path.join(out_root, ENGINE, DEVICE_DIR, f"ig3-{name}-{size}")
+            cdir = os.path.join(out_root, run_set["engine"], DEVICE_DIR, f"{prefix}-{name}-{size}")
             os.makedirs(cdir, exist_ok=True)
             with open(os.path.join(cdir, "run.json"), "w") as f:
                 json.dump(run, f, indent=2)
@@ -172,7 +206,16 @@ CPU_SETS = {
         "zimage8": ("zimage", "q8_0", 8, "Z-Image-Turbo GGUF q8_0 + Qwen3-4B q8_0"),
         "zimage4": ("zimage", "q4_k", 8, "Z-Image-Turbo GGUF q4_K + Qwen3-4B q8_0"),
     }),
+    # IG4.3 (``ig43-cpu-bench.py``, engine 7e6cd42): PixArt-Sigma from its diffusers transformer at --type q8_0, ERNIE
+    # Turbo from its GGUFs
+    "ig43": ("spikes/sdcpp/raw/ig43-xeon6767p.jsonl (pnap-infer, ig43-cpu-bench.py, 2026-12-17)", {
+        "pixart-q8": ("pixart", "q8_0", 20, "PixArt-Sigma XL 1024 --type q8_0 + T5-XXL q8_0", 4.5),
+        "ernie-q8": ("ernie", "q8_0", 8, "ERNIE-Image Turbo GGUF q8_0 + Ministral 3 3B q8_0", 1.0),
+        "ernie-q4": ("ernie", "q4_0", 8, "ERNIE-Image Turbo GGUF q4_0 + Ministral 3 3B q8_0", 1.0),
+    }),
 }
+#: the engine revision each CPU set ran (IG3/IG4 on 682da3a's runs directory)
+CPU_ENGINES = {"ig43": "7e6cd42"}
 
 
 def convert_cpu(raw_path: str, logs: str, out_root: str, run_set: str = "ig3") -> List[str]:
@@ -187,7 +230,9 @@ def convert_cpu(raw_path: str, logs: str, out_root: str, run_set: str = "ig3") -
         records = [json.loads(line) for line in f if line.strip()]
     source, runs = CPU_SETS[run_set]
     for r in records:
-        family, precision, steps, model = runs[r["name"].split("-")[0]]
+        key = re.sub(r"-t\d+$", "", r["name"]) if run_set == "ig43" else r["name"].split("-")[0]
+        family, precision, steps, model, *rest = runs[key]
+        cfg = rest[0] if rest else 1.0
         with open(os.path.join(logs, f"{r['name']}.log"), errors="replace") as f:
             lines = f.read().splitlines()
         start = next((i for i, line in enumerate(lines) if "preloaded model in" in line), -1) + 1
@@ -205,7 +250,7 @@ def convert_cpu(raw_path: str, logs: str, out_root: str, run_set: str = "ig3") -
             run = {
                 "model": f"{run_set.upper()} CPU {r['name']} ({model})",
                 "family": family, "precision": precision, "width": int(size), "height": int(size), "steps": steps,
-                "cfg": 1.0, "flags": [], "processes": 1, "threads": r["threads"], "clients": 1,
+                "cfg": cfg, "flags": [], "processes": 1, "threads": r["threads"], "clients": 1,
                 "load_s": r["load_s"], "secs": secs, "t_image_s": round(statistics.median(secs), 2),
                 "stages": {
                     "sample_s": round(statistics.median(_stage_s(q, "sample") for q in mine), 4),
@@ -218,7 +263,8 @@ def convert_cpu(raw_path: str, logs: str, out_root: str, run_set: str = "ig3") -
             if int(size) == max(int(k) for k in r["phases"]):
                 # the process's peak is the whole record's, reached at its largest size
                 run["ram"] = {"idle_anon_mib": r["idle_anon_mib"], "peak_anon_mib": r["peak_anon_mib"]}
-            cdir = os.path.join(out_root, ENGINE, CPU_DEVICE_DIR, f"{run_set}-{r['name']}-{size}")
+            cdir = os.path.join(out_root, CPU_ENGINES.get(run_set, ENGINE), CPU_DEVICE_DIR,
+                                f"{run_set}-{r['name']}-{size}")
             os.makedirs(cdir, exist_ok=True)
             with open(os.path.join(cdir, "run.json"), "w") as f:
                 json.dump(run, f, indent=2)
@@ -236,20 +282,23 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "data", "diffusion_runtime_runs"))
     ap.add_argument("--cpu", action="store_true", help="the raw file is ig3-cpu-pnap.jsonl (D-18 CPU runs)")
     ap.add_argument("--ig4-cpu", action="store_true", help="the raw file is ig4-cpu-pnap.jsonl (IG4.2 GGUF CPU runs)")
+    ap.add_argument("--ig43", action="store_true", help="the raw file is ig43-l40s.jsonl (IG4.3 families)")
+    ap.add_argument("--ig43-cpu", action="store_true", help="the raw file is ig43-xeon6767p.jsonl (IG4.3 CPU runs)")
     args = ap.parse_args(argv)
-    if args.cpu or args.ig4_cpu:
-        run_set = "ig4" if args.ig4_cpu else "ig3"
-        ddir = os.path.join(args.out, ENGINE, CPU_DEVICE_DIR)
+    if args.cpu or args.ig4_cpu or args.ig43_cpu:
+        run_set = "ig43" if args.ig43_cpu else "ig4" if args.ig4_cpu else "ig3"
+        ddir = os.path.join(args.out, CPU_ENGINES.get(run_set, ENGINE), CPU_DEVICE_DIR)
         for old in [d for d in os.listdir(ddir) if d.startswith(run_set + "-")] if os.path.isdir(ddir) else []:
             shutil.rmtree(os.path.join(ddir, old))
         written = convert_cpu(args.raw, args.logs, args.out, run_set)
         print(f"wrote {len(written)} {run_set.upper()} CPU runs under {ddir}")
         return 0
-    ddir = os.path.join(args.out, ENGINE, DEVICE_DIR)
-    for old in [d for d in os.listdir(ddir) if d.startswith("ig3-")] if os.path.isdir(ddir) else []:
+    run_set = IG43 if args.ig43 else IG3
+    ddir = os.path.join(args.out, run_set["engine"], DEVICE_DIR)
+    for old in [d for d in os.listdir(ddir) if d.startswith(run_set["prefix"] + "-")] if os.path.isdir(ddir) else []:
         shutil.rmtree(os.path.join(ddir, old))
-    written = convert(args.raw, args.logs, args.out)
-    print(f"wrote {len(written)} IG3 runs under {ddir}")
+    written = convert(args.raw, args.logs, args.out, run_set)
+    print(f"wrote {len(written)} {run_set['prefix'].upper()} runs under {ddir}")
     return 0
 
 

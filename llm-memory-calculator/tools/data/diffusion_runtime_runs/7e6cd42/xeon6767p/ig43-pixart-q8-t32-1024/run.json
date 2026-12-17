@@ -1,0 +1,29 @@
+{
+  "model": "IG43 CPU pixart-q8-t32 (PixArt-Sigma XL 1024 --type q8_0 + T5-XXL q8_0)",
+  "family": "pixart",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 4.5,
+  "flags": [],
+  "processes": 1,
+  "threads": 32,
+  "clients": 1,
+  "load_s": 10.02,
+  "secs": [
+    294.47
+  ],
+  "t_image_s": 294.47,
+  "stages": {
+    "sample_s": 234.88,
+    "decode_s": 49.53,
+    "encode_s": 9.81
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-xeon6767p.jsonl (pnap-infer, ig43-cpu-bench.py, 2026-12-17)",
+  "ram": {
+    "idle_anon_mib": 5733,
+    "peak_anon_mib": 12493
+  }
+}

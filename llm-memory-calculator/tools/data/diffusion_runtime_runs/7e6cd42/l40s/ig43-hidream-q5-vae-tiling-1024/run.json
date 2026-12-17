@@ -1,0 +1,33 @@
+{
+  "model": "IG43 hidream-q5-vae-tiling (hidream-q5)",
+  "family": "hidream",
+  "precision": "q6_k",
+  "width": 1024,
+  "height": 1024,
+  "steps": 28,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 6618,
+  "gpu_mib_held": 6389,
+  "ram_peak_mib": 923,
+  "secs": [
+    9.5,
+    9.35,
+    9.42
+  ],
+  "t_image_s": 9.38,
+  "stages": {
+    "sample_s": 8.94,
+    "decode_s": 0.021,
+    "encode_s": 0.0001
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

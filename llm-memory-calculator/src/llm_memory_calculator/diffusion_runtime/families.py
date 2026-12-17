@@ -58,11 +58,17 @@ VAE_SD4 = "sd-4ch"
 #: the 16-channel KL VAE of FLUX.1, Z-Image and SD3.5 (the FLUX ``ae``), FLUX.2's 32-channel VAE, and Qwen Image's Wan
 #: VAE (spikes/sdcpp/IG3_RESULTS.md: 704 / 704 / 578 MiB per 512^2, linear in pixels)
 VAE_FLUX16, VAE_FLUX2, VAE_WAN = "flux-16ch", "flux2-32ch", "wan"
+#: IG4.3: HiDream-O1 denoises in pixel space and has no VAE (its decode stage holds 0 MiB and runs in ~2 ms)
+VAE_NONE = "none"
 
 #: the engine flags a DiT component loads by (CONTRACTS C14.1)
 FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE = (
     "diffusion_model", "clip_l", "clip_g", "t5xxl", "llm", "vae")
-ENGINE_FLAGS = (FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE)
+#: IG4.3: one bundled file holding every component (HiDream-O1), loaded by ``--model``
+FLAG_MODEL = "model"
+ENGINE_FLAGS = (FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE, FLAG_MODEL)
+#: the flags that load a model's denoiser (a plan names one of them)
+DENOISER_FLAGS = (FLAG_DIT, FLAG_MODEL)
 #: the load-time quantization a DiT plan sets (``--type``, D-17)
 Q8_0 = "q8_0"
 #: q8_0: 32 elements in 34 bytes (a 16-bit scale and 32 int8 values)
@@ -156,6 +162,10 @@ class Family:
     profile_required: bool = False
     #: names (repository ids) refused outright, with the reason: (pattern, reason)
     refuse: Tuple[Tuple[str, str], ...] = ()
+    #: IG4.3: the engine's ``--model-args`` and ``--extra-sample-args`` (``key=value,...``) the family runs with
+    #: (Chroma: ``chroma_use_dit_mask=false``; HiDream-O1 Dev: its noise scale); None sets neither
+    model_args: Optional[str] = None
+    sample_args: Optional[str] = None
 
 
 _UNET = Component("unet", DENOISER, ("model.diffusion_model.",))
@@ -169,11 +179,15 @@ _FLUX1_DEV = ("FLUX.1-dev is released under a non-commercial licence and is not 
 def _dit_family(name: str, pipelines: Tuple[str, ...], encoders: Tuple[Component, ...], vae_kind: str,
                 **kw) -> "Family":
     """A DiT family: GPU-only (IG3_RESULTS: no CPU run), no edits yet, q8_0 at load, Euler by default, a profile
-    required. Steps, cfg and size are the profile's (``PROFILES``); the family's own are placeholders."""
+    required. Steps, cfg and size are the profile's (``PROFILES``); the family's own are placeholders. ``components``
+    replaces the DiT + encoders + VAE layout (HiDream-O1's one bundled file)."""
+    components = kw.pop("components", None) or (_DIT,) + encoders + (_DIT_VAE,)
+    defaults = dict(sampler="euler", samplers=FLOW_SAMPLERS, schedulers=FLOW_SCHEDULERS)
+    defaults.update({k: kw.pop(k) for k in list(kw) if k in defaults})
     return Family(
-        name, pipelines, 0, (_DIT,) + encoders + (_DIT_VAE,), vae_kind, default_steps=0, default_cfg=1.0,
-        base_size=1024, cpu_ok=False, edit_ok=False, dit=True, weight_type=Q8_0, sampler="euler",
-        samplers=FLOW_SAMPLERS, schedulers=FLOW_SCHEDULERS, profile_required=True, **kw,
+        name, pipelines, 0, components, vae_kind, default_steps=0, default_cfg=1.0,
+        base_size=1024, cpu_ok=False, edit_ok=False, dit=True, weight_type=Q8_0, profile_required=True,
+        **defaults, **kw,
     )
 
 FAMILIES: Dict[str, Family] = {
@@ -226,6 +240,42 @@ FAMILIES: Dict[str, Family] = {
         refuse=((r"turbo",
                  "SD3.5 Large Turbo is not an admitted IG3 profile (spec 035 D-16: SD3.5 medium and large)"),),
     ),
+    # IG4.3 (FR-IG-22; spikes/sdcpp/IG43_RESULTS.md "Args that work"): each measured on the L40S, the RTX 3060 and
+    # (PixArt, ERNIE) the Xeon 6767P before a plan may use it. PixArt-Sigma: a T5-XXL encoder and SDXL's 4-channel
+    # VAE, an EPS model that Euler samples on the engine's discrete schedule
+    "pixart": _dit_family(
+        "pixart", ("PixArtSigmaPipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_T5XXL),),
+        VAE_SD4, auto_scheduler="discrete",
+    ),
+    # LongCat Image: FLUX.1's layout on Qwen2.5-VL-7B states, run at the model card's flow shift 3
+    "longcat": _dit_family(
+        "longcat", ("LongCatImagePipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_LLM),),
+        VAE_FLUX16, auto_scheduler="discrete", flow_shift=3.0,
+    ),
+    # ERNIE-Image: Ministral 3 3B and the FLUX.2 VAE
+    "ernie": _dit_family(
+        "ernie", ("ErnieImagePipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_LLM),),
+        VAE_FLUX2, auto_scheduler="discrete",
+    ),
+    # Chroma: FLUX.1-schnell derived, T5-XXL alone. sd.cpp's DiT mask is off, as the engine doc runs it: with it the
+    # padded T5 tokens are masked out and the images lose detail
+    "chroma": _dit_family(
+        "chroma", ("ChromaPipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_T5XXL),),
+        VAE_FLUX16, auto_scheduler="discrete", model_args="chroma_use_dit_mask=false",
+    ),
+    # Boogu Image Base: Qwen3-VL-8B and the FLUX.1 VAE. Its Turbo and Edit variants were not measured
+    "boogu": _dit_family(
+        "boogu", ("BooguImagePipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_LLM),),
+        VAE_FLUX16, auto_scheduler="discrete",
+        refuse=((r"turbo|edit", "Boogu Image Turbo and Edit are not measured IG4.3 profiles: Boogu Image Base is"),),
+    ),
+    # HiDream-O1 Dev: one GGUF holding the DiT, its language model and a pixel-space decoder (--model), sampled with
+    # LCM at the engine doc's noise scale; there is no VAE and no diffusers pipeline
+    "hidream": _dit_family(
+        "hidream", (), (), VAE_NONE, components=(Component("transformer", DENOISER, (), FLAG_MODEL),),
+        sampler="lcm", samplers=("lcm",), auto_scheduler="discrete",
+        sample_args="noise_scale_start=7.5,noise_scale_end=7.5,noise_clip_std=2.5",
+    ),
 }
 
 #: the DiT families (layout ``components``)
@@ -272,6 +322,20 @@ PROFILES: Dict[str, Profile] = {
     # cfg 3.5 is the model card's (D-16): the sd.cpp doc's 4.5 over-saturates
     "sd35-large": Profile("sd35-large", ("sd3",), r"3\.?5[-_]?large", 28, 3.5, 1024, False, edit_ok=False,
                           calibration_family="sd3-large", params_range=(5_000_000_000, 10**12)),
+    # IG4.3 (IG43_RESULTS "Recommended family profiles"). PixArt-Sigma and ERNIE-Image Turbo were measured on the Xeon
+    # 6767P (q8_0, 32 threads, 1024^2: 294 s and 464 s, beside Z-Image-Turbo's 358 s), so offered on CPUs (D-12)
+    "pixart-sigma": Profile("pixart-sigma", ("pixart",), r"pixart[-_]?sigma", 20, 4.5, 1024, True, edit_ok=False,
+                            params_range=(0, 10**12)),
+    "ernie-image-turbo": Profile("ernie-image-turbo", ("ernie",), r"ernie[-_]?image[-_]?turbo", 8, 1.0, 1024, True,
+                                 edit_ok=False),
+    "longcat-image": Profile("longcat-image", ("longcat",), r"longcat", 20, 5.0, 1024, False, edit_ok=False,
+                             params_range=(0, 10**12)),
+    "chroma1-hd": Profile("chroma1-hd", ("chroma",), r"chroma", 20, 4.0, 1024, False, edit_ok=False,
+                          params_range=(0, 10**12)),
+    "boogu-image-base": Profile("boogu-image-base", ("boogu",), r"boogu", 20, 7.0, 1024, False, edit_ok=False,
+                                params_range=(0, 10**12)),
+    "hidream-o1-dev": Profile("hidream-o1-dev", ("hidream",), r"hidream[-_]?o1", 28, 1.0, 1024, False,
+                              edit_ok=False),
 }
 
 #: calibration family -> family, where a profile times apart from its family
@@ -328,6 +392,9 @@ class DiffusionFacts:
     #: C13.2: what a caller may pick (empty: nothing)
     samplers: Tuple[str, ...] = ()
     schedulers: Tuple[str, ...] = ()
+    #: IG4.3: the engine's ``--model-args`` and ``--extra-sample-args`` (``Family.model_args``)
+    model_args: Optional[str] = None
+    sample_args: Optional[str] = None
 
     @property
     def family_spec(self) -> "Family":
@@ -723,7 +790,8 @@ def _with_defaults(facts: DiffusionFacts, name: str, profile: Optional[str]) -> 
     den = [c for c in facts.components if c.role == DENOISER]
     stored_q = fam.dit and bool(den) and den[0].dtype not in _FLOAT_TYPES and den[0].converted_bytes == 0
     ig3 = dict(weight_type=None if stored_q else fam.weight_type, sampler=fam.sampler, flow_shift=fam.flow_shift,
-               samplers=tuple(fam.samplers), schedulers=tuple(fam.schedulers))
+               samplers=tuple(fam.samplers), schedulers=tuple(fam.schedulers), model_args=fam.model_args,
+               sample_args=fam.sample_args)
     if p is None:
         if fam.profile_required:
             admitted = ", ".join(k for k, v in PROFILES.items() if facts.family in v.families)

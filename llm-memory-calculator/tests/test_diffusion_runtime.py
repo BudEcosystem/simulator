@@ -21,7 +21,7 @@ from llm_memory_calculator.diffusion_runtime import calibration, families, memor
 HERE = os.path.dirname(__file__)
 FIX = os.path.join(HERE, "fixtures", "diffusion_runtime")
 RUNS = os.path.join(HERE, "..", "tools", "data", "diffusion_runtime_runs")
-ENGINES = ["682da3a", "master-vulkan-2026-12-08", "master-vulkan-2026-12-02", "e637c7b"]
+ENGINES = ["682da3a", "7e6cd42", "master-vulkan-2026-12-08", "master-vulkan-2026-12-02", "e637c7b"]
 
 L40S = {"type": "cuda", "name": "NVIDIA L40S", "mem_per_GPU_in_GB": 46}
 RTX3050 = {"type": "cuda", "name": "NVIDIA GeForce RTX 3050 Laptop GPU", "mem_per_GPU_in_GB": 4}
@@ -134,7 +134,8 @@ def test_precision_profile_and_cpu_eligibility():
     assert dr.facts(os.path.join(FIX, "sd15"), profile="lcm").default_steps == 4
     with pytest.raises(dr.FamilyError):
         dr.facts(os.path.join(FIX, "sd15"), profile="sd-turbo")
-    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3"}
+    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3",
+                                "pixart", "longcat", "ernie", "chroma", "boogu", "hidream"}
     assert not any(f.cpu_ok for f in dr.FAMILIES.values())
 
 

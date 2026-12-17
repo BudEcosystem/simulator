@@ -1,0 +1,32 @@
+{
+  "model": "IG43 pixart-q8 (pixart-q8)",
+  "family": "pixart",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 4.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 6705,
+  "gpu_mib_held": 6001,
+  "ram_peak_mib": 988,
+  "secs": [
+    1.76,
+    1.72,
+    1.74,
+    1.75
+  ],
+  "t_image_s": 1.74,
+  "stages": {
+    "sample_s": 1.59,
+    "decode_s": 0.0814,
+    "encode_s": 0.0014
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

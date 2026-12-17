@@ -1,0 +1,11 @@
+[V]   load_dit: 642.33 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V]   load_vae: 157.81 MiB params, compute CPU, params CPU --- run_plan.cpp:85
+[V] t5 compute buffer size: 297.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 4.76 s --- executor.cpp:22
+[V] t5 compute buffer size: 297.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 4.91 s --- executor.cpp:22
+[V] pixart compute buffer size: 39.57 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 46.92 s --- executor.cpp:22
+[V] vae compute buffer size: 1664.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 15.40 s --- executor.cpp:22

@@ -66,7 +66,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from . import calibration
-from .families import DECODE, DENOISE, ENCODE, DiffusionFacts
+from .families import DECODE, DENOISE, ENCODE, VAE_NONE, DiffusionFacts
 
 MIB = 2**20
 GIB = 2**30
@@ -180,7 +180,9 @@ def _unet_coeff(family: str, mode: str, table: Mapping[str, Any]) -> Tuple[Optio
 
 def vae_buffer_mib(vae_kind: str, width: int, height: int, *, tiled: bool = False, kind: str = "cuda") -> float:
     """The VAE decode buffer, MiB: linear in pixels, or the constant tile buffer with ``--vae-tiling`` (never more
-    than the untiled one)."""
+    than the untiled one). A model without a VAE (HiDream-O1, pixel space) decodes with no buffer."""
+    if vae_kind == VAE_NONE:
+        return 0.0
     table = calibration.buffers(kind)
     own = table.get("vae_mib_per_512sq") or {}
     per = own.get(vae_kind)

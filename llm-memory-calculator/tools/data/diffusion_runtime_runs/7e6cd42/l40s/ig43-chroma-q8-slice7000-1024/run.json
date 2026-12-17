@@ -1,0 +1,31 @@
+{
+  "model": "IG43 chroma-q8-slice7000 (chroma-q8)",
+  "family": "chroma",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 4.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 7000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 6515,
+  "gpu_mib_held": 3634,
+  "ram_peak_mib": 11958,
+  "secs": [
+    66.91,
+    66.94,
+    71.89
+  ],
+  "t_image_s": 69.41,
+  "stages": {
+    "sample_s": 68.755,
+    "decode_s": 0.3961,
+    "encode_s": 0.0015
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

@@ -1,0 +1,32 @@
+{
+  "model": "IG43 chroma-q4 (chroma-q4)",
+  "family": "chroma",
+  "precision": "q4_0",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 4.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 11244,
+  "gpu_mib_held": 10540,
+  "ram_peak_mib": 1558,
+  "secs": [
+    9.89,
+    9.92,
+    9.92,
+    9.92
+  ],
+  "t_image_s": 9.92,
+  "stages": {
+    "sample_s": 9.76,
+    "decode_s": 0.083,
+    "encode_s": 0.0014
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}
