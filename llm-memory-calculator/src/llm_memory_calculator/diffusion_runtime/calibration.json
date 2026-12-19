@@ -28,6 +28,7 @@
         "llada/nocfg": 240.63,
         "longcat/cfg": 308.75,
         "mage/nocfg": 119.13,
+        "ming/nocfg": 135.05,
         "minimaxh3/nocfg": 51.06,
         "minit2i/cfg": 35.13,
         "moss/cfg": 148.57,
@@ -139,6 +140,10 @@
           "mage/nocfg": [
             118.66,
             119.13
+          ],
+          "ming/nocfg": [
+            132.66,
+            135.05
           ],
           "minimaxh3/nocfg": [
             47.9,
@@ -434,6 +439,11 @@
       "dit": 3968.54,
       "text_encoder": 4076.43,
       "vae": 263.88
+    },
+    "ming/i8": {
+      "dit": 5892.51,
+      "text_encoder": 33008.48,
+      "vae": 242.11
     },
     "minimaxh3/i8": {
       "dit": 20091.68,
@@ -2619,6 +2629,54 @@
           ],
           "engine": "7e6cd42",
           "config": "ig43b-mage-i8vae-tiling-1024"
+        }
+      ],
+      "engines": [
+        "7e6cd42"
+      ]
+    },
+    "L40S_48GB_GPU/ming/i8": {
+      "device_class": "L40S_48GB_GPU",
+      "device_type": "cuda",
+      "architecture": "ADA_LOVELACE",
+      "flops": 362,
+      "family": "ming",
+      "precision": "i8",
+      "threads": null,
+      "t_encode_s": 0.2129,
+      "eval": {
+        "a": 0.073033,
+        "b": 0.9337
+      },
+      "decode": {
+        "a": 0.0907,
+        "b": 1.1383
+      },
+      "decode_basis": "stage split: ig43b-ming-i8-1024@7e6cd42, ig43b-ming-i8-512@7e6cd42",
+      "points": [
+        {
+          "width": 512,
+          "height": 512,
+          "steps": 12,
+          "cfg": 1.0,
+          "t_image_s": 1.18,
+          "level": "full",
+          "t_full_s": 1.18,
+          "flags": [],
+          "engine": "7e6cd42",
+          "config": "ig43b-ming-i8-512"
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "steps": 12,
+          "cfg": 1.0,
+          "t_image_s": 3.85,
+          "level": "full",
+          "t_full_s": 3.85,
+          "flags": [],
+          "engine": "7e6cd42",
+          "config": "ig43b-ming-i8-1024"
         }
       ],
       "engines": [

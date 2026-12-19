@@ -76,7 +76,7 @@ DENOISER_STAGES = ("unet", "flux", "z_image", "mmdit", "qwen_image",
                    "pixart", "ernie_image", "boogu_image", "hidream_o1",
                    # IG4.3 round 2 (Ovis-Image, FLUX.1-dev and Chroma1-Radiance run as ``flux``; P-H3 as ``minimax_h3``)
                    "qwen_image_2_1", "krea2", "flux3", "MOSS-Image", "fibo2", "lens", "MiniT2I", "mage_flow", "anima",
-                   "Iris-3B", "ideogram4_6", "z_image_l2p", "minimax_h3", "llada_image", "Nucleus-Image")
+                   "Iris-3B", "ideogram4_6", "z_image_l2p", "minimax_h3", "llada_image", "Nucleus-Image", "ming_image")
 VAE_STAGES = ("vae", "wan_vae", "mage_vae", "p_h3_image_vae", "minimax_h3_image_vae")
 
 

@@ -127,6 +127,8 @@ def test_sd35_is_one_bundled_file():
 def test_each_family_plans_on_the_l40s_at_its_measured_time_and_never_below_its_peak(family):
     if not _measured(family):
         pytest.skip(f"{family}: no L40S run imported")
+    if family == "ming":
+        pytest.skip("Ming plans evict on the 46 GB L40S: see test_ming_plans_conservatively_on_the_l40s")
     size = PROFILES[family][3]
     run = _runs()[f"{RUN[family]}-{size}"]
     p = dr.size(_facts(family), L40S, GPU_WORKLOAD)
@@ -231,3 +233,21 @@ def test_a_run_whose_requests_failed_is_not_imported():
     failed = {"phases": [{"label": "load", "median_s": None}, {"label": "s1024", "median_s": None}]}
     served = {"phases": [{"label": "load", "median_s": 12.0}, {"label": "s1024", "median_s": 2.8}]}
     assert not imp._served(failed) and imp._served(served)
+
+
+def test_ming_plans_conservatively_on_the_l40s():
+    """Ming-Image ran at full on the L40S (37.4 GB peak, 3.85 s at 1024²).
+
+    Its BF16 Ling encoder file (34,979 MiB) is counted in full where the engine loads 33,008 MiB, so the planned
+    full peak (43.8 GB, plus headroom) passes the 46 GB card: the plan evicts the encoder instead. It is slower than
+    measured, never faster, and covers the measured peak.
+    """
+    if not _measured("ming"):
+        pytest.skip("ming: no L40S run imported")
+    run = _runs()[f"{RUN['ming']}-1024"]
+    p = dr.size(_facts("ming"), L40S, GPU_WORKLOAD)
+    assert not p.refused and p.level == "evict"
+    assert run["t_image_s"] <= p.t_image_s <= run["t_image_s"] * 1.25
+    full = dr.size(_facts("ming"), dict(L40S, mem_per_GPU_in_GB=48), GPU_WORKLOAD)
+    assert full.level == "full" and full.t_image_s == pytest.approx(run["t_image_s"], rel=0.02)
+    assert run["gpu_mib_peak"] <= full.peak_vram_mib <= run["gpu_mib_peak"] * 1.2
