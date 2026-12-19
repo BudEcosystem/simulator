@@ -1,0 +1,31 @@
+{
+  "model": "IG43B radiance-q8-slice11000 (radiance-q8)",
+  "family": "radiance",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 4.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 11000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 10512,
+  "gpu_mib_held": 2415,
+  "ram_peak_mib": 14488,
+  "secs": [
+    86.82,
+    83.33,
+    82.09
+  ],
+  "t_image_s": 82.71,
+  "stages": {
+    "sample_s": 82.25,
+    "decode_s": 0.0184,
+    "encode_s": 0.0068
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

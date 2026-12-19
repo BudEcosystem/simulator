@@ -135,7 +135,11 @@ def test_precision_profile_and_cpu_eligibility():
     with pytest.raises(dr.FamilyError):
         dr.facts(os.path.join(FIX, "sd15"), profile="sd-turbo")
     assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3",
-                                "pixart", "longcat", "ernie", "chroma", "boogu", "hidream"}
+                                "pixart", "longcat", "ernie", "chroma", "boogu", "hidream",
+                                # IG4.3 round 2
+                                "flux1dev", "ovis", "qwenimage21", "krea2", "sd35", "flux3", "moss", "fibo2", "lens",
+                                "radiance", "l2p", "minit2i", "ph3", "minimaxh3", "anima", "mage", "ideogram4", "llada",
+                                "ming", "iris", "nucleus"}
     assert not any(f.cpu_ok for f in dr.FAMILIES.values())
 
 

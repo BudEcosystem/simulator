@@ -1,0 +1,44 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 3968.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 263.88 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] mage_flow compute buffer size: 119.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_flow compute buffer size: 1.63 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 170.10 ms --- executor.cpp:22
+[V] mage_vae compute buffer size: 261.06 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_vae compute buffer size: 0.56 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 33.23 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 3968.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 263.88 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] mage_flow compute buffer size: 119.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_flow compute buffer size: 1.63 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 161.30 ms --- executor.cpp:22
+[V] mage_vae compute buffer size: 261.06 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_vae compute buffer size: 0.56 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 30.44 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 3968.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 263.88 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] mage_flow compute buffer size: 119.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_flow compute buffer size: 1.63 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 161.06 ms --- executor.cpp:22
+[V] mage_vae compute buffer size: 261.06 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_vae compute buffer size: 0.56 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 30.36 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 3968.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 263.88 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.04 ms --- executor.cpp:22
+[V] mage_flow compute buffer size: 119.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_flow compute buffer size: 1.63 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 158.19 ms --- executor.cpp:22
+[V] mage_vae compute buffer size: 261.06 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] mage_vae compute buffer size: 0.56 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 29.67 ms --- executor.cpp:22

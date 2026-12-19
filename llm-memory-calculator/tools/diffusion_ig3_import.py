@@ -35,7 +35,10 @@ import re
 import shutil
 import statistics
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from diffusion_calibration import DENOISER_STAGES  # noqa: E402
 
 ENGINE = "682da3a"
 DEVICE_DIR = "l40s"
@@ -91,6 +94,42 @@ IG43 = dict(
     },
 )
 IG3 = dict(engine=ENGINE, prefix="ig3", source=SOURCE, runs=RUNS, levels=LEVELS)
+#: IG4.3 round 2 (owner 2026-12-18; ``ig43b-run.py`` driving ``ig43-bench.py``, engine 7e6cd42): one quantization
+#: per family at the full slice, VAE tiling, and two reduced slices the driver picked from the full run's peak. A
+#: slice's level is read from its engine log: segmented execution is the DiT streamed, else the encoder evicted
+IG43B = dict(
+    engine="7e6cd42", prefix="ig43b", levels_from_log=True,
+    source="spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)",
+    runs={
+        "ovis-q8": ("ovis", "q8_0"), "qwen21-q8": ("qwenimage21", "q8_0"), "krea2-q8": ("krea2", "q8_0"),
+        "flux1dev-q8": ("flux1dev", "q8_0"), "sd35-fp8": ("sd35", "f8_e4m3"), "flux3-q8": ("flux3", "q8_0"),
+        "moss-q8": ("moss", "q8_0"), "fibo2-i8": ("fibo2", "i8"), "lens-bf16": ("lens", "bf16"),
+        "radiance-q8": ("radiance", "q8_0"), "l2p-bf16": ("l2p", "bf16"), "minit2i-f32": ("minit2i", "f32"),
+        "ph3-i8": ("ph3", "i8"), "minimax-i8": ("minimaxh3", "i8"), "anima-bf16": ("anima", "bf16"),
+        "mage-i8": ("mage", "i8"), "ideogram-q8": ("ideogram4", "q8_0"), "llada-q8": ("llada", "q8_0"),
+        "ming-i8": ("ming", "i8"), "iris-f32": ("iris", "f32"), "nucleus-q8": ("nucleus", "q8_0"),
+    },
+    levels={},
+)
+
+
+def _level(run_set: Dict[str, Any], name: str, log_lines: List[str]) -> Optional[str]:
+    """A run's memory level: the run set's table, or (round 2) read from the engine log."""
+    if name in run_set["levels"]:
+        return run_set["levels"][name]
+    if not run_set.get("levels_from_log"):
+        return None
+    if name.endswith("vae-tiling"):
+        return "tiled"
+    if re.search(r"-slice\d+$", name):
+        # only a denoiser run in segments is streaming: LLaDA's 17 GB text encoder runs in segments at 12 GB while
+        # its DiT stays resident (an evict-level run at full speed)
+        split = {m.group(1) for m in map(_SEGMENTED.search, log_lines) if m}
+        return "stream" if split & set(DENOISER_STAGES) else "evict"
+    return "full"
+
+
+_SEGMENTED = re.compile(r"\] ([\w.-]+) segmented execution")
 _KEEP = re.compile(r"load_\w+: [\d.]+ MiB params|compute buffer size|available weight/compute budget|"
                    r"moved [\d.]+ MiB of weights|segmented execution|(encode_prompt|sample|vae_decode) completed in|"
                    r"commit [0-9a-f]+")
@@ -98,21 +137,30 @@ _STAGE = re.compile(r"\[I\] (encode_prompt|sample|vae_decode) completed in ([\d.
 
 
 def _base(name: str) -> str:
-    for suffix in ("-vae-tiling",):
+    # IG4.3 round 2's bench names its tiled run ``<model>vae-tiling`` (no hyphen)
+    for suffix in ("-vae-tiling", "vae-tiling"):
         if name.endswith(suffix):
             return name[: -len(suffix)]
     return re.sub(r"-slice\d+$", "", name)
 
 
+def _served(record: Dict[str, Any]) -> bool:
+    """Every timed phase answered (Ming-Image's first round-2 attempt loaded nothing and answered HTTP 500)."""
+    timed = [p for p in record["phases"] if p.get("label") not in ("load", "idle")]
+    return bool(timed) and all(p.get("median_s") is not None for p in timed)
+
+
 def split_requests(lines: List[str]) -> List[List[str]]:
-    """The log's lines per request: everything up to and including each ``vae_decode completed``."""
+    """The log's lines per request: everything up to and including each ``vae_decode completed`` (a pixel-space
+    family without a VAE, such as Iris or MiniT2I, logs none: there a request ends at ``sample completed``)."""
+    end = "vae_decode completed in" if any("vae_decode completed in" in raw for raw in lines) else "sample completed in"
     reqs: List[List[str]] = [[]]
     for raw in lines:
         for line in raw.replace("\r", "\n").replace("\x1b[K", "\n").split("\n"):
             if not line.strip():
                 continue
             reqs[-1].append(line)
-            if "vae_decode completed in" in line:
+            if end in line:
                 reqs.append([])
     return [r for r in reqs if r]
 
@@ -138,19 +186,24 @@ def convert(raw_path: str, logs: str, out_root: str, run_set: Dict[str, Any] = N
         for line in f:
             if line.strip():
                 r = json.loads(line)
-                if r.get("phases") and not r.get("error"):
+                if r.get("phases") and not r.get("error") and _served(r):
                     records[r["name"]] = r                 # a rerun replaces an earlier attempt
     written = []
     for name, r in sorted(records.items()):
         base = _base(name)
-        if base not in runs_map or (name != base and name not in levels):
+        if base not in runs_map or (name != base and name not in levels and not run_set.get("levels_from_log")):
             continue
         family, precision = runs_map[base]
         log_path = os.path.join(logs, f"{name}.log")
         if not os.path.isfile(log_path):
             raise SystemExit(f"no engine log for {name} at {log_path}")
         with open(log_path, errors="replace") as f:
-            reqs = split_requests(f.read().splitlines())
+            log_lines = f.read().splitlines()
+        reqs = split_requests(log_lines)
+        level = _level(run_set, name, log_lines) or "full"
+        full = records.get(base)
+        if level == "evict" and full and r.get("slice_mib") and r["slice_mib"] >= (full.get("vram_max_all") or 1e12):
+            level = "full"          # a slice above the full run's peak held everything (Anima at 9 GB, MiniT2I at 3)
         steps, cfg = int(_arg(r["args"], "--steps")), float(_arg(r["args"], "--cfg-scale"))
         idle = next((p for p in r["phases"] if p["label"] == "idle"), None)
         i = 0
@@ -177,7 +230,7 @@ def convert(raw_path: str, logs: str, out_root: str, run_set: Dict[str, Any] = N
                     "decode_s": round(statistics.median(_stage_s(q, "vae_decode") for q in measured), 4),
                     "encode_s": round(statistics.median(_stage_s(q, "encode_prompt") for q in measured), 4),
                 } if split else None,
-                "level": levels.get(name, "full"),
+                "level": level,
                 "source": run_set["source"],
             }
             cdir = os.path.join(out_root, run_set["engine"], DEVICE_DIR, f"{prefix}-{name}-{size}")
@@ -283,6 +336,7 @@ def main(argv=None) -> int:
     ap.add_argument("--cpu", action="store_true", help="the raw file is ig3-cpu-pnap.jsonl (D-18 CPU runs)")
     ap.add_argument("--ig4-cpu", action="store_true", help="the raw file is ig4-cpu-pnap.jsonl (IG4.2 GGUF CPU runs)")
     ap.add_argument("--ig43", action="store_true", help="the raw file is ig43-l40s.jsonl (IG4.3 families)")
+    ap.add_argument("--ig43b", action="store_true", help="the raw file is ig43-l40s-r2.jsonl (IG4.3 round 2)")
     ap.add_argument("--ig43-cpu", action="store_true", help="the raw file is ig43-xeon6767p.jsonl (IG4.3 CPU runs)")
     args = ap.parse_args(argv)
     if args.cpu or args.ig4_cpu or args.ig43_cpu:
@@ -293,7 +347,7 @@ def main(argv=None) -> int:
         written = convert_cpu(args.raw, args.logs, args.out, run_set)
         print(f"wrote {len(written)} {run_set.upper()} CPU runs under {ddir}")
         return 0
-    run_set = IG43 if args.ig43 else IG3
+    run_set = IG43B if args.ig43b else IG43 if args.ig43 else IG3
     ddir = os.path.join(args.out, run_set["engine"], DEVICE_DIR)
     for old in [d for d in os.listdir(ddir) if d.startswith(run_set["prefix"] + "-")] if os.path.isdir(ddir) else []:
         shutil.rmtree(os.path.join(ddir, old))

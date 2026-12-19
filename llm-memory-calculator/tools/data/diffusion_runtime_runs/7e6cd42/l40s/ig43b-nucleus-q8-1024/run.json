@@ -1,0 +1,32 @@
+{
+  "model": "IG43B nucleus-q8 (nucleus-q8)",
+  "family": "nucleus",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 24,
+  "cfg": 4.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 26333,
+  "gpu_mib_held": 24025,
+  "ram_peak_mib": 1630,
+  "secs": [
+    61.67,
+    46.54,
+    46.59,
+    47.39
+  ],
+  "t_image_s": 46.59,
+  "stages": {
+    "sample_s": 46.03,
+    "decode_s": 0.4137,
+    "encode_s": 0.0004
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

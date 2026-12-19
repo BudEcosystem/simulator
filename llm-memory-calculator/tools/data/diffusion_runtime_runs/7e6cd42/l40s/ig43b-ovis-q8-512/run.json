@@ -1,0 +1,32 @@
+{
+  "model": "IG43B ovis-q8 (ovis-q8)",
+  "family": "ovis",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 5.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 11628,
+  "gpu_mib_held": 11321,
+  "ram_peak_mib": 1301,
+  "secs": [
+    5.22,
+    5.25,
+    5.27,
+    5.29
+  ],
+  "t_image_s": 5.27,
+  "stages": {
+    "sample_s": 5.11,
+    "decode_s": 0.0828,
+    "encode_s": 0.0006
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

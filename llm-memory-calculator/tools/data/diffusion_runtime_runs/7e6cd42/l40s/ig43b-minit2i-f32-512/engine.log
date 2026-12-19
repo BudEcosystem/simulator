@@ -1,0 +1,32 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 984.29 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 1301.69 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.17 ms --- executor.cpp:22
+[V] MiniT2I compute buffer size: 7.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] MiniT2I compute buffer size: 35.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 6.63 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 984.29 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 1301.69 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.18 ms --- executor.cpp:22
+[V] MiniT2I compute buffer size: 7.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] MiniT2I compute buffer size: 35.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 6.70 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 984.29 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 1301.69 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.20 ms --- executor.cpp:22
+[V] MiniT2I compute buffer size: 7.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] MiniT2I compute buffer size: 35.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 6.60 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 984.29 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 1301.69 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.19 ms --- executor.cpp:22
+[V] MiniT2I compute buffer size: 7.75 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] MiniT2I compute buffer size: 35.13 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 6.62 s --- executor.cpp:22

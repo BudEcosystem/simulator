@@ -1,0 +1,33 @@
+{
+  "model": "IG43B mage-i8vae-tiling (mage-i8)",
+  "family": "mage",
+  "precision": "i8",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 9012,
+  "gpu_mib_held": 8537,
+  "ram_peak_mib": 1264,
+  "secs": [
+    1.62,
+    1.57,
+    1.72
+  ],
+  "t_image_s": 1.65,
+  "stages": {
+    "sample_s": 0.4071,
+    "decode_s": 0.9726,
+    "encode_s": 0.0001
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

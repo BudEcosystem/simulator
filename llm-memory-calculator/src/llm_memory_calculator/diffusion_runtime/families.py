@@ -60,13 +60,19 @@ VAE_SD4 = "sd-4ch"
 VAE_FLUX16, VAE_FLUX2, VAE_WAN = "flux-16ch", "flux2-32ch", "wan"
 #: IG4.3: HiDream-O1 denoises in pixel space and has no VAE (its decode stage holds 0 MiB and runs in ~2 ms)
 VAE_NONE = "none"
+#: IG4.3 round 2: VAEs of their own, each calibrated from its family's runs (Qwen Image 2.1, Mage-Flow, P-H3's int8
+#: VAE, MiniMax-H3's)
+VAE_QWEN21, VAE_MAGE, VAE_PH3, VAE_MINIMAX = "qwen21", "mage", "ph3", "minimax-h3"
 
 #: the engine flags a DiT component loads by (CONTRACTS C14.1)
 FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE = (
     "diffusion_model", "clip_l", "clip_g", "t5xxl", "llm", "vae")
 #: IG4.3: one bundled file holding every component (HiDream-O1), loaded by ``--model``
 FLAG_MODEL = "model"
-ENGINE_FLAGS = (FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE, FLAG_MODEL)
+#: IG4.3 round 2: a JSON tokenizer (MOSS, Lens, LLaDA, Ming) and a text-embedding connector (P-H3, MiniMax-H3, LLaDA)
+FLAG_TOKENIZER, FLAG_CONNECTORS = "tokenizer", "embeddings_connectors"
+ENGINE_FLAGS = (FLAG_DIT, FLAG_CLIP_L, FLAG_CLIP_G, FLAG_T5XXL, FLAG_LLM, FLAG_VAE, FLAG_MODEL, FLAG_TOKENIZER,
+                FLAG_CONNECTORS)
 #: the flags that load a model's denoiser (a plan names one of them)
 DENOISER_FLAGS = (FLAG_DIT, FLAG_MODEL)
 #: the load-time quantization a DiT plan sets (``--type``, D-17)
@@ -166,14 +172,23 @@ class Family:
     #: (Chroma: ``chroma_use_dit_mask=false``; HiDream-O1 Dev: its noise scale); None sets neither
     model_args: Optional[str] = None
     sample_args: Optional[str] = None
+    #: IG4.3 round 2: a named sigma schedule (``--sigmas``) and the noise generator (``--rng``) the family runs with
+    #: (P-H3 and MiniMax-H3: their distilled schedules on the CPU generator, as the engine doc runs them)
+    sigmas: Optional[str] = None
+    rng: Optional[str] = None
 
 
 _UNET = Component("unet", DENOISER, ("model.diffusion_model.",))
 _VAE = Component("vae", VAE, ("first_stage_model.",))
 _DIT = Component("transformer", DENOISER, (), FLAG_DIT)
 _DIT_VAE = Component("vae", VAE, (), FLAG_VAE)
-_FLUX1_DEV = ("FLUX.1-dev is released under a non-commercial licence and is not admitted (spec 035 D-16): "
-              "deploy FLUX.1-schnell (Apache-2.0)")
+_FLUX1_DEV = ("FLUX.1-dev is served from its GGUF as the flux1dev family (leejet/FLUX.1-dev-gguf, IG4.3 round 2); "
+              "its diffusers repository is not measured: add the GGUF, or deploy FLUX.1-schnell")
+
+
+_LLM = Component("text_encoder", TEXT_ENCODER, (), FLAG_LLM)
+_TOK = Component("tokenizer", TEXT_ENCODER, (), FLAG_TOKENIZER)
+_CONN = Component("connectors", TEXT_ENCODER, (), FLAG_CONNECTORS)
 
 
 def _dit_family(name: str, pipelines: Tuple[str, ...], encoders: Tuple[Component, ...], vae_kind: str,
@@ -181,12 +196,12 @@ def _dit_family(name: str, pipelines: Tuple[str, ...], encoders: Tuple[Component
     """A DiT family: GPU-only (IG3_RESULTS: no CPU run), no edits yet, q8_0 at load, Euler by default, a profile
     required. Steps, cfg and size are the profile's (``PROFILES``); the family's own are placeholders. ``components``
     replaces the DiT + encoders + VAE layout (HiDream-O1's one bundled file)."""
-    components = kw.pop("components", None) or (_DIT,) + encoders + (_DIT_VAE,)
-    defaults = dict(sampler="euler", samplers=FLOW_SAMPLERS, schedulers=FLOW_SCHEDULERS)
+    components = kw.pop("components", None) or (_DIT,) + encoders + (() if vae_kind == VAE_NONE else (_DIT_VAE,))
+    defaults = dict(sampler="euler", samplers=FLOW_SAMPLERS, schedulers=FLOW_SCHEDULERS, weight_type=Q8_0)
     defaults.update({k: kw.pop(k) for k in list(kw) if k in defaults})
     return Family(
         name, pipelines, 0, components, vae_kind, default_steps=0, default_cfg=1.0,
-        base_size=1024, cpu_ok=False, edit_ok=False, dit=True, weight_type=Q8_0, profile_required=True,
+        base_size=1024, cpu_ok=False, edit_ok=False, dit=True, profile_required=True,
         **defaults, **kw,
     )
 
@@ -218,6 +233,13 @@ FAMILIES: Dict[str, Family] = {
          Component("text_encoder_2", TEXT_ENCODER, (), FLAG_T5XXL)),
         VAE_FLUX16, auto_scheduler="flux",
         refuse=((r"flux\.?1[-_.]?dev", _FLUX1_DEV),),
+    ),
+    # IG4.3 round 2: FLUX.1-dev from its GGUF (``guidance_in`` tells it from schnell); non-commercial licence, shown
+    "flux1dev": _dit_family(
+        "flux1dev", (),
+        (Component("text_encoder", TEXT_ENCODER, (), FLAG_CLIP_L),
+         Component("text_encoder_2", TEXT_ENCODER, (), FLAG_T5XXL)),
+        VAE_FLUX16, auto_scheduler="flux",
     ),
     "flux2": _dit_family(
         "flux2", ("Flux2KleinPipeline",), (Component("text_encoder", TEXT_ENCODER, (), FLAG_LLM),),
@@ -276,6 +298,35 @@ FAMILIES: Dict[str, Family] = {
         sampler="lcm", samplers=("lcm",), auto_scheduler="discrete",
         sample_args="noise_scale_start=7.5,noise_scale_end=7.5,noise_clip_std=2.5",
     ),
+    # IG4.3 round 2 (owner 2026-12-18; spikes/sdcpp/IG43_RESULTS.md "Round 2"): each as the engine doc runs it, on the
+    # files the bench measured. ``sampler=None`` where the doc leaves the engine's default
+    "ovis": _dit_family("ovis", (), (_LLM,), VAE_FLUX16, sampler=None, auto_scheduler="discrete"),
+    "qwenimage21": _dit_family("qwenimage21", (), (_LLM,), VAE_QWEN21, auto_scheduler="discrete"),
+    "krea2": _dit_family("krea2", (), (_LLM,), VAE_WAN, sampler=None, auto_scheduler="discrete"),
+    # SD3.5 Large as one fp8 file bundling its MMDiT, VAE and three text encoders (Comfy-Org), loaded by --model
+    "sd35": _dit_family("sd35", (), (), VAE_FLUX16, components=(Component("transformer", DENOISER, (), FLAG_MODEL),),
+                        auto_scheduler="discrete"),
+    "flux3": _dit_family("flux3", (), (_LLM,), VAE_FLUX2, auto_scheduler="flux2"),
+    "moss": _dit_family("moss", (), (_LLM, _TOK), VAE_FLUX2, sampler=None, auto_scheduler="discrete"),
+    "fibo2": _dit_family("fibo2", (), (_LLM,), VAE_FLUX2, auto_scheduler="discrete"),
+    "lens": _dit_family("lens", (), (_LLM, _TOK), VAE_FLUX2, sampler=None, auto_scheduler="discrete",
+                        weight_type=None),
+    # pixel-space models: no VAE
+    "radiance": _dit_family("radiance", (), (Component("text_encoder", TEXT_ENCODER, (), FLAG_T5XXL),), VAE_NONE,
+                            auto_scheduler="discrete"),
+    "l2p": _dit_family("l2p", (), (_LLM,), VAE_NONE, auto_scheduler="discrete", weight_type="bf16"),
+    "minit2i": _dit_family("minit2i", (), (Component("text_encoder", TEXT_ENCODER, (), FLAG_T5XXL),), VAE_NONE,
+                           auto_scheduler="discrete", weight_type=None),
+    "ph3": _dit_family("ph3", (), (_LLM, _CONN), VAE_PH3, auto_scheduler="discrete", sigmas="p-h3-image", rng="cpu"),
+    "minimaxh3": _dit_family("minimaxh3", (), (_LLM, _CONN), VAE_MINIMAX, auto_scheduler="discrete",
+                             sigmas="minimax-h3-image", rng="cpu"),
+    "anima": _dit_family("anima", (), (_LLM,), VAE_WAN, auto_scheduler="discrete", weight_type=None),
+    "mage": _dit_family("mage", (), (_LLM,), VAE_MAGE, sampler=None, auto_scheduler="discrete"),
+    "ideogram4": _dit_family("ideogram4", (), (_LLM,), VAE_FLUX2, sampler=None, auto_scheduler="discrete"),
+    "llada": _dit_family("llada", (), (_LLM, _TOK, _CONN), VAE_FLUX2, sampler=None, auto_scheduler="discrete"),
+    "ming": _dit_family("ming", (), (_LLM, _TOK), VAE_WAN, auto_scheduler="discrete"),
+    "iris": _dit_family("iris", (), (_LLM,), VAE_NONE, sampler=None, auto_scheduler="discrete", weight_type=None),
+    "nucleus": _dit_family("nucleus", (), (_LLM,), VAE_WAN, auto_scheduler="discrete"),
 }
 
 #: the DiT families (layout ``components``)
@@ -336,6 +387,33 @@ PROFILES: Dict[str, Profile] = {
                                 params_range=(0, 10**12)),
     "hidream-o1-dev": Profile("hidream-o1-dev", ("hidream",), r"hidream[-_]?o1", 28, 1.0, 1024, False,
                               edit_ok=False),
+    # IG4.3 round 2 (IG43_RESULTS "Round 2"): each family's engine-doc steps and cfg, the measured profile. One profile
+    # per family, so any denoiser size matches it (params_range)
+    **{name: Profile(name, (fam,), pattern, steps, cfg, size, False, edit_ok=False, params_range=(0, 10**13))
+       for name, fam, pattern, steps, cfg, size in (
+           ("ovis-image", "ovis", r"ovis", 20, 5.0, 1024),
+           ("qwen-image-2.1", "qwenimage21", r"qwen[-_]?image[-_]?2\.?1", 20, 6.0, 1024),
+           ("krea-2-turbo", "krea2", r"krea", 8, 1.0, 1024),
+           ("flux1-dev", "flux1dev", r"flux", 20, 1.0, 1024),
+           ("sd35-large-fp8", "sd35", r"3\.?5", 28, 3.5, 1024),
+           ("flux3-klein", "flux3", r"flux", 16, 1.0, 1024),
+           ("moss-image", "moss", r"moss", 20, 3.0, 1024),
+           ("fibo-2", "fibo2", r"fibo", 20, 5.0, 1024),
+           ("lens-turbo", "lens", r"lens", 4, 1.0, 1024),
+           ("chroma1-radiance", "radiance", r"radiance", 20, 4.0, 1024),
+           ("z-image-l2p", "l2p", r"l2p", 30, 2.0, 1024),
+           ("minit2i", "minit2i", r"minit2i", 100, 6.0, 512),
+           ("p-h3-image", "ph3", r"p[-_]?h3", 8, 1.0, 1024),
+           ("minimax-h3-image", "minimaxh3", r"minimax", 6, 1.0, 1024),
+           ("anima", "anima", r"anima", 20, 6.0, 1024),
+           ("mage-flow-turbo", "mage", r"mage", 4, 1.0, 1024),
+           ("ideogram-4.6", "ideogram4", r"ideogram", 12, 1.0, 1024),
+           ("llada-image-turbo", "llada", r"llada", 4, 1.0, 1024),
+           ("ming-image", "ming", r"ming", 12, 1.0, 1024),
+           ("iris-3b", "iris", r"iris", 20, 3.0, 1024),
+           # Nucleus' native size is 768^2 (its model card)
+           ("nucleus-image", "nucleus", r"nucleus", 24, 4.5, 768),
+       )},
 }
 
 #: calibration family -> family, where a profile times apart from its family
@@ -395,6 +473,9 @@ class DiffusionFacts:
     #: IG4.3: the engine's ``--model-args`` and ``--extra-sample-args`` (``Family.model_args``)
     model_args: Optional[str] = None
     sample_args: Optional[str] = None
+    #: IG4.3 round 2: ``--sigmas`` and ``--rng`` (``Family.sigmas``)
+    sigmas: Optional[str] = None
+    rng: Optional[str] = None
 
     @property
     def family_spec(self) -> "Family":
@@ -463,7 +544,7 @@ class DiffusionFacts:
 _ST_DTYPES = {
     "F64": (8, 2), "F32": (4, 2), "F16": (2, 2), "BF16": (2, 2),
     "F8_E4M3": (1, 1), "F8_E5M2": (1, 1),
-    "I64": (8, 0), "I32": (4, 0), "I16": (2, 0), "I8": (1, 0), "U8": (1, 0), "BOOL": (1, 0),
+    "I64": (8, 0), "I32": (4, 0), "I16": (2, 0), "I8": (1, 1), "U8": (1, 0), "BOOL": (1, 0),
 }
 
 #: GGUF tensor types: id -> (name, elements per block, bytes per block, a weight?)
@@ -791,7 +872,7 @@ def _with_defaults(facts: DiffusionFacts, name: str, profile: Optional[str]) -> 
     stored_q = fam.dit and bool(den) and den[0].dtype not in _FLOAT_TYPES and den[0].converted_bytes == 0
     ig3 = dict(weight_type=None if stored_q else fam.weight_type, sampler=fam.sampler, flow_shift=fam.flow_shift,
                samplers=tuple(fam.samplers), schedulers=tuple(fam.schedulers), model_args=fam.model_args,
-               sample_args=fam.sample_args)
+               sample_args=fam.sample_args, sigmas=fam.sigmas, rng=fam.rng)
     if p is None:
         if fam.profile_required:
             admitted = ", ".join(k for k, v in PROFILES.items() if facts.family in v.families)
@@ -959,7 +1040,10 @@ def _dit_facts_from_components(
             comps.append(ComponentFacts(c.name, c.role, params, on_disk, dtype, c.flag, info.get("file"), on_disk, 0))
         elif c.role != VAE and fam.weight_type and not _stored_quantized(fam, components):
             exact = info.get(f"{fam.weight_type}_bytes")
-            held = int(exact) if exact else int(math.ceil(params * held_per_param(fam.name, c.flag)))
+            if fam.weight_type in _FLOAT_TYPES:  # L2P: its fp32 file at --type bf16
+                held = params * (4 if fam.weight_type == "f32" else 2)
+            else:
+                held = int(exact) if exact else int(math.ceil(params * held_per_param(fam.name, c.flag)))
             comps.append(ComponentFacts(c.name, c.role, params, held, fam.weight_type, c.flag, info.get("file"),
                                         on_disk, on_disk))
         else:

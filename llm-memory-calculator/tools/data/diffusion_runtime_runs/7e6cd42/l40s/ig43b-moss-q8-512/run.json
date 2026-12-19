@@ -1,0 +1,32 @@
+{
+  "model": "IG43B moss-q8 (moss-q8)",
+  "family": "moss",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 3.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 14726,
+  "gpu_mib_held": 14022,
+  "ram_peak_mib": 741,
+  "secs": [
+    3.77,
+    3.78,
+    3.77,
+    3.84
+  ],
+  "t_image_s": 3.78,
+  "stages": {
+    "sample_s": 3.63,
+    "decode_s": 0.0827,
+    "encode_s": 0.0003
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

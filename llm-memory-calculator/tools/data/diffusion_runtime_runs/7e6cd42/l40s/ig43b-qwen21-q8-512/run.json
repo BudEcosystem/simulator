@@ -1,0 +1,32 @@
+{
+  "model": "IG43B qwen21-q8 (qwen21-q8)",
+  "family": "qwenimage21",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 6.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 17076,
+  "gpu_mib_held": 15922,
+  "ram_peak_mib": 1232,
+  "secs": [
+    4.73,
+    4.74,
+    4.77,
+    4.72
+  ],
+  "t_image_s": 4.74,
+  "stages": {
+    "sample_s": 4.5,
+    "decode_s": 0.1543,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

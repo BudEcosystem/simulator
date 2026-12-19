@@ -1,0 +1,31 @@
+{
+  "model": "IG43B l2p-bf16-slice11000 (l2p-bf16)",
+  "family": "l2p",
+  "precision": "bf16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 30,
+  "cfg": 2.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 11000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 10597,
+  "gpu_mib_held": 9097,
+  "ram_peak_mib": 13072,
+  "secs": [
+    56.92,
+    57.41,
+    57.5
+  ],
+  "t_image_s": 57.45,
+  "stages": {
+    "sample_s": 57.06,
+    "decode_s": 0.01,
+    "encode_s": 0.0001
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

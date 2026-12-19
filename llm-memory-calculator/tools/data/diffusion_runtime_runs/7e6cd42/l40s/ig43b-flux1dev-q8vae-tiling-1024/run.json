@@ -1,0 +1,33 @@
+{
+  "model": "IG43B flux1dev-q8vae-tiling (flux1dev-q8)",
+  "family": "flux1dev",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 18661,
+  "gpu_mib_held": 17842,
+  "ram_peak_mib": 970,
+  "secs": [
+    13.67,
+    13.72,
+    13.71
+  ],
+  "t_image_s": 13.71,
+  "stages": {
+    "sample_s": 12.375,
+    "decode_s": 1.085,
+    "encode_s": 0.0007
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

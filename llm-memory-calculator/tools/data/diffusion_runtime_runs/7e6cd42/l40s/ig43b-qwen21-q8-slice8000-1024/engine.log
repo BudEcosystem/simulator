@@ -1,0 +1,52 @@
+[V]   CUDA0: available weight/compute budget 7049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 7331.05 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 644.38 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.16 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.09 ms --- executor.cpp:22
+[V] weight residency moved 482.81 MiB of weights from CUDA0 to RAM --- residency_reclaim.cpp:361
+[V] qwen_image_2_1 compute buffer size: 806.92 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 segmented execution (first graph, 34 segments), 0.00 MiB read from model files, 5401.04 MiB uploaded --- run_events.cpp:58
+[V] qwen_image_2_1 compute buffer size: 806.88 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 838.80 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[I] sample completed in 35.93 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 4612.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 1.04 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 7049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 7331.05 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 644.38 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.06 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] qwen_image_2_1 compute buffer size: 806.92 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 segmented execution (first graph, 34 segments), 0.00 MiB read from model files, 5401.04 MiB uploaded --- run_events.cpp:58
+[V] qwen_image_2_1 compute buffer size: 806.88 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 838.80 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[I] sample completed in 35.11 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 4612.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 840.31 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 7049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 7331.05 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 644.38 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.06 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] qwen_image_2_1 compute buffer size: 806.92 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 segmented execution (first graph, 34 segments), 0.00 MiB read from model files, 5401.04 MiB uploaded --- run_events.cpp:58
+[V] qwen_image_2_1 compute buffer size: 806.88 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 838.80 MB(VRAM) on CUDA0 (peak across 34 segments) --- execution_engine.cpp:850
+[V] qwen_image_2_1 compute buffer size: 4.02 MB(RAM) on CPU (peak across 34 segments) --- execution_engine.cpp:850
+[I] sample completed in 35.07 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 4612.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 842.79 ms --- executor.cpp:22

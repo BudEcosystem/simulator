@@ -1,0 +1,32 @@
+{
+  "model": "IG43B minit2i-f32 (minit2i-f32)",
+  "family": "minit2i",
+  "precision": "f32",
+  "width": 1024,
+  "height": 1024,
+  "steps": 100,
+  "cfg": 6.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 2754,
+  "gpu_mib_held": 2719,
+  "ram_peak_mib": 839,
+  "secs": [
+    7.17,
+    7.09,
+    6.75,
+    6.75
+  ],
+  "t_image_s": 6.75,
+  "stages": {
+    "sample_s": 6.64,
+    "decode_s": 0.0,
+    "encode_s": 0.0002
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

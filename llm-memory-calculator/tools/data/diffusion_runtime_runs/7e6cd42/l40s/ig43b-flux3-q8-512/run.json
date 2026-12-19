@@ -1,0 +1,32 @@
+{
+  "model": "IG43B flux3-q8 (flux3-q8)",
+  "family": "flux3",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 16,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 10043,
+  "gpu_mib_held": 9339,
+  "ram_peak_mib": 1373,
+  "secs": [
+    1.56,
+    1.55,
+    1.56,
+    1.55
+  ],
+  "t_image_s": 1.55,
+  "stages": {
+    "sample_s": 1.39,
+    "decode_s": 0.0819,
+    "encode_s": 0.0008
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

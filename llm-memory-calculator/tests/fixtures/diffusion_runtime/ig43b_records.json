@@ -1,0 +1,562 @@
+{
+ "anima": {
+  "components": {
+   "text_encoder": {
+    "bytes": 633495552,
+    "dtype": "q8_0",
+    "file": "components/mradermacher--Qwen3-0.6B-Base-GGUF/Qwen3-0.6B-Base.Q8_0.gguf",
+    "flag": "llm",
+    "params": 596049920
+   },
+   "transformer": {
+    "bytes": 4182137856,
+    "dtype": "bf16",
+    "file": "split_files/diffusion_models/anima-base-v1.0.safetensors",
+    "flag": "diffusion_model",
+    "params": 2091068928
+   },
+   "vae": {
+    "bytes": 253785062,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Qwen-Image_ComfyUI/split_files/vae/qwen_image_vae.safetensors",
+    "flag": "vae",
+    "params": 126892531
+   }
+  },
+  "repo": "circlestone-labs/Anima"
+ },
+ "fibo2": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/Qwen--Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 8404638986,
+    "dtype": "i8",
+    "file": "diffusion_models/fibo2_dev_int8_convrot.safetensors",
+    "flag": "diffusion_model",
+    "params": 8228327045
+   },
+   "vae": {
+    "bytes": 168092742,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors",
+    "flag": "vae",
+    "params": 84046371
+   }
+  },
+  "repo": "Comfy-Org/Fibo-2.0"
+ },
+ "flux1dev": {
+  "components": {
+   "text_encoder": {
+    "bytes": 246120960,
+    "dtype": "f16",
+    "file": "components/comfyanonymous--flux_text_encoders/clip_l.safetensors",
+    "flag": "clip_l",
+    "params": 123060480
+   },
+   "text_encoder_2": {
+    "bytes": 5199776128,
+    "dtype": "q8_0",
+    "file": "components/second-state--stable-diffusion-3.5-large-GGUF/t5xxl-Q8_0.gguf",
+    "flag": "t5xxl",
+    "params": 4893906944
+   },
+   "transformer": {
+    "bytes": 12842586368,
+    "dtype": "q8_0",
+    "file": "flux1-dev-q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 11901408320
+   },
+   "vae": {
+    "bytes": 167639366,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--z_image_turbo/split_files/vae/ae.safetensors",
+    "flag": "vae",
+    "params": 83819683
+   }
+  },
+  "repo": "leejet/FLUX.1-dev-gguf"
+ },
+ "flux3": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/Qwen--Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 6151689728,
+    "dtype": "q8_0",
+    "file": "flux3-image-klein-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 5548681984
+   },
+   "vae": {
+    "bytes": 168092742,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors",
+    "flag": "vae",
+    "params": 84046371
+   }
+  },
+  "repo": "leejet/flux-3-image-klein-GGUF"
+ },
+ "ideogram4": {
+  "components": {
+   "text_encoder": {
+    "bytes": 8703561728,
+    "dtype": "q8_0",
+    "file": "components/unsloth--Qwen3-VL-8B-Instruct-GGUF/Qwen3-VL-8B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 8190735360
+   },
+   "transformer": {
+    "bytes": 10140636416,
+    "dtype": "q8_0",
+    "file": "ideogram_4.6-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 9281661568
+   },
+   "vae": {
+    "bytes": 168092742,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors",
+    "flag": "vae",
+    "params": 84046371
+   }
+  },
+  "repo": "leejet/Ideogram-4.6-dev-GGUF"
+ },
+ "iris": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/Qwen--Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 11950047552,
+    "dtype": "f32",
+    "file": "model.safetensors",
+    "flag": "diffusion_model",
+    "params": 2987511888
+   }
+  },
+  "repo": "speridlabs/iris-3b"
+ },
+ "krea2": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/Qwen--Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 13625690416,
+    "dtype": "q8_0",
+    "file": "TURBO/Krea-2-Turbo-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 12820073036
+   },
+   "vae": {
+    "bytes": 253785062,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Wan_2.1_ComfyUI_repackaged/split_files/vae/wan_2.1_vae.safetensors",
+    "flag": "vae",
+    "params": 126892531
+   }
+  },
+  "repo": "realrebelai/KREA-2_GGUFs"
+ },
+ "l2p": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/unsloth--Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 19569342470,
+    "dtype": "f32",
+    "file": "model-1k-merge.safetensors",
+    "flag": "diffusion_model",
+    "params": 6166464515
+   }
+  },
+  "repo": "zhen-nan/L2P"
+ },
+ "lens": {
+  "components": {
+   "text_encoder": {
+    "bytes": 12096558336,
+    "dtype": "mxfp4",
+    "file": "components/unsloth--gpt-oss-20b-GGUF/gpt-oss-20b-Q8_0.gguf",
+    "flag": "llm",
+    "params": 20914757184
+   },
+   "tokenizer": {
+    "bytes": 0,
+    "dtype": "json",
+    "file": "components/openai--gpt-oss-20b/tokenizer.json",
+    "flag": "tokenizer",
+    "params": 0
+   },
+   "transformer": {
+    "bytes": 8208450304,
+    "dtype": "bf16",
+    "file": "diffusion_models/lens_turbo_bf16.safetensors",
+    "flag": "diffusion_model",
+    "params": 4104225152
+   },
+   "vae": {
+    "bytes": 168092742,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors",
+    "flag": "vae",
+    "params": 84046371
+   }
+  },
+  "repo": "Comfy-Org/Lens"
+ },
+ "llada": {
+  "components": {
+   "connectors": {
+    "bytes": 754198528,
+    "dtype": "bf16",
+    "file": "components/fszontagh--LLaDA-Image-Turbo-GGUF/llada-image-turbo-connectors.safetensors",
+    "flag": "embeddings_connectors",
+    "params": 377099264
+   },
+   "text_encoder": {
+    "bytes": 17676174832,
+    "dtype": "q8_0",
+    "file": "components/fszontagh--LLaDA-Image-Turbo-GGUF/llada-image-turbo-text_encoder-q8_0.gguf",
+    "flag": "llm",
+    "params": 16322752256
+   },
+   "tokenizer": {
+    "bytes": 0,
+    "dtype": "json",
+    "file": "components/inclusionAI--LLaDA-Image-Turbo/tokenizer/tokenizer.json",
+    "flag": "tokenizer",
+    "params": 0
+   },
+   "transformer": {
+    "bytes": 6951820032,
+    "dtype": "q8_0",
+    "file": "llada-image-turbo-q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 6540230016
+   },
+   "vae": {
+    "bytes": 168092744,
+    "dtype": "bf16",
+    "file": "components/inclusionAI--LLaDA-Image-Turbo/vae/diffusion_pytorch_model.safetensors",
+    "flag": "vae",
+    "params": 84046372
+   }
+  },
+  "repo": "fszontagh/LLaDA-Image-Turbo-GGUF"
+ },
+ "mage": {
+  "components": {
+   "text_encoder": {
+    "bytes": 4274448384,
+    "dtype": "q8_0",
+    "file": "components/Qwen--Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 4022468096
+   },
+   "transformer": {
+    "bytes": 4156839168,
+    "dtype": "i8",
+    "file": "diffusion_models/mage_flow_turbo_int8_convrot.safetensors",
+    "flag": "diffusion_model",
+    "params": 4116851328
+   },
+   "vae": {
+    "bytes": 344956296,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Mage-Flow/vae/mage_flow_vae_bf16.safetensors",
+    "flag": "vae",
+    "params": 172478148
+   }
+  },
+  "repo": "Comfy-Org/Mage-Flow"
+ },
+ "ming": {
+  "components": {
+   "text_encoder": {
+    "bytes": 36677647893,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Ming-Image/text_encoders/ming_image_0.1_ling_mini_2.0_bf16.safetensors",
+    "flag": "llm",
+    "params": 18344919573
+   },
+   "tokenizer": {
+    "bytes": 0,
+    "dtype": "json",
+    "file": "components/inclusionAI--Ming-Image-0.1-Design/mllm/tokenizer.json",
+    "flag": "tokenizer",
+    "params": 0
+   },
+   "transformer": {
+    "bytes": 6171449472,
+    "dtype": "i8",
+    "file": "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
+    "flag": "diffusion_model",
+    "params": 6156741696
+   },
+   "vae": {
+    "bytes": 253795432,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Ming-Image/vae/ming_image_vae_bf16.safetensors",
+    "flag": "vae",
+    "params": 126897716
+   }
+  },
+  "repo": "Comfy-Org/Ming-Image"
+ },
+ "minimaxh3": {
+  "components": {
+   "connectors": {
+    "bytes": 262307840,
+    "dtype": "f32",
+    "file": "components/PrunaAI--P-H3-Image/text_connector/diffusion_pytorch_model.safetensors",
+    "flag": "embeddings_connectors",
+    "params": 65576960
+   },
+   "text_encoder": {
+    "bytes": 4987029248,
+    "dtype": "i8",
+    "file": "components/PrunaAI--P-H3-Image-Comfy/text_encoders/p-h3-image_text_encoder_int8_convrot.safetensors",
+    "flag": "llm",
+    "params": 4504650624
+   },
+   "transformer": {
+    "bytes": 20965849264,
+    "dtype": "i8",
+    "file": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+    "flag": "diffusion_model",
+    "params": 20116716632
+   },
+   "vae": {
+    "bytes": 1168458864,
+    "dtype": "f16",
+    "file": "components/Comfy-Org--MiniMax-H3-Image/vae/minimax_h3_image_vae_fp16.safetensors",
+    "flag": "vae",
+    "params": 584229432
+   }
+  },
+  "repo": "Comfy-Org/MiniMax-H3-Image"
+ },
+ "minit2i": {
+  "components": {
+   "text_encoder": {
+    "bytes": 3132600320,
+    "dtype": "f32",
+    "file": "components/google--flan-t5-large/model.safetensors",
+    "flag": "t5xxl",
+    "params": 783150080
+   },
+   "transformer": {
+    "bytes": 1032491520,
+    "dtype": "f32",
+    "file": "minit2i-b-16/transformer/diffusion_pytorch_model.safetensors",
+    "flag": "diffusion_model",
+    "params": 258122880
+   }
+  },
+  "repo": "MiniT2I/MiniT2I"
+ },
+ "moss": {
+  "components": {
+   "text_encoder": {
+    "bytes": 9516533760,
+    "dtype": "q8_0",
+    "file": "components/unsloth--Qwen3.5-9B-GGUF/Qwen3.5-9B-Q8_0.gguf",
+    "flag": "llm",
+    "params": 8953803264
+   },
+   "tokenizer": {
+    "bytes": 0,
+    "dtype": "json",
+    "file": "components/OpenMOSS-Team--MOSS-Image-Base/tokenizer/tokenizer.json",
+    "flag": "tokenizer",
+    "params": 0
+   },
+   "transformer": {
+    "bytes": 5705547840,
+    "dtype": "q8_0",
+    "file": "MOSS-Image-SFT-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 5082308624
+   },
+   "vae": {
+    "bytes": 168092742,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors",
+    "flag": "vae",
+    "params": 84046371
+   }
+  },
+  "repo": "leejet/MOSS-Image-SFT-GGUF"
+ },
+ "nucleus": {
+  "components": {
+   "text_encoder": {
+    "bytes": 8703561728,
+    "dtype": "q8_0",
+    "file": "components/unsloth--Qwen3-VL-8B-Instruct-GGUF/Qwen3-VL-8B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 8190735360
+   },
+   "transformer": {
+    "bytes": 17980792192,
+    "dtype": "q8_0",
+    "file": "Nucleus-Image-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 16922679296
+   },
+   "vae": {
+    "bytes": 253785062,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Qwen-Image_ComfyUI/split_files/vae/qwen_image_vae.safetensors",
+    "flag": "vae",
+    "params": 126892531
+   }
+  },
+  "repo": "stduhpf/Nucleus-Image-sdcpp"
+ },
+ "ovis": {
+  "components": {
+   "text_encoder": {
+    "bytes": 5140859344,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Ovis-Image/split_files/text_encoders/ovis_2.5.safetensors",
+    "flag": "llm",
+    "params": 2570429672
+   },
+   "transformer": {
+    "bytes": 7866500736,
+    "dtype": "q8_0",
+    "file": "ovis_image-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 7370449728
+   },
+   "vae": {
+    "bytes": 167639366,
+    "dtype": "f32",
+    "file": "components/Comfy-Org--z_image_turbo/split_files/vae/ae.safetensors",
+    "flag": "vae",
+    "params": 83819683
+   }
+  },
+  "repo": "leejet/Ovis-Image-7B-GGUF"
+ },
+ "ph3": {
+  "components": {
+   "connectors": {
+    "bytes": 262307840,
+    "dtype": "f32",
+    "file": "components/PrunaAI--P-H3-Image/text_connector/diffusion_pytorch_model.safetensors",
+    "flag": "embeddings_connectors",
+    "params": 65576960
+   },
+   "text_encoder": {
+    "bytes": 4987029248,
+    "dtype": "i8",
+    "file": "components/PrunaAI--P-H3-Image-Comfy/text_encoders/p-h3-image_text_encoder_int8_convrot.safetensors",
+    "flag": "llm",
+    "params": 4504650624
+   },
+   "transformer": {
+    "bytes": 21039087424,
+    "dtype": "i8",
+    "file": "diffusion_models/p-h3-image_int8_convrot.safetensors",
+    "flag": "diffusion_model",
+    "params": 20153335712
+   },
+   "vae": {
+    "bytes": 2784294096,
+    "dtype": "i8",
+    "file": "components/PrunaAI--P-H3-Image-Comfy/vae/p-h3-image_vae_int8_convrot.safetensors",
+    "flag": "vae",
+    "params": 2600106600
+   }
+  },
+  "repo": "PrunaAI/P-H3-Image-Comfy"
+ },
+ "qwenimage21": {
+  "components": {
+   "text_encoder": {
+    "bytes": 8703561728,
+    "dtype": "q8_0",
+    "file": "components/unsloth--Qwen3-VL-8B-Instruct-GGUF/Qwen3-VL-8B-Instruct-Q8_0.gguf",
+    "flag": "llm",
+    "params": 8190735360
+   },
+   "transformer": {
+    "bytes": 7687135232,
+    "dtype": "q8_0",
+    "file": "qwen_image_2.1-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 7115124736
+   },
+   "vae": {
+    "bytes": 675480808,
+    "dtype": "bf16",
+    "file": "components/Comfy-Org--Qwen-Image-2.1/vae/qwen_image_2.1_vae_bf16.safetensors",
+    "flag": "vae",
+    "params": 337740404
+   }
+  },
+  "repo": "leejet/Qwen-Image-2.1-GGUF"
+ },
+ "radiance": {
+  "components": {
+   "text_encoder": {
+    "bytes": 5199776128,
+    "dtype": "q8_0",
+    "file": "components/second-state--stable-diffusion-3.5-large-GGUF/t5xxl-Q8_0.gguf",
+    "flag": "t5xxl",
+    "params": 4893906944
+   },
+   "transformer": {
+    "bytes": 10386555916,
+    "dtype": "q8_0",
+    "file": "Chroma1-Radiance-v0.4/Chroma1-Radiance-v0.4-Q8_0.gguf",
+    "flag": "diffusion_model",
+    "params": 9506132227
+   }
+  },
+  "repo": "silveroxides/Chroma1-Radiance-GGUF"
+ },
+ "sd35": {
+  "components": {
+   "transformer": {
+    "bytes": 14934473052,
+    "dtype": "f8_e4m3",
+    "file": "sd3.5_large_fp8_scaled.safetensors",
+    "flag": "model",
+    "params": 13810722190
+   }
+  },
+  "repo": "Comfy-Org/stable-diffusion-3.5-fp8"
+ }
+}

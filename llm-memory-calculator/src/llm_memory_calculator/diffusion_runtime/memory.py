@@ -212,11 +212,37 @@ def stage_buffers(
     return {ENCODE: 0.0, DENOISE: unet, DECODE: vae_buffer_mib(facts.vae_kind, width, height, tiled=tiled, kind=kind)}
 
 
+_STAGES = (ENCODE, DENOISE, DECODE)
+#: a record counting at least this share of the weights measured for its family and precision is the measured
+#: checkpoint (Z-Image L2P's counts 81%: part of its fp32 DiT stays f32 under ``--type bf16``); a smaller one is not
+SAME_FILE_SHARE = 0.75
+
+
+def stage_weights_mib(facts: DiffusionFacts, stage: str) -> float:
+    """A stage's weights, MiB: the record's count, or what the engine was measured holding for this family at this
+    precision where that is more (``calibration.measured_weights``) and the record is that checkpoint. A bundled file (SD3.5 Large, HiDream-O1: one
+    ``model`` component whose encoders and VAE the record counts as the denoiser) takes the measured split, scaled up
+    to the file's own total where that is larger."""
+    measured = calibration.measured_weights(facts.time_family, facts.precision)
+    record = {st: facts.stage_weights_mib(st) for st in _STAGES}
+    if sum(record.values()) < SAME_FILE_SHARE * sum(measured.values()):
+        return record[stage]                       # a smaller checkpoint of the family than the one measured
+    if any(measured.get(st, 0.0) > 0.0 and record[st] == 0.0 for st in _STAGES):
+        total = sum(measured.values())
+        return measured.get(stage, 0.0) * max(1.0, sum(record.values()) / total) if total else record[stage]
+    return max(record[stage], measured.get(stage, 0.0))
+
+
+def weights_mib(facts: DiffusionFacts) -> float:
+    """Every stage's weights, MiB (``stage_weights_mib``)."""
+    return sum(stage_weights_mib(facts, stage) for stage in _STAGES)
+
+
 def peak_vram_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ctx_mib: float,
                   *, tiled: bool = False) -> float:
     """The full level: every weight resident, the largest stage buffer, the context."""
     bufs = stage_buffers(facts, width, height, cfg, tiled=tiled)
-    return facts.weights_mib + max(bufs.values()) + ctx_mib
+    return weights_mib(facts) + max(bufs.values()) + ctx_mib
 
 
 def evicted_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ctx_mib: float,
@@ -226,10 +252,10 @@ def evicted_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float,
     only the text encoders (module docstring)."""
     bufs = stage_buffers(facts, width, height, cfg, tiled=tiled)
     if facts.dit:
-        resident = (facts.stage_weights_mib(DENOISE) + facts.stage_weights_mib(DECODE)
+        resident = (stage_weights_mib(facts, DENOISE) + stage_weights_mib(facts, DECODE)
                     + max(bufs[DENOISE], bufs[DECODE]))
-        return max(facts.stage_weights_mib(ENCODE) + bufs[ENCODE], resident) + ctx_mib
-    return max(facts.stage_weights_mib(stage) + bufs[stage] for stage in bufs) + ctx_mib
+        return max(stage_weights_mib(facts, ENCODE) + bufs[ENCODE], resident) + ctx_mib
+    return max(stage_weights_mib(facts, stage) + bufs[stage] for stage in bufs) + ctx_mib
 
 
 def stream_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, ctx_mib: float,
@@ -239,7 +265,7 @@ def stream_peak_mib(facts: DiffusionFacts, width: int, height: int, cfg: float, 
     bufs = stage_buffers(facts, width, height, cfg, tiled=tiled)
     if facts.dit:
         share = calibration.stream_resident_share(device_class, facts.time_family)
-        resident = share * facts.stage_weights_mib(DENOISE) + facts.stage_weights_mib(DECODE)
+        resident = share * stage_weights_mib(facts, DENOISE) + stage_weights_mib(facts, DECODE)
         return max(bufs.values()) + resident + ctx_mib
     return max(bufs.values()) + calibration.stream_resident_mib() + ctx_mib
 

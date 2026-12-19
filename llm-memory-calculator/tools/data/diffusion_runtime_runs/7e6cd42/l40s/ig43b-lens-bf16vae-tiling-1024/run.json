@@ -1,0 +1,33 @@
+{
+  "model": "IG43B lens-bf16vae-tiling (lens-bf16)",
+  "family": "lens",
+  "precision": "bf16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 19567,
+  "gpu_mib_held": 19276,
+  "ram_peak_mib": 1037,
+  "secs": [
+    2.12,
+    2.14,
+    2.14
+  ],
+  "t_image_s": 2.14,
+  "stages": {
+    "sample_s": 0.7643,
+    "decode_s": 1.095,
+    "encode_s": 0.0008
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

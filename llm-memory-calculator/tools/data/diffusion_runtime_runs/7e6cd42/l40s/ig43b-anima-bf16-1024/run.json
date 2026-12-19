@@ -1,0 +1,32 @@
+{
+  "model": "IG43B anima-bf16 (anima-bf16)",
+  "family": "anima",
+  "precision": "bf16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 6.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 7476,
+  "gpu_mib_held": 5168,
+  "ram_peak_mib": 989,
+  "secs": [
+    7.21,
+    7.13,
+    7.16,
+    7.13
+  ],
+  "t_image_s": 7.13,
+  "stages": {
+    "sample_s": 6.49,
+    "decode_s": 0.416,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

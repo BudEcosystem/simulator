@@ -67,14 +67,17 @@ DEFAULT_EVAL_EXP = 1.17
 CTX_ROUND_MIB = 5
 
 _LOAD = re.compile(r"load_(\w+): ([\d.]+) MiB params")
-_BUF = re.compile(r"(\w+) compute buffer size: ([\d.]+) MB\((VRAM|RAM)\)")
+_BUF = re.compile(r"([\w.-]+) compute buffer size: ([\d.]+) MB\((VRAM|RAM)\)")
 _BUDGET = re.compile(r"available weight/compute budget ([\d.]+) MiB")
 _MOVED = re.compile(r"moved ([\d.]+) MiB of weights from \S+ to RAM")
 #: the engine's stage names for the denoiser (UNet and the DiTs) and the VAE decode
 DENOISER_STAGES = ("unet", "flux", "z_image", "mmdit", "qwen_image",
                    # IG4.3: PixArt, ERNIE-Image, Boogu Image, HiDream-O1 (Chroma and LongCat run as ``flux``)
-                   "pixart", "ernie_image", "boogu_image", "hidream_o1")
-VAE_STAGES = ("vae", "wan_vae")
+                   "pixart", "ernie_image", "boogu_image", "hidream_o1",
+                   # IG4.3 round 2 (Ovis-Image, FLUX.1-dev and Chroma1-Radiance run as ``flux``; P-H3 as ``minimax_h3``)
+                   "qwen_image_2_1", "krea2", "flux3", "MOSS-Image", "fibo2", "lens", "MiniT2I", "mage_flow", "anima",
+                   "Iris-3B", "ideogram4_6", "z_image_l2p", "minimax_h3", "llada_image", "Nucleus-Image")
+VAE_STAGES = ("vae", "wan_vae", "mage_vae", "p_h3_image_vae", "minimax_h3_image_vae")
 
 
 # --------------------------------------------------------------------------------------------------------------------

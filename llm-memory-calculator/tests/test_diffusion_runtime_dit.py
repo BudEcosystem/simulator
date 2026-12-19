@@ -265,16 +265,16 @@ def test_the_estimate_from_parameters_never_counts_low(gated):
 
 
 def test_refused_models_and_profiles(gated):
-    """D-16: FLUX.1-dev (non-commercial) by name or by its guidance embedding, SD3.5 Large Turbo, and a DiT that is
+    """D-16: FLUX.1-dev from diffusers (served only from its GGUF, as flux1dev) by name or by its guidance embedding, SD3.5 Large Turbo, and a DiT that is
     none of the admitted profiles (FLUX.2 klein 9B, Z-Image base)."""
     root = gated["root"]
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts(synthetic.flux1_repo(os.path.join(root, "FLUX.1-renamed"), guidance=True))
     comps = {c.name: {"params": c.params, "bytes": c.stored_bytes, "flag": c.flag, "file": c.file}
              for c in gated["flux1-schnell"].components}
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts_from_components("flux1", comps, name="black-forest-labs/FLUX.1-dev")
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts_from_components("flux1", dict(comps, transformer=dict(comps["transformer"],
                                                                          config={"guidance_embeds": True})),
                                  name="someone/my-flux")
@@ -337,14 +337,14 @@ def test_ig3_level_factors_and_the_unet_ones_untouched():
     assert f("L40S_48GB_GPU", "flux2", "stream") == pytest.approx(1.76, abs=0.02)
     assert f("L40S_48GB_GPU", "qwenimage", "stream") == pytest.approx(2.375, abs=0.01)
     assert f("L40S_48GB_GPU", "flux1", "tiled") == pytest.approx(3.81 / 3.08, abs=0.01)
-    # a DiT without its own factor takes the largest DiT one (IG4.3: PixArt-Sigma at 3 GB, its whole DiT streamed,
-    # x3.87); a UNet keeps the UNet ones
-    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(3.873, abs=0.01)
+    # a DiT without its own factor takes the largest DiT one (IG4.3 round 2: P-H3-Image at 14 GB, its DiT streamed,
+    # x4.2); a UNet keeps the UNet ones
+    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(4.205, abs=0.01)
     assert f("L40S_48GB_GPU", "sd1", "stream") == pytest.approx(2.205, abs=0.01)
     assert f("RTX3050_LAPTOP_GPU", "sdxl", "stream") == pytest.approx(2.205, abs=0.01)
-    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(3.873, abs=0.01)
+    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(4.205, abs=0.01)
     assert calibration.stream_resident_share("L40S_48GB_GPU", "flux1") == pytest.approx(0.34)
-    assert calibration.stream_resident_share("L40S_48GB_GPU", "zimage") == pytest.approx(0.71)   # largest measured
+    assert calibration.stream_resident_share("L40S_48GB_GPU", "zimage") == pytest.approx(0.75)   # largest: Z-Image L2P
 
 
 def test_every_full_dit_run_is_within_the_peak_model():
