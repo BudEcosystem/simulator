@@ -488,6 +488,36 @@ HARDWARE_CONFIGS: Dict[str, Dict[str, Any]] = {
         ],
         'tdp_watts': 80,
     },
+    'RTX3060_LAPTOP_GPU': {
+        # GA106 laptop (accubits04): 3840 CUDA cores, 120 3rd-gen tensor cores. On the same basis as the RTX 3050
+        # Laptop's entry (17.7 TFLOPS for 64 cores at 1740 MHz), 120 cores at a 1425 MHz sustained boost (laptop TGPs
+        # run it from 1283 to 1703 MHz) give 27.2 TFLOPS dense FP16 tensor. 6 GB GDDR6, 192-bit at 14 Gbps.
+        'name': 'RTX3060_LAPTOP_GPU',
+        'Flops': 27.2,
+        'Memory_size': 6,
+        'Memory_BW': 336,
+        'ICN': 16,
+        'real_values': True,
+        'type': 'gpu',
+        'manufacturer': 'NVIDIA',
+        'architecture': 'AMPERE',
+        'generation': 'Consumer Laptop GPU',
+        'compute_capability': '8.6',
+        'release_year': 2021,
+        'tensor_cores': 'gen3',
+        'memory_type': 'GDDR6',
+        'interconnect': 'pcie4',
+        'interconnect_bandwidth_gbps': 16,
+        'pci_ids': ['2520', '2560'],
+        'aliases': [
+            'RTX 3060 Laptop',
+            'RTX 3060 Laptop GPU',
+            'NVIDIA GeForce RTX 3060 Laptop GPU',
+            'NVIDIA-GeForce-RTX-3060-Laptop-GPU',
+            'RTX3060-LAPTOP',
+        ],
+        'tdp_watts': 115,
+    },
     'GTX1650_MOBILE_GPU': {
         # TU117 mobile (PCI 1f99): 896 CUDA cores, no tensor cores; FP16 runs at twice FP32, 2 x 896 x 2 x 1.785 GHz
         # = 6.4 TFLOPS (nvidia-smi max SM clock 1785 MHz). No bf16 and no FP8 (compute capability 7.5). 4 GB GDDR6,
