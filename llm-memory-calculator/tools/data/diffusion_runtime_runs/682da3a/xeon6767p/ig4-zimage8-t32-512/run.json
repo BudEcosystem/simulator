@@ -1,0 +1,26 @@
+{
+  "model": "IG4 CPU zimage8-t32 (Z-Image-Turbo GGUF q8_0 + Qwen3-4B q8_0)",
+  "family": "zimage",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 8,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": 32,
+  "clients": 1,
+  "load_s": 9.39,
+  "secs": [
+    89.27,
+    87.91
+  ],
+  "t_image_s": 88.59,
+  "stages": {
+    "sample_s": 72.345,
+    "decode_s": 16.05,
+    "encode_s": 0.1173
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig4-cpu-pnap.jsonl (pnap-infer, ig4-cpu-bench.py, 2026-12-15)"
+}

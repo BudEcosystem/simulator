@@ -1,0 +1,52 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 17148.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] qwen3vl compute buffer size: 12.54 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] qwen3vl compute buffer size: 0.02 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 37.78 ms --- executor.cpp:22
+[V] qwen3vl compute buffer size: 11.32 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] qwen3vl compute buffer size: 0.02 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 36.24 ms --- executor.cpp:22
+[V] Nucleus-Image compute buffer size: 478.20 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Nucleus-Image compute buffer size: 6.20 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 56.02 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 5.42 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 17148.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.25 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.20 ms --- executor.cpp:22
+[V] Nucleus-Image compute buffer size: 478.20 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Nucleus-Image compute buffer size: 6.20 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 45.98 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 414.09 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 17148.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.20 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.19 ms --- executor.cpp:22
+[V] Nucleus-Image compute buffer size: 478.20 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Nucleus-Image compute buffer size: 6.20 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 46.03 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 413.66 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 17148.54 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7669.77 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.26 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.21 ms --- executor.cpp:22
+[V] Nucleus-Image compute buffer size: 478.20 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Nucleus-Image compute buffer size: 6.20 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 46.83 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 410.02 ms --- executor.cpp:22

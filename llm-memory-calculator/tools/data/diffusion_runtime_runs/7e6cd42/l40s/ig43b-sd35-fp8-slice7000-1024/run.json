@@ -1,0 +1,31 @@
+{
+  "model": "IG43B sd35-fp8-slice7000 (sd35-fp8)",
+  "family": "sd35",
+  "precision": "f8_e4m3",
+  "width": 1024,
+  "height": 1024,
+  "steps": 28,
+  "cfg": 3.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 7000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 6432,
+  "gpu_mib_held": 3583,
+  "ram_peak_mib": 12534,
+  "secs": [
+    47.34,
+    46.22,
+    46.8
+  ],
+  "t_image_s": 46.51,
+  "stages": {
+    "sample_s": 45.85,
+    "decode_s": 0.3982,
+    "encode_s": 0.0008
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

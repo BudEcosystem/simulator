@@ -54,7 +54,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from ..decision_runtime.plan import resolve_hardware
 from ..decision_runtime.precision import CPU
-from . import calibration, memory
+from . import attention, calibration, memory
 from .families import FAMILIES, DiffusionFacts
 
 #: the queue's utilisation ceiling (FRD §5.5.1)
@@ -159,11 +159,20 @@ class DiffusionPlan:
     #: the startup sampler and flow shift (``defaults.sampler``, ``defaults.flow_shift``); None leaves the engine's
     sampler: Optional[str] = None
     flow_shift: Optional[float] = None
+    #: IG4.3: the engine's ``--model-args`` and ``--extra-sample-args`` the family runs with (None: neither)
+    model_args: Optional[str] = None
+    sample_args: Optional[str] = None
+    #: IG4.3 round 2: ``--sigmas`` and ``--rng`` (None: the engine's)
+    sigmas: Optional[str] = None
+    rng: Optional[str] = None
     #: C13.2: the names a caller may pick (empty: none)
     samplers: List[str] = field(default_factory=list)
     schedulers: List[str] = field(default_factory=list)
     #: C14.1: the replica's load time, seconds (stored bytes read + quantized at load); None for a UNet plan
     load_seconds: Optional[int] = None
+    #: IG4.4 (FR-IG-23): the engine's ``--attn-type`` and why; ``auto`` (flash where supported) sets no flag
+    attention: str = attention.AUTO
+    attention_basis: str = ""
 
     @property
     def engine_flags(self) -> List[str]:
@@ -177,6 +186,7 @@ class DiffusionPlan:
             out += ["-t", str(self.threads)]
         if self.max_queued_requests:
             out += ["--max-queued-requests", str(self.max_queued_requests)]
+        out += attention.flags(self.attention)
         return out
 
     def t_image_at(self, steps: int) -> float:
@@ -300,6 +310,7 @@ def size(
         allow_taesd=allow_taesd, layout=facts.layout, components=dict(facts.engine_components),
         weight_type=facts.weight_type, sampler=facts.sampler, flow_shift=facts.flow_shift,
         samplers=list(facts.samplers), schedulers=list(facts.schedulers), load_seconds=load_seconds(facts),
+        model_args=facts.model_args, sample_args=facts.sample_args, sigmas=facts.sigmas, rng=facts.rng,
     )
     try:
         _size(plan, facts, device, threads)
@@ -425,6 +436,7 @@ def _size_gpu(plan: DiffusionPlan, facts: DiffusionFacts, device, hardware) -> N
         plan.refused = why
         return
     plan.basis, plan.calibration = model.basis, model.key
+    plan.attention, plan.attention_basis = attention.choose(device, hardware, facts.time_family)
     if facts.dit:
         plan.threads = memory.GPU_DIT_LOAD_THREADS
     ctx, ctx_measured = calibration.ctx_mib(plan.device_class, plan.device_type)

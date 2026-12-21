@@ -1,0 +1,33 @@
+{
+  "model": "IG43B llada-q8vae-tiling (llada-q8)",
+  "family": "llada",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 24810,
+  "gpu_mib_held": 24021,
+  "ram_peak_mib": 971,
+  "secs": [
+    3.15,
+    3.13,
+    3.14
+  ],
+  "t_image_s": 3.13,
+  "stages": {
+    "sample_s": 1.755,
+    "decode_s": 1.1,
+    "encode_s": 0.0004
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

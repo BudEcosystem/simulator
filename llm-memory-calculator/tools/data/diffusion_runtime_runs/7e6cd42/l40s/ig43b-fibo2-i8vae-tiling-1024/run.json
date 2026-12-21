@@ -1,0 +1,33 @@
+{
+  "model": "IG43B fibo2-i8vae-tiling (fibo2-i8)",
+  "family": "fibo2",
+  "precision": "i8",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 5.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 13386,
+  "gpu_mib_held": 12536,
+  "ram_peak_mib": 1430,
+  "secs": [
+    21.85,
+    18.41,
+    19.0
+  ],
+  "t_image_s": 18.7,
+  "stages": {
+    "sample_s": 17.305,
+    "decode_s": 1.105,
+    "encode_s": 0.0063
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

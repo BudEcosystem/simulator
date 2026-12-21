@@ -1,0 +1,27 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11396.45 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 19.53 ms --- executor.cpp:22
+[I] encode_prompt completed in 20.12 ms --- executor.cpp:22
+[V] Iris-3B compute buffer size: 1049.26 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Iris-3B compute buffer size: 119.79 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 17.19 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11396.45 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 20.44 ms --- executor.cpp:22
+[I] encode_prompt completed in 21.45 ms --- executor.cpp:22
+[V] Iris-3B compute buffer size: 1049.26 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Iris-3B compute buffer size: 119.79 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 16.89 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11396.45 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 19.72 ms --- executor.cpp:22
+[I] encode_prompt completed in 19.60 ms --- executor.cpp:22
+[V] Iris-3B compute buffer size: 1049.26 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] Iris-3B compute buffer size: 119.79 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 17.11 s --- executor.cpp:22

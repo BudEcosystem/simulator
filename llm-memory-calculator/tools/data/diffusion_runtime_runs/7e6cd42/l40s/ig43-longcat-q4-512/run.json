@@ -1,0 +1,32 @@
+{
+  "model": "IG43 longcat-q4 (longcat-q4)",
+  "family": "longcat",
+  "precision": "q4_k",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 5.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 11895,
+  "gpu_mib_held": 11191,
+  "ram_peak_mib": 1290,
+  "secs": [
+    4.72,
+    4.82,
+    4.77,
+    4.76
+  ],
+  "t_image_s": 4.77,
+  "stages": {
+    "sample_s": 4.62,
+    "decode_s": 0.082,
+    "encode_s": 0.0021
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

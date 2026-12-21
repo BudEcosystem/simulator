@@ -1,0 +1,33 @@
+{
+  "model": "IG43B anima-bf16vae-tiling (anima-bf16)",
+  "family": "anima",
+  "precision": "bf16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 6.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 5462,
+  "gpu_mib_held": 5168,
+  "ram_peak_mib": 925,
+  "secs": [
+    7.94,
+    7.99,
+    8.01
+  ],
+  "t_image_s": 8.0,
+  "stages": {
+    "sample_s": 6.505,
+    "decode_s": 1.28,
+    "encode_s": 0.0001
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

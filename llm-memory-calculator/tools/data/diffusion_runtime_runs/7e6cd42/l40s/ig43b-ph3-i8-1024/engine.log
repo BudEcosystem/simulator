@@ -1,0 +1,48 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 20231.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4884.57 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 2662.63 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V] qwen3vl compute buffer size: 1.39 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] qwen3vl compute buffer size: 0.07 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] ph3_image_text_connector compute buffer size: 0.34 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] ph3_image_text_connector compute buffer size: 0.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] encode_prompt completed in 51.88 ms --- executor.cpp:22
+[V] minimax_h3 compute buffer size: 191.64 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] minimax_h3 compute buffer size: 0.54 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 1.93 s --- executor.cpp:22
+[V] p_h3_image_vae compute buffer size: 0.12 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] p_h3_image_vae compute buffer size: 23.57 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 624.68 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 20231.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4884.57 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 2662.63 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.10 ms --- executor.cpp:22
+[V] minimax_h3 compute buffer size: 191.64 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] minimax_h3 compute buffer size: 0.54 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 1.95 s --- executor.cpp:22
+[V] p_h3_image_vae compute buffer size: 0.12 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] p_h3_image_vae compute buffer size: 23.57 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 646.75 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 20231.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4884.57 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 2662.63 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.07 ms --- executor.cpp:22
+[V] minimax_h3 compute buffer size: 191.64 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] minimax_h3 compute buffer size: 0.54 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 1.93 s --- executor.cpp:22
+[V] p_h3_image_vae compute buffer size: 0.12 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] p_h3_image_vae compute buffer size: 23.57 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 639.17 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 20231.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4884.57 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 2662.63 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.10 ms --- executor.cpp:22
+[V] minimax_h3 compute buffer size: 191.64 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] minimax_h3 compute buffer size: 0.54 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 1.95 s --- executor.cpp:22
+[V] p_h3_image_vae compute buffer size: 0.12 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] p_h3_image_vae compute buffer size: 23.57 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 635.77 ms --- executor.cpp:22

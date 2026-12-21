@@ -1,0 +1,31 @@
+{
+  "model": "IG43 boogu-q8-slice9000 (boogu-q8)",
+  "family": "boogu",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 7.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 9000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 8487,
+  "gpu_mib_held": 5646,
+  "ram_peak_mib": 14259,
+  "secs": [
+    54.55,
+    50.68,
+    48.45
+  ],
+  "t_image_s": 49.56,
+  "stages": {
+    "sample_s": 48.965,
+    "decode_s": 0.3899,
+    "encode_s": 0.0003
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

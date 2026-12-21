@@ -1,0 +1,32 @@
+{
+  "model": "IG43 ernie-q8 (ernie-q8)",
+  "family": "ernie",
+  "precision": "q8_0",
+  "width": 512,
+  "height": 512,
+  "steps": 8,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 12888,
+  "gpu_mib_held": 12184,
+  "ram_peak_mib": 893,
+  "secs": [
+    1.34,
+    1.33,
+    1.32,
+    1.34
+  ],
+  "t_image_s": 1.33,
+  "stages": {
+    "sample_s": 1.17,
+    "decode_s": 0.0828,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

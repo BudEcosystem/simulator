@@ -1,0 +1,44 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6632.71 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 17245.82 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.43 ms --- executor.cpp:22
+[V] llada_image compute buffer size: 4.51 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] llada_image compute buffer size: 240.63 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 502.33 ms --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 84.85 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6632.71 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 17245.82 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.53 ms --- executor.cpp:22
+[V] llada_image compute buffer size: 4.51 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] llada_image compute buffer size: 240.63 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 500.92 ms --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 83.44 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6632.71 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 17245.82 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.41 ms --- executor.cpp:22
+[V] llada_image compute buffer size: 4.51 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] llada_image compute buffer size: 240.63 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 497.71 ms --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 81.43 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 6632.71 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 17245.82 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.43 ms --- executor.cpp:22
+[V] llada_image compute buffer size: 4.51 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] llada_image compute buffer size: 240.63 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 499.93 ms --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 82.75 ms --- executor.cpp:22

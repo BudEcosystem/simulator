@@ -1,0 +1,45 @@
+[V]   CUDA0: available weight/compute budget 10049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.08 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1036.00 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p segmented execution (first graph, 36 segments), 0.00 MiB read from model files, 3815.54 MiB uploaded --- run_events.cpp:58
+[V] z_image_l2p compute buffer size: 12.08 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[I] sample completed in 56.53 s --- executor.cpp:22
+[I] vae_decode completed in 9.44 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 10049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.07 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1036.00 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p segmented execution (first graph, 36 segments), 0.00 MiB read from model files, 3815.54 MiB uploaded --- run_events.cpp:58
+[V] z_image_l2p compute buffer size: 12.08 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[I] sample completed in 57.02 s --- executor.cpp:22
+[I] vae_decode completed in 9.02 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 10049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.07 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1036.00 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p segmented execution (first graph, 36 segments), 0.00 MiB read from model files, 3815.54 MiB uploaded --- run_events.cpp:58
+[V] z_image_l2p compute buffer size: 12.08 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 12.15 MB(RAM) on CPU (peak across 36 segments) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 1177.09 MB(VRAM) on CUDA0 (peak across 36 segments) --- execution_engine.cpp:850
+[I] sample completed in 57.10 s --- executor.cpp:22
+[I] vae_decode completed in 10.96 ms --- executor.cpp:22

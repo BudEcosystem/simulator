@@ -1,0 +1,31 @@
+{
+  "model": "IG43 hidream-q5-slice4000 (hidream-q5)",
+  "family": "hidream",
+  "precision": "q6_k",
+  "width": 1024,
+  "height": 1024,
+  "steps": 28,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 4000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 3464,
+  "gpu_mib_held": 3218,
+  "ram_peak_mib": 4291,
+  "secs": [
+    28.09,
+    27.9,
+    27.85
+  ],
+  "t_image_s": 27.88,
+  "stages": {
+    "sample_s": 27.39,
+    "decode_s": 0.0094,
+    "encode_s": 0.0001
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

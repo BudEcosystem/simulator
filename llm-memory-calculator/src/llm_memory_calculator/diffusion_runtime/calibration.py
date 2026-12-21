@@ -343,6 +343,23 @@ def level_factor(device_class_name: str, family: str, level: str, path: str = _P
     return float((data.get(key) or {}).get(level, 1.0))
 
 
+#: the engine's ``load_<stage>`` names -> the memory model's stages (``encode`` | ``denoise`` | ``decode``)
+_LOAD_STAGES = {"text_encoder": "encode", "dit": "denoise", "unet": "denoise", "vae": "decode"}
+
+
+def measured_weights(family: str, precision: str, path: str = _PATH) -> Dict[str, float]:
+    """The weights the engine reported holding for this family at this precision, MiB per stage (``weights_mib``);
+    empty where it was not measured. The engine can hold more than the file's tensors count: Z-Image L2P's fp32 DiT
+    loaded with ``--type bf16`` keeps part of it at f32 (11,765 MiB held, 8,166 counted at bf16)."""
+    got = (load(path).get("weights_mib") or {}).get(f"{family}/{precision}") or {}
+    out: Dict[str, float] = {}
+    for name, mib in got.items():
+        stage = _LOAD_STAGES.get(name)
+        if stage:
+            out[stage] = out.get(stage, 0.0) + float(mib)
+    return out
+
+
 def buffers(kind: str, path: str = _PATH) -> Mapping[str, Any]:
     """The buffer coefficients measured on the device type (``cuda`` | ``cpu``)."""
     return (load(path).get("buffers") or {}).get(kind) or {}

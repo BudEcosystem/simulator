@@ -1,0 +1,32 @@
+{
+  "model": "IG43B ph3-i8 (ph3-i8)",
+  "family": "ph3",
+  "precision": "i8",
+  "width": 512,
+  "height": 512,
+  "steps": 8,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 26759,
+  "gpu_mib_held": 26709,
+  "ram_peak_mib": 1647,
+  "secs": [
+    1.46,
+    1.46,
+    1.46,
+    1.47
+  ],
+  "t_image_s": 1.46,
+  "stages": {
+    "sample_s": 1.15,
+    "decode_s": 0.2361,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

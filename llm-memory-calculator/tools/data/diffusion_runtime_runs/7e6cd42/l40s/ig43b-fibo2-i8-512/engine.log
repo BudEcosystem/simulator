@@ -1,0 +1,56 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 8026.95 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 164.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.35 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.71 ms --- executor.cpp:22
+[V] fibo2 compute buffer size: 141.07 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 4.39 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 169.39 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 9.84 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 4.57 s --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 84.80 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 8026.95 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 164.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.37 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.74 ms --- executor.cpp:22
+[V] fibo2 compute buffer size: 141.07 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 4.39 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 169.39 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 9.84 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 4.55 s --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 82.71 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 8026.95 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 164.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.41 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.67 ms --- executor.cpp:22
+[V] fibo2 compute buffer size: 141.07 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 4.39 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 169.39 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 9.84 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 4.56 s --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 82.15 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 8026.95 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 164.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.36 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.70 ms --- executor.cpp:22
+[V] fibo2 compute buffer size: 141.07 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 4.39 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 169.39 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] fibo2 compute buffer size: 9.84 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 4.93 s --- executor.cpp:22
+[V] vae compute buffer size: 0.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 85.13 ms --- executor.cpp:22

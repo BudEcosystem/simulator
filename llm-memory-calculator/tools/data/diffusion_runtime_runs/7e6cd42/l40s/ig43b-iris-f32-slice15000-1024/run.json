@@ -1,0 +1,31 @@
+{
+  "model": "IG43B iris-f32-slice15000 (iris-f32)",
+  "family": "iris",
+  "precision": "f32",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 3.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 15000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 13830,
+  "gpu_mib_held": 12781,
+  "ram_peak_mib": 4611,
+  "secs": [
+    17.85,
+    17.9,
+    17.91
+  ],
+  "t_image_s": 17.91,
+  "stages": {
+    "sample_s": 17.44,
+    "decode_s": 0.0,
+    "encode_s": 0.0424
+  },
+  "level": "evict",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

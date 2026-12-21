@@ -1,0 +1,31 @@
+{
+  "model": "IG43B krea2-q8-slice18000 (krea2-q8)",
+  "family": "krea2",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 18000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 16824,
+  "gpu_mib_held": 14515,
+  "ram_peak_mib": 4240,
+  "secs": [
+    6.14,
+    6.18,
+    6.22
+  ],
+  "t_image_s": 6.2,
+  "stages": {
+    "sample_s": 5.525,
+    "decode_s": 0.4192,
+    "encode_s": 0.0002
+  },
+  "level": "evict",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

@@ -1,0 +1,36 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5180.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.68 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.67 ms --- executor.cpp:22
+[V] flux compute buffer size: 882.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] flux compute buffer size: 13.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 27.93 s --- executor.cpp:22
+[V] vae compute buffer size: 176.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 1.10 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5180.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.90 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.89 ms --- executor.cpp:22
+[V] flux compute buffer size: 882.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] flux compute buffer size: 13.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 28.06 s --- executor.cpp:22
+[V] vae compute buffer size: 176.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 1.09 s --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5180.37 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 160.00 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.71 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.77 ms --- executor.cpp:22
+[V] flux compute buffer size: 882.25 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] flux compute buffer size: 13.50 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 28.09 s --- executor.cpp:22
+[V] vae compute buffer size: 176.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 1.09 s --- executor.cpp:22

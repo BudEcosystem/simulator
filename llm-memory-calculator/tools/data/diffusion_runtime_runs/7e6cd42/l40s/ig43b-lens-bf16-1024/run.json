@@ -1,0 +1,32 @@
+{
+  "model": "IG43B lens-bf16 (lens-bf16)",
+  "family": "lens",
+  "precision": "bf16",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 22092,
+  "gpu_mib_held": 19276,
+  "ram_peak_mib": 1106,
+  "secs": [
+    1.57,
+    1.39,
+    1.37,
+    1.38
+  ],
+  "t_image_s": 1.38,
+  "stages": {
+    "sample_s": 0.7611,
+    "decode_s": 0.3395,
+    "encode_s": 0.0009
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

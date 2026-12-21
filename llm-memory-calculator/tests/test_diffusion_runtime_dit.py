@@ -138,9 +138,11 @@ def test_profiles_are_ig3_results_recommended_ones(gated):
     }
     for f in got:
         assert dr.PROFILES[f].base_size % 64 == 0
-    for f in (_facts("flux2-klein-4b"), _facts("qwen-image"), gated["sd35-large"]):
+    for f in (_facts("qwen-image"), gated["sd35-large"]):
         assert not f.cpu_ok and not f.edit_ok
-    assert gated["flux1-schnell"].cpu_ok and not gated["flux1-schnell"].edit_ok      # D-18: four steps run on CPUs
+    # D-18 / IG4.2: the few-step DiTs measured on the Xeon 6767P run on CPUs
+    for f in (gated["flux1-schnell"], _facts("flux2-klein-4b"), _facts("z-image-turbo")):
+        assert f.cpu_ok and not f.edit_ok
 
 
 def test_samplers_and_schedulers_a_caller_may_pick():
@@ -263,16 +265,16 @@ def test_the_estimate_from_parameters_never_counts_low(gated):
 
 
 def test_refused_models_and_profiles(gated):
-    """D-16: FLUX.1-dev (non-commercial) by name or by its guidance embedding, SD3.5 Large Turbo, and a DiT that is
+    """D-16: FLUX.1-dev from diffusers (served only from its GGUF, as flux1dev) by name or by its guidance embedding, SD3.5 Large Turbo, and a DiT that is
     none of the admitted profiles (FLUX.2 klein 9B, Z-Image base)."""
     root = gated["root"]
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts(synthetic.flux1_repo(os.path.join(root, "FLUX.1-renamed"), guidance=True))
     comps = {c.name: {"params": c.params, "bytes": c.stored_bytes, "flag": c.flag, "file": c.file}
              for c in gated["flux1-schnell"].components}
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts_from_components("flux1", comps, name="black-forest-labs/FLUX.1-dev")
-    with pytest.raises(dr.FamilyError, match="non-commercial"):
+    with pytest.raises(dr.FamilyError, match="flux1dev family"):
         dr.facts_from_components("flux1", dict(comps, transformer=dict(comps["transformer"],
                                                                          config={"guidance_embeds": True})),
                                  name="someone/my-flux")
@@ -335,13 +337,14 @@ def test_ig3_level_factors_and_the_unet_ones_untouched():
     assert f("L40S_48GB_GPU", "flux2", "stream") == pytest.approx(1.76, abs=0.02)
     assert f("L40S_48GB_GPU", "qwenimage", "stream") == pytest.approx(2.375, abs=0.01)
     assert f("L40S_48GB_GPU", "flux1", "tiled") == pytest.approx(3.81 / 3.08, abs=0.01)
-    # a DiT without its own factor takes the largest DiT one; a UNet keeps the UNet ones
-    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(2.375, abs=0.01)
+    # a DiT without its own factor takes the largest DiT one (IG4.3 round 2: P-H3-Image at 14 GB, its DiT streamed,
+    # x4.2); a UNet keeps the UNet ones
+    assert f("L40S_48GB_GPU", "sd3-large", "stream") == pytest.approx(4.205, abs=0.01)
     assert f("L40S_48GB_GPU", "sd1", "stream") == pytest.approx(2.205, abs=0.01)
     assert f("RTX3050_LAPTOP_GPU", "sdxl", "stream") == pytest.approx(2.205, abs=0.01)
-    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(2.375, abs=0.01)
+    assert f("RTX3050_LAPTOP_GPU", "qwenimage", "stream") == pytest.approx(4.205, abs=0.01)
     assert calibration.stream_resident_share("L40S_48GB_GPU", "flux1") == pytest.approx(0.34)
-    assert calibration.stream_resident_share("L40S_48GB_GPU", "zimage") == pytest.approx(0.71)   # largest measured
+    assert calibration.stream_resident_share("L40S_48GB_GPU", "zimage") == pytest.approx(0.75)   # largest: Z-Image L2P
 
 
 def test_every_full_dit_run_is_within_the_peak_model():
@@ -447,9 +450,9 @@ def test_more_threads_make_flux1_faster_on_cpu(gated):
     assert t32 < t8
 
 
-@pytest.mark.parametrize("name", ["qwen-image", "z-image-turbo", "flux2-klein-4b"])
+@pytest.mark.parametrize("name", ["qwen-image"])
 def test_other_dit_families_stay_off_cpus(name):
-    """Qwen Image takes 20 steps (D-12); klein and Z-Image have no CPU run (and are not served, D-18)."""
+    """Qwen Image takes 20 steps (D-12) and has no CPU run."""
     p = _size(_facts(name), XEON, width=1024, height=1024, images_per_minute=1, target_seconds_per_image=3600)
     assert p.refused and p.replicas == 0
 
@@ -580,3 +583,57 @@ def test_a_gpu_unet_plan_sets_no_threads():
     p = _size(dr.facts(os.path.join(FIX, "sd15")), L40S, width=512, height=512, images_per_minute=6,
               target_seconds_per_image=10)
     assert p.threads is None and "-t" not in p.engine_flags
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# IG4.2 (spec 035 D-20): a DiT published as GGUF, with its pinned companions, held as stored
+# --------------------------------------------------------------------------------------------------------------------
+
+MIB = 2**20
+#: budmodel's C2 entries for leejet/FLUX.2-klein-4B-GGUF q8_0 + unsloth Qwen3-4B q8_0 + the FLUX.2 VAE (2026-12-15)
+KLEIN_GGUF = {
+    "transformer": {"params": 3_875_000_000, "bytes": int(4101.4 * MIB), "dtype": "q8_0",
+                    "flag": "diffusion_model", "file": "flux-2-klein-4b-Q8_0.gguf"},
+    "text_encoder": {"params": 4022468096, "bytes": 4274448384, "dtype": "q8_0", "flag": "llm",
+                     "file": "components/unsloth--Qwen3-4B-GGUF/Qwen3-4B-Q8_0.gguf"},
+    "vae": {"params": 84046371, "bytes": 168092742, "dtype": "f32", "flag": "vae",
+            "file": "components/Comfy-Org--flux2-klein-4B/split_files/vae/flux2-vae.safetensors"},
+}
+
+
+def test_gguf_components_are_held_as_stored_and_load_without_type():
+    f = dr.facts_from_components("flux2", KLEIN_GGUF, name="leejet/FLUX.2-klein-4B-GGUF")
+    assert (f.profile, f.precision, f.weight_type, f.layout) == ("flux2-klein-4b", "q8_0", None, "components")
+    assert f.weight_bytes == sum(v["bytes"] for v in KLEIN_GGUF.values())
+    assert f.converted_bytes == 0
+    assert f.engine_components == {v["flag"]: v["file"] for v in KLEIN_GGUF.values()}
+    # the engine's own figures for these files (IG3 L40S, weights_mib flux2/q8_0) within 1%
+    w = calibration.load()["weights_mib"]["flux2/q8_0"]
+    assert f.weights_mib == pytest.approx(w["dit"] + w["text_encoder"] + w["vae"], rel=0.01)
+
+
+def test_a_q4_gguf_times_from_its_own_calibration():
+    q4 = dict(KLEIN_GGUF, transformer=dict(KLEIN_GGUF["transformer"], dtype="q4_0", bytes=int(2346.4 * MIB),
+                                           file="flux-2-klein-4b-Q4_0.gguf"))
+    f = dr.facts_from_components("flux2", q4, name="leejet/FLUX.2-klein-4B-GGUF")
+    assert f.precision == "q4_0" and f.weight_type is None
+    p = _size(f, L40S, width=1024, height=1024, images_per_minute=6, target_seconds_per_image=120)
+    assert p.refused is None, p.refused
+    assert (p.calibration, p.basis) == ("L40S_48GB_GPU/flux2/q4_0", calibration.CALIBRATED)
+    assert p.weight_type is None and p.components["diffusion_model"] == "flux-2-klein-4b-Q4_0.gguf"
+
+
+def test_a_diffusers_dit_still_quantizes_at_load():
+    z = _facts("z-image-turbo")
+    assert z.weight_type == "q8_0"
+
+
+def test_a_gguf_klein_plans_on_the_measured_xeon():
+    """IG4.2: klein's GGUF CPU runs (Xeon 6767P) admit it on a CPU, timed by its own entry, RAM over the 14.2 GiB peak."""
+    f = dr.facts_from_components("flux2", KLEIN_GGUF, name="leejet/FLUX.2-klein-4B-GGUF")
+    p = _size(f, XEON, width=1024, height=1024, images_per_minute=0.2, target_seconds_per_image=300)
+    assert p.refused is None, p.refused
+    assert p.calibration.startswith("cpu-xeon-6767p/flux2/q8_0/t") and p.basis == calibration.CALIBRATED
+    assert p.weight_type is None and p.t_image_alone_s <= 300
+    # the measured 1024^2 peak (ig4-cpu-pnap.jsonl klein8-t32: 14,582 MiB anonymous), never under it
+    assert 14582 <= p.host_memory_request_mib <= 14582 * 1.15

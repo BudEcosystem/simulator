@@ -1,0 +1,33 @@
+{
+  "model": "IG43B qwen21-q8vae-tiling (qwen21-q8)",
+  "family": "qwenimage21",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 6.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 16839,
+  "gpu_mib_held": 15922,
+  "ram_peak_mib": 1115,
+  "secs": [
+    20.5,
+    20.46,
+    20.7
+  ],
+  "t_image_s": 20.58,
+  "stages": {
+    "sample_s": 18.42,
+    "decode_s": 1.865,
+    "encode_s": 0.0001
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

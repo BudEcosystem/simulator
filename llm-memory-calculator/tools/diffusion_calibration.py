@@ -2,7 +2,7 @@
 """Write ``diffusion_runtime/calibration.json`` from sd-server runs (Bud spec 035 FRD §5.5.1, D-11, D-13, D-14).
 
     python tools/diffusion_calibration.py tools/data/diffusion_runtime_runs \\
-        --engines 682da3a,master-vulkan-2026-12-08,master-vulkan-2026-12-02,e637c7b
+        --engines 682da3a,7e6cd42,master-vulkan-2026-12-08,master-vulkan-2026-12-02,e637c7b
 
 Runs live under ``<runs>/<engine sha>/<device>/<config>/``: ``run.json`` (what was run and measured), ``engine.log``
 (the engine's own ``-v`` lines, where kept) and the device's ``device.json``. ``--engines`` lists the revisions to
@@ -67,12 +67,17 @@ DEFAULT_EVAL_EXP = 1.17
 CTX_ROUND_MIB = 5
 
 _LOAD = re.compile(r"load_(\w+): ([\d.]+) MiB params")
-_BUF = re.compile(r"(\w+) compute buffer size: ([\d.]+) MB\((VRAM|RAM)\)")
+_BUF = re.compile(r"([\w.-]+) compute buffer size: ([\d.]+) MB\((VRAM|RAM)\)")
 _BUDGET = re.compile(r"available weight/compute budget ([\d.]+) MiB")
 _MOVED = re.compile(r"moved ([\d.]+) MiB of weights from \S+ to RAM")
 #: the engine's stage names for the denoiser (UNet and the DiTs) and the VAE decode
-DENOISER_STAGES = ("unet", "flux", "z_image", "mmdit", "qwen_image")
-VAE_STAGES = ("vae", "wan_vae")
+DENOISER_STAGES = ("unet", "flux", "z_image", "mmdit", "qwen_image",
+                   # IG4.3: PixArt, ERNIE-Image, Boogu Image, HiDream-O1 (Chroma and LongCat run as ``flux``)
+                   "pixart", "ernie_image", "boogu_image", "hidream_o1",
+                   # IG4.3 round 2 (Ovis-Image, FLUX.1-dev and Chroma1-Radiance run as ``flux``; P-H3 as ``minimax_h3``)
+                   "qwen_image_2_1", "krea2", "flux3", "MOSS-Image", "fibo2", "lens", "MiniT2I", "mage_flow", "anima",
+                   "Iris-3B", "ideogram4_6", "z_image_l2p", "minimax_h3", "llada_image", "Nucleus-Image", "ming_image")
+VAE_STAGES = ("vae", "wan_vae", "mage_vae", "p_h3_image_vae", "minimax_h3_image_vae")
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -332,21 +337,24 @@ def _threads(r: Dict[str, Any]) -> Optional[int]:
 
 
 def fit_level_factors(singles: List[Dict[str, Any]]) -> Tuple[Dict[str, Dict[str, Dict[str, float]]], Dict]:
-    """Per device and family, each level's time over the full level's at the same configuration."""
+    """Per device and family, each level's time over the full level's at the same configuration and precision (a
+    family measured at two precisions, PixArt's fp32 and q8_0, is compared with its own precision's full run)."""
     full = {}
     for r in singles:
         if r["device_type"] == "cuda" and r.get("sweep_processes", 1) == 1 and level_of(r) == "full":
-            full[(r["device_class"], r["family"], r["width"], r["height"], r["steps"], r["cfg"])] = r["t_image_s"]
+            full[(r["device_class"], r["family"], r["precision"], r["width"], r["height"], r["steps"], r["cfg"])] = \
+                r["t_image_s"]
     per: Dict[str, Dict[str, Dict[str, float]]] = {}
     for r in singles:
         if r["device_type"] != "cuda" or r.get("sweep_processes", 1) != 1:
             continue
         lvl = level_of(r)
-        base = full.get((r["device_class"], r["family"], r["width"], r["height"], r["steps"], r["cfg"]))
+        base = full.get((r["device_class"], r["family"], r["precision"], r["width"], r["height"], r["steps"], r["cfg"]))
         if lvl == "full" or base is None or (r.get("log") or {}).get("oom_retry"):
             continue
         cur = per.setdefault(r["device_class"], {}).setdefault(lvl, {})
-        cur[r["family"]] = round(max(cur.get(r["family"], 0.0), r["t_image_s"] / base), 3)
+        # a level never runs faster than the full one: a ratio under 1 (LongCat, Boogu evicting: 0.996) is noise
+        cur[r["family"]] = round(max(cur.get(r["family"], 1.0), r["t_image_s"] / base), 3)
     return per, {"unet": _defaults(per, False), "dit": _defaults(per, True)}
 
 

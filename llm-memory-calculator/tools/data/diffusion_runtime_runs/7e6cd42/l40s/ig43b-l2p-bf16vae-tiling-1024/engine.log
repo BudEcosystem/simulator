@@ -1,0 +1,30 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.06 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 1197.30 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 16.18 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 26.73 s --- executor.cpp:22
+[I] vae_decode completed in 21.00 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.06 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 1197.30 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 16.18 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 26.99 s --- executor.cpp:22
+[I] vae_decode completed in 20.79 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 11764.59 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 7672.62 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.08 ms --- executor.cpp:22
+[I] encode_prompt completed in 0.03 ms --- executor.cpp:22
+[V] z_image_l2p compute buffer size: 1197.30 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] z_image_l2p compute buffer size: 16.18 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 27.26 s --- executor.cpp:22
+[I] vae_decode completed in 20.40 ms --- executor.cpp:22

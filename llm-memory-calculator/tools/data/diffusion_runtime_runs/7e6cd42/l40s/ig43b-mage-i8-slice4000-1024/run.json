@@ -1,0 +1,31 @@
+{
+  "model": "IG43B mage-i8-slice4000 (mage-i8)",
+  "family": "mage",
+  "precision": "i8",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 4000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 3354,
+  "gpu_mib_held": 2272,
+  "ram_peak_mib": 7103,
+  "secs": [
+    1.99,
+    1.83,
+    1.87
+  ],
+  "t_image_s": 1.85,
+  "stages": {
+    "sample_s": 1.475,
+    "decode_s": 0.1105,
+    "encode_s": 0.0001
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

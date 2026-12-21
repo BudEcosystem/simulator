@@ -1,0 +1,31 @@
+{
+  "model": "IG43 pixart-f16-slice3000 (pixart-f16)",
+  "family": "pixart",
+  "precision": "f32",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 4.5,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 3000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 2471,
+  "gpu_mib_held": 535,
+  "ram_peak_mib": 7733,
+  "secs": [
+    21.37,
+    21.3,
+    21.38
+  ],
+  "t_image_s": 21.34,
+  "stages": {
+    "sample_s": 20.215,
+    "decode_s": 0.8519,
+    "encode_s": 0.0094
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s.jsonl (ltm, ig43-bench.py, 2026-12-17)"
+}

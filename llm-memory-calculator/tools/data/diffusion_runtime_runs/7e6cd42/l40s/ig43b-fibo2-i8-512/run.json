@@ -1,0 +1,32 @@
+{
+  "model": "IG43B fibo2-i8 (fibo2-i8)",
+  "family": "fibo2",
+  "precision": "i8",
+  "width": 512,
+  "height": 512,
+  "steps": 20,
+  "cfg": 5.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 13240,
+  "gpu_mib_held": 12536,
+  "ram_peak_mib": 1345,
+  "secs": [
+    4.74,
+    4.71,
+    4.73,
+    5.1
+  ],
+  "t_image_s": 4.73,
+  "stages": {
+    "sample_s": 4.56,
+    "decode_s": 0.0827,
+    "encode_s": 0.0011
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

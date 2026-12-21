@@ -1,0 +1,31 @@
+{
+  "model": "IG43B llada-q8-slice6000 (llada-q8)",
+  "family": "llada",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 6000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 5601,
+  "gpu_mib_held": 2550,
+  "ram_peak_mib": 22323,
+  "secs": [
+    5.25,
+    4.51,
+    4.56
+  ],
+  "t_image_s": 4.54,
+  "stages": {
+    "sample_s": 3.85,
+    "decode_s": 0.3935,
+    "encode_s": 0.0016
+  },
+  "level": "stream",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

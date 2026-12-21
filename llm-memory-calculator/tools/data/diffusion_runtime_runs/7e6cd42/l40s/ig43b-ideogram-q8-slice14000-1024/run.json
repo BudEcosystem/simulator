@@ -1,0 +1,31 @@
+{
+  "model": "IG43B ideogram-q8-slice14000 (ideogram-q8)",
+  "family": "ideogram4",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 12,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 14000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 13020,
+  "gpu_mib_held": 10204,
+  "ram_peak_mib": 8626,
+  "secs": [
+    6.73,
+    6.8,
+    6.83
+  ],
+  "t_image_s": 6.81,
+  "stages": {
+    "sample_s": 6.19,
+    "decode_s": 0.3489,
+    "encode_s": 0.0017
+  },
+  "level": "evict",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

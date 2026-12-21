@@ -1,0 +1,32 @@
+{
+  "model": "IG43B ming-i8 (ming-i8)",
+  "family": "ming",
+  "precision": "i8",
+  "width": 512,
+  "height": 512,
+  "steps": 12,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 36783,
+  "gpu_mib_held": 36205,
+  "ram_peak_mib": 4046,
+  "secs": [
+    1.18,
+    1.18,
+    1.26,
+    1.18
+  ],
+  "t_image_s": 1.18,
+  "stages": {
+    "sample_s": 0.994,
+    "decode_s": 0.0907,
+    "encode_s": 0.0005
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

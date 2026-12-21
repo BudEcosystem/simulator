@@ -1,0 +1,33 @@
+[V]   CUDA0: available weight/compute budget 17049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 12994.49 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.23 ms --- executor.cpp:22
+[V] krea2 compute buffer size: 1257.79 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] krea2 compute buffer size: 6.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 5.47 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 417.12 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 17049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 12994.49 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.21 ms --- executor.cpp:22
+[V] krea2 compute buffer size: 1257.79 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] krea2 compute buffer size: 6.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 5.51 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 417.21 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 17049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 12994.49 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4076.43 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 242.10 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 0.21 ms --- executor.cpp:22
+[V] krea2 compute buffer size: 1257.79 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] krea2 compute buffer size: 6.42 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 5.54 s --- executor.cpp:22
+[V] wan_vae compute buffer size: 1.00 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[V] wan_vae compute buffer size: 2308.50 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 421.18 ms --- executor.cpp:22

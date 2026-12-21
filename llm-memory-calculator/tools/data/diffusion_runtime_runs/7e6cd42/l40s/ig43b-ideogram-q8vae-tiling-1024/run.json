@@ -1,0 +1,33 @@
+{
+  "model": "IG43B ideogram-q8vae-tiling (ideogram-q8)",
+  "family": "ideogram4",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 12,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 18646,
+  "gpu_mib_held": 17874,
+  "ram_peak_mib": 956,
+  "secs": [
+    7.45,
+    7.45,
+    7.56
+  ],
+  "t_image_s": 7.5,
+  "stages": {
+    "sample_s": 6.11,
+    "decode_s": 1.115,
+    "encode_s": 0.0018
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

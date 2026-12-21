@@ -1,0 +1,36 @@
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5949.89 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 586.86 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] hidream_o1 compute buffer size: 59.53 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] hidream_o1 compute buffer size: 3.29 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 2.73 s --- executor.cpp:22
+[I] vae_decode completed in 2.66 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5949.89 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 586.86 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] hidream_o1 compute buffer size: 59.53 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] hidream_o1 compute buffer size: 3.29 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 2.72 s --- executor.cpp:22
+[I] vae_decode completed in 2.35 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5949.89 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 586.86 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] hidream_o1 compute buffer size: 59.53 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] hidream_o1 compute buffer size: 3.29 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 2.71 s --- executor.cpp:22
+[I] vae_decode completed in 2.32 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 37049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 5949.89 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 586.86 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 0.00 MiB params, compute (none), params (none) --- run_plan.cpp:85
+[I] encode_prompt completed in 0.05 ms --- executor.cpp:22
+[V] hidream_o1 compute buffer size: 59.53 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] hidream_o1 compute buffer size: 3.29 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] sample completed in 2.71 s --- executor.cpp:22
+[I] vae_decode completed in 2.35 ms --- executor.cpp:22

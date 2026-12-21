@@ -17,9 +17,9 @@
   ],
   "t_image_s": 107.02,
   "stages": {
-    "sample_s": 47.58,
-    "decode_s": 6.82,
-    "encode_s": 2.115
+    "sample_s": 94.225,
+    "decode_s": 10.56,
+    "encode_s": 2.1207
   },
   "level": "full",
   "source": "spikes/sdcpp/raw/ig3-cpu-pnap.jsonl (pnap-infer, ig3-cpu-bench.py, 2026-12-10)"

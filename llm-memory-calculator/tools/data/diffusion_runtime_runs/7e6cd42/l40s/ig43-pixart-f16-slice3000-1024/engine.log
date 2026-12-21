@@ -1,0 +1,39 @@
+[V]   CUDA0: available weight/compute budget 2049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 2330.20 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 163.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 4.48 ms --- executor.cpp:22
+[I] encode_prompt completed in 4.53 ms --- executor.cpp:22
+[V] pixart compute buffer size: 152.25 MB(VRAM) on CUDA0 (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart compute buffer size: 26.25 MB(RAM) on CPU (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart segmented execution (first graph, 29 segments), 0.00 MiB read from model files, 2330.20 MiB uploaded --- run_events.cpp:58
+[I] sample completed in 20.25 s --- executor.cpp:22
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 848.04 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 2049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 2330.20 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 163.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 4.86 ms --- executor.cpp:22
+[I] encode_prompt completed in 4.50 ms --- executor.cpp:22
+[V] pixart compute buffer size: 152.25 MB(VRAM) on CUDA0 (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart compute buffer size: 26.25 MB(RAM) on CPU (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart segmented execution (first graph, 29 segments), 0.00 MiB read from model files, 2330.20 MiB uploaded --- run_events.cpp:58
+[I] sample completed in 20.17 s --- executor.cpp:22
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 855.65 ms --- executor.cpp:22
+[V]   CUDA0: available weight/compute budget 2049.87 MiB --- run_plan.cpp:79
+[V]   load_dit: 2330.20 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_text_encoder: 4826.11 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[V]   load_vae: 163.68 MiB params, compute CUDA0, params CUDA0 --- run_plan.cpp:85
+[I] encode_prompt completed in 4.52 ms --- executor.cpp:22
+[I] encode_prompt completed in 4.95 ms --- executor.cpp:22
+[V] pixart compute buffer size: 152.25 MB(VRAM) on CUDA0 (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart compute buffer size: 26.25 MB(RAM) on CPU (peak across 29 segments) --- execution_engine.cpp:850
+[V] pixart segmented execution (first graph, 29 segments), 0.00 MiB read from model files, 2330.20 MiB uploaded --- run_events.cpp:58
+[I] sample completed in 20.26 s --- executor.cpp:22
+[V] vae compute buffer size: 704.00 MB(VRAM) on CUDA0 (peak across 1 segment) --- execution_engine.cpp:850
+[V] vae compute buffer size: 0.06 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:850
+[I] vae_decode completed in 848.09 ms --- executor.cpp:22

@@ -1,0 +1,33 @@
+{
+  "model": "IG43B moss-q8vae-tiling (moss-q8)",
+  "family": "moss",
+  "precision": "q8_0",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20,
+  "cfg": 3.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 14657,
+  "gpu_mib_held": 14022,
+  "ram_peak_mib": 833,
+  "secs": [
+    14.56,
+    14.69,
+    14.75
+  ],
+  "t_image_s": 14.72,
+  "stages": {
+    "sample_s": 13.36,
+    "decode_s": 1.105,
+    "encode_s": 0.0003
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

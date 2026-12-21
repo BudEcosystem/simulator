@@ -1,0 +1,33 @@
+{
+  "model": "IG43B minimax-i8vae-tiling (minimax-i8)",
+  "family": "minimaxh3",
+  "precision": "i8",
+  "width": 1024,
+  "height": 1024,
+  "steps": 6,
+  "cfg": 1.0,
+  "flags": [
+    "--vae-tiling"
+  ],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 25215,
+  "gpu_mib_held": 25023,
+  "ram_peak_mib": 1674,
+  "secs": [
+    2.51,
+    2.48,
+    2.51
+  ],
+  "t_image_s": 2.5,
+  "stages": {
+    "sample_s": 1.29,
+    "decode_s": 0.9373,
+    "encode_s": 0.0001
+  },
+  "level": "tiled",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

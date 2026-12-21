@@ -1,0 +1,32 @@
+{
+  "model": "IG43B minimax-i8 (minimax-i8)",
+  "family": "minimaxh3",
+  "precision": "i8",
+  "width": 1024,
+  "height": 1024,
+  "steps": 6,
+  "cfg": 1.0,
+  "flags": [],
+  "processes": 1,
+  "threads": null,
+  "clients": 1,
+  "slice_mib": 38000,
+  "gpu_mib_before": 0,
+  "gpu_mib_peak": 25215,
+  "gpu_mib_held": 25023,
+  "ram_peak_mib": 1777,
+  "secs": [
+    2.09,
+    2.07,
+    2.07,
+    2.09
+  ],
+  "t_image_s": 2.07,
+  "stages": {
+    "sample_s": 1.32,
+    "decode_s": 0.5001,
+    "encode_s": 0.0001
+  },
+  "level": "full",
+  "source": "spikes/sdcpp/raw/ig43-l40s-r2.jsonl (ltm, ig43b-run.py, 2026-12-18)"
+}

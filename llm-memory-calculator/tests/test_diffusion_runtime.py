@@ -21,7 +21,7 @@ from llm_memory_calculator.diffusion_runtime import calibration, families, memor
 HERE = os.path.dirname(__file__)
 FIX = os.path.join(HERE, "fixtures", "diffusion_runtime")
 RUNS = os.path.join(HERE, "..", "tools", "data", "diffusion_runtime_runs")
-ENGINES = ["682da3a", "master-vulkan-2026-12-08", "master-vulkan-2026-12-02", "e637c7b"]
+ENGINES = ["682da3a", "7e6cd42", "master-vulkan-2026-12-08", "master-vulkan-2026-12-02", "e637c7b"]
 
 L40S = {"type": "cuda", "name": "NVIDIA L40S", "mem_per_GPU_in_GB": 46}
 RTX3050 = {"type": "cuda", "name": "NVIDIA GeForce RTX 3050 Laptop GPU", "mem_per_GPU_in_GB": 4}
@@ -134,7 +134,12 @@ def test_precision_profile_and_cpu_eligibility():
     assert dr.facts(os.path.join(FIX, "sd15"), profile="lcm").default_steps == 4
     with pytest.raises(dr.FamilyError):
         dr.facts(os.path.join(FIX, "sd15"), profile="sd-turbo")
-    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3"}
+    assert set(dr.FAMILIES) == {"sd1", "sd2", "sdxl", "flux1", "flux2", "zimage", "qwenimage", "sd3",
+                                "pixart", "longcat", "ernie", "chroma", "boogu", "hidream",
+                                # IG4.3 round 2
+                                "flux1dev", "ovis", "qwenimage21", "krea2", "sd35", "flux3", "moss", "fibo2", "lens",
+                                "radiance", "l2p", "minit2i", "ph3", "minimaxh3", "anima", "mage", "ideogram4", "llada",
+                                "ming", "iris", "nucleus"}
     assert not any(f.cpu_ok for f in dr.FAMILIES.values())
 
 
@@ -854,3 +859,20 @@ def test_taesd_file_by_family():
     assert plan.taesd_file("sd2") == "taesd"
     assert plan.taesd_file("sdxl") == "taesdxl"
     assert plan.taesd_file("flux") is None
+
+
+def test_attention_is_sage_only_where_measured():
+    """IG4.4 (FR-IG-23): SageAttention on an Ampere GPU for a measured family, the engine's flash default elsewhere;
+    the default sets no flag, so the pods of every other plan render as before."""
+    from llm_memory_calculator.diffusion_runtime import attention
+
+    sd15 = _facts("sd15")
+    ampere = _size(sd15, RTX3050, width=512, height=512, images_per_minute=2, target_seconds_per_image=60)
+    assert ampere.attention == attention.SAGE and "SageAttention" in ampere.attention_basis
+    assert ampere.engine_flags[-2:] == ["--attn-type", "sage"]
+    assert ampere.to_dict()["attention"] == "sage"
+    ada = _size(sd15, L40S, width=512, height=512, images_per_minute=2, target_seconds_per_image=60)
+    assert ada.attention == attention.AUTO and "--attn-type" not in ada.engine_flags
+    assert "not measured on Ada" in ada.attention_basis
+    with pytest.raises(ValueError):
+        attention.flags("fast")
