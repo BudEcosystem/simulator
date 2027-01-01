@@ -7,10 +7,13 @@ from .types import MemoryReport
 from .parameter_counter import UniversalParameterCounter
 from .config_normalizer import ConfigNormalizer
 from .layer_plan import (
+    ATTN_CROSS,
     ATTN_FULL,
     ATTN_SLIDING,
     MECH_MAMBA1,
     MECH_MAMBA2,
+    cross_attention_tokens,
+    kv_layer_counts,
     resolve_layer_plan,
 )
 from .state_memory import calculate_recurrent_state_bytes
@@ -463,11 +466,14 @@ class ModelMemoryCalculator:
     # ------------------------------------------------------------------ KV cache
     #
     # KV is priced from a per-layer plan over attention KINDS, never from a bare
-    # depth. Three kinds exist and each has a different token count behind it:
+    # depth. Four kinds exist and each has a different token count behind it:
     #
     #   full     -- caches every token of the sequence.
     #   sliding  -- caches at most `sliding_window` tokens, but only if the
     #               ENGINE allocates per layer; see EngineKVCapabilities.
+    #   cross    -- caches K/V over the encoder's / vision tower's output
+    #               (`encoder_seq_length`, else what the config states), once
+    #               per request; it does not grow with the sequence.
     #   none     -- linear-attention / SSM / short-conv mixers and MLP-only
     #               layers hold no GROWING cache and contribute exactly zero.
     #               Their fixed-size recurrent state is a separate term
@@ -482,6 +488,7 @@ class ModelMemoryCalculator:
         config: Dict[str, Any],
         seq_length: int,
         engine_capabilities: Any = None,
+        encoder_seq_length: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Which layers pay KV, over how many tokens each, and why.
 
@@ -512,6 +519,7 @@ class ModelMemoryCalculator:
             source = "layer_plan:" + plan["dialect"]
             num_full = plan["num_full_layers"]
             num_sliding = plan["num_sliding_layers"]
+            num_cross = plan.get("num_cross_layers", 0)
             depth = depth or len(plan["attn"])
             notes.extend(plan.get("notes") or [])
         else:
@@ -528,7 +536,8 @@ class ModelMemoryCalculator:
                 source = "_layer_metadata"
                 num_full = metadata.get("num_full_layers", 0)
                 num_sliding = metadata.get("num_sliding_layers", 0)
-                if not num_full and not num_sliding:
+                num_cross = metadata.get("num_cross_layers", 0)
+                if not num_full and not num_sliding and not num_cross:
                     notes.append(
                         "KV is charged as zero: no entry in `layer_types` "
                         f"({metadata.get('num_no_kv_layers', 0)} layers) was "
@@ -541,6 +550,7 @@ class ModelMemoryCalculator:
                 source = "uniform"
                 num_sliding = depth if text_config.get("sliding_window") else 0
                 num_full = depth - num_sliding
+                num_cross = 0
 
         # `.get(key, default)` returns a stored None, and the window is
         # legitimately None here: a config carrying layer_types can also carry
@@ -580,16 +590,33 @@ class ModelMemoryCalculator:
                     "effective_seq": sliding_seq,
                 }
             )
+        cross_tokens = None
+        if num_cross > 0:
+            # The caller's encoder length wins; else the tower's stated output.
+            # Neither known: charge the sequence, an over- not an under-count.
+            cross_tokens = encoder_seq_length or cross_attention_tokens(normalized)
+            if not cross_tokens:
+                cross_tokens = seq_length
+                notes.append(
+                    f"{num_cross} cross-attention layers are charged the full "
+                    f"{seq_length}-token sequence: the config states no encoder "
+                    "output length. Pass encoder_seq_length for the real figure."
+                )
+            groups.append(
+                {"kind": ATTN_CROSS, "layers": num_cross, "effective_seq": cross_tokens}
+            )
 
         return {
             "source": source,
             "num_layers": depth,
             "num_full_layers": num_full,
             "num_sliding_layers": num_sliding,
+            "num_cross_layers": num_cross,
+            "cross_attention_tokens": cross_tokens,
             # Linear-attention / SSM / conv / MLP-only layers. Zero KV, and the
             # count is reported so a 2x error shows up as a layer count rather
             # than as an unexplained factor.
-            "num_no_kv_layers": max(depth - num_full - num_sliding, 0),
+            "num_no_kv_layers": max(depth - num_full - num_sliding - num_cross, 0),
             "sliding_window": window,
             "groups": groups,
             "heterogeneous_attention": heterogeneous,
@@ -608,6 +635,7 @@ class ModelMemoryCalculator:
         seq_length: int,
         precision: str,
         engine_capabilities: Any = None,
+        encoder_seq_length: Optional[int] = None,
     ) -> float:
         """KV cache in GB, per-layer attention kind and engine behavior aware.
 
@@ -639,7 +667,7 @@ class ModelMemoryCalculator:
         bytes_per_element = self.PRECISION_BYTES.get(precision.lower(), 2)
 
         kv_plan = self.resolve_kv_layer_plan(
-            raw_config, seq_length, engine_capabilities
+            raw_config, seq_length, engine_capabilities, encoder_seq_length
         )
 
         # A per-layer plan (canonical hybrid dialects, or the normalizer's
@@ -695,6 +723,7 @@ class ModelMemoryCalculator:
         seq_length: int = 2048,
         precision: str = "bf16",
         engine_capabilities: Any = None,
+        encoder_seq_length: Optional[int] = None,
     ) -> Dict[str, Any]:
         """The KV number with its working shown, for auditing a deployment size.
 
@@ -703,7 +732,9 @@ class ModelMemoryCalculator:
         directly comparable to an engine's per-token KV accounting. It differs
         from ``bytes / tokens`` exactly when some layer is clamped.
         """
-        plan = self.resolve_kv_layer_plan(config, seq_length, engine_capabilities)
+        plan = self.resolve_kv_layer_plan(
+            config, seq_length, engine_capabilities, encoder_seq_length
+        )
         bytes_per_element = self.PRECISION_BYTES.get(precision.lower(), 2)
         normalized = ConfigNormalizer.normalize_config(config)
         if isinstance(normalized.get("text_config"), dict):
@@ -713,11 +744,15 @@ class ModelMemoryCalculator:
         attention_type = self.detect_attention_type(normalized)
 
         total = self.calculate_kv_cache(
-            config, batch_size, seq_length, precision, engine_capabilities
+            config, batch_size, seq_length, precision, engine_capabilities,
+            encoder_seq_length,
         )
-        # Only groups still growing at this length add to the marginal cost.
+        # Only groups still growing at this length add to the marginal cost. A
+        # cross-attention group never grows with the sequence, whatever its size.
         growing = sum(
-            g["layers"] for g in plan["groups"] if g["effective_seq"] >= seq_length
+            g["layers"]
+            for g in plan["groups"]
+            if g["kind"] != ATTN_CROSS and g["effective_seq"] >= seq_length
         )
         marginal = (
             self._calculate_kv_for_layers(
@@ -979,14 +1014,26 @@ class ModelMemoryCalculator:
         kv_elements = batch_size * num_layers * seq_length * compressed_kv_dim
         return (kv_elements * bytes_per_element) / 1e9
 
-    def _count_attention_layers(self, config: Dict[str, Any], total_layers: int) -> int:
-        """Count the number of attention layers in hybrid models."""
-        # Check for explicit layer types
-        layer_types = config.get("layer_types", [])
-        if layer_types:
-            return sum(1 for lt in layer_types if "attention" in str(lt).lower())
+    def _count_attention_layers(
+        self, config: Dict[str, Any], total_layers: int, include_cross: bool = False
+    ) -> int:
+        """Self-attention layers (the ones holding a KV cache over the sequence)
+        of a model marked hybrid; with ``include_cross`` also its cross-attention
+        layers, which carry attention weights too.
 
-        # Use attention ratio if specified
+        Read from the one per-layer kind table (``layer_plan.kv_layer_counts``),
+        never by testing names for the substring "attention": that is what
+        charged Gated DeltaNet's ``linear_attention`` layers a full KV cache.
+        """
+        counts = kv_layer_counts(config)
+        if counts["source"] != "uniform":
+            return (
+                counts["full"]
+                + counts["sliding"]
+                + (counts["cross"] if include_cross else 0)
+            )
+
+        # No per-layer layout stated anywhere: use the stated ratio, if any.
         attention_ratio = config.get("attention_ratio", 0.5)
         return int(total_layers * attention_ratio)
 
@@ -1510,7 +1557,10 @@ class ModelMemoryCalculator:
 
         # Count only attention layers for hybrid models
         if self.model_type == "hybrid":
-            num_attention_layers = self._count_attention_layers(text_config, num_layers)
+            # LoRA targets attention projections, cross-attention's included.
+            num_attention_layers = self._count_attention_layers(
+                text_config, num_layers, include_cross=True
+            )
         else:
             num_attention_layers = num_layers
 
@@ -2018,13 +2068,14 @@ class ModelMemoryCalculator:
         else:
             # Standard decoder-only model
             kv_cache = self.calculate_kv_cache(
-                config, batch_size, seq_length, precision, engine_capabilities
+                config, batch_size, seq_length, precision, engine_capabilities,
+                encoder_seq_length,
             )
             # Say out loud when the KV number rests on an engine assumption or on
             # an approximated layer plan. A silent 2x is how a pod gets sized
             # against a context it cannot hold.
             kv_notes = self.resolve_kv_layer_plan(
-                config, seq_length, engine_capabilities
+                config, seq_length, engine_capabilities, encoder_seq_length
             )["notes"]
 
         # Shard the KV cache across ranks. Each rank holds

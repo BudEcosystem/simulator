@@ -17,7 +17,8 @@ class LayerConfig:
 
     When a field is None the model-level default from ModelConfig is used.
     """
-    # Attention behaviour: "MHA-global", "MHA-local", "linear", "no_op", "Mamba"
+    # Attention behaviour: "MHA-global", "MHA-local", "linear", "no_op", "Mamba",
+    # "Recurrent" (a fixed-state mixer such as linear attention: no KV cache)
     attention_type: str = "MHA-global"
     # FFN behaviour: "Dense", "MoE", "linear", "no_op"
     ffn_type: str = "Dense"
@@ -34,6 +35,23 @@ class LayerConfig:
         return (self.attention_type, self.ffn_type,
                 self.num_attention_heads, self.num_key_value_heads,
                 self.intermediate_size, self.ffn_mult)
+
+#: GenZ attention kinds whose layer holds a KV cache that grows with the
+#: sequence. "Mamba", "linear" (an attention replaced by a projection) and
+#: "no_op" hold none.
+KV_ATTENTION_TYPES = ("MHA-global", "MHA-local")
+
+
+def kv_layers_of(model_config) -> int:
+    """Layers of ``model_config`` that hold a growing KV cache.
+
+    Works on a ModelConfig and on the duck-typed stand-ins the serving models
+    accept (anything with ``num_decoder_layers``)."""
+    count = getattr(model_config, "num_kv_layers", None)
+    if callable(count):
+        return count()
+    return getattr(model_config, "num_decoder_layers", 32)
+
 
 class ModelConfig():
     r"""
@@ -253,6 +271,11 @@ class ModelConfig():
         # (genz/weight_precision.py). None = uniform caller precision, as before.
         self.weight_precision = weight_precision
 
+        # Per-layer KV kinds from the HF config's layer plan
+        # (``layer_plan.kv_layer_counts``), set by the HF reader; None for a
+        # config built here, which then answers from its own layer layout.
+        self.kv_layers = None
+
         # Per-layer heterogeneous configs (e.g. DeciLM / Nemotron-51B)
         self.layer_configs = layer_configs
         if layer_configs is not None:
@@ -305,20 +328,47 @@ class ModelConfig():
             view.intermediate_size = int(self.hidden_size * lc.ffn_mult)
         return view
 
+    def num_kv_layers(self) -> int:
+        """Layers whose KV cache grows with the sequence (full or windowed
+        self-attention). Linear-attention, SSM/Mamba, no-op and cross-attention
+        layers are not among them.
+
+        Taken, in order, from the HF config's layer plan, the per-layer
+        configs, or this config's own layer layout -- never from the bare
+        depth unless every layer is attention.
+        """
+        n = self.num_decoder_layers
+        if self.kv_layers is not None:
+            return int(self.kv_layers["full"] + self.kv_layers["sliding"])
+        if self.layer_configs is not None:
+            return sum(1 for lc in self.layer_configs if lc.attention_type in KV_ATTENTION_TYPES)
+        if self.is_mamba and self.attn_layer_period and self.attn_layer_period > 1:
+            # Jamba-style: attention every `attn_layer_period` layers at
+            # `attn_layer_offset`, Mamba elsewhere.
+            return sum(
+                1 for i in range(n) if i % self.attn_layer_period == self.attn_layer_offset
+            )
+        if not self.layer_type:
+            return n
+        kv_kinds = sum(1 for lt in self.layer_type if lt[0] in KV_ATTENTION_TYPES)
+        return round(n * kv_kinds / len(self.layer_type))
+
     def get_kv_size(self):
         if self.is_mla:
             # MLA stores compressed KV: (kv_lora_rank + qk_rope_head_dim) per token per layer
-            return self.num_decoder_layers * (self.kv_lora_rank + self.qk_rope_head_dim)
+            return self.num_kv_layers() * (self.kv_lora_rank + self.qk_rope_head_dim)
         if self.layer_configs is not None:
-            # Heterogeneous: sum per-layer KV sizes (no_op layers contribute 0)
+            # Heterogeneous: sum per-layer KV sizes. Only attention layers hold
+            # KV; a layer whose attention is a projection ("linear"), a Mamba
+            # mixer or a no-op holds none.
             total = 0
             for i, lc in enumerate(self.layer_configs):
-                if lc.attention_type == "no_op":
+                if lc.attention_type not in KV_ATTENTION_TYPES:
                     continue
                 view = self.get_layer_view(i)
                 total += 2 * view.head_dim * view.num_key_value_heads
             return total
-        return 2*self.num_decoder_layers*self.head_dim*self.num_key_value_heads
+        return 2*self.num_kv_layers()*self.head_dim*self.num_key_value_heads
 
     def __str__(self):
         return str(vars(self))

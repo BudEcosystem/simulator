@@ -12,7 +12,7 @@ from .calculator import ModelMemoryCalculator
 from .parameter_counter import UniversalParameterCounter
 from .huggingface_loader import HuggingFaceConfigLoader
 from .types import MemoryReport
-from .layer_plan import resolve_layer_plan
+from .layer_plan import kv_layer_counts, resolve_layer_plan
 from .state_memory import calculate_recurrent_state_bytes
 from .kv_tiering import KVTierPlan, KVWorkload, NodeKVFacts, plan_kv_tiers
 from .kv import DeploymentSpec, EngineSpec, InfraSnapshot, NodeGroup, plan_kv
@@ -81,6 +81,7 @@ __all__ = [
     "estimate_max_batch_size",
     "analyze_attention_efficiency",
     "resolve_layer_plan",
+    "kv_layer_counts",
     "calculate_recurrent_state_bytes",
     # KV cache tier planning (Bud FRD-023)
     "plan_kv_tiers",

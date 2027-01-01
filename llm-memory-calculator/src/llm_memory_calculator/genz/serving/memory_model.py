@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 from collections import OrderedDict
 
+from ..Models.default_models import kv_layers_of
 from .constants import (
     MemoryTier, EvictionPolicy,
     GB_TO_BYTES, DEFAULT_BLOCK_SIZE, DEFAULT_PRECISION_BYTES,
@@ -117,7 +118,9 @@ class MemoryModel:
             head_dim = hidden // n_heads
         self._head_dim = head_dim
 
-        self._num_layers = getattr(model_config, 'num_decoder_layers', 32)
+        # Only layers that hold a growing KV cache: a hybrid's linear-attention /
+        # Mamba layers hold none (layer_plan.kv_layer_counts).
+        self._num_layers = kv_layers_of(model_config)
 
     @property
     def bytes_per_token_kv(self) -> int:

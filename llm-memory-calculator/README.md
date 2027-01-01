@@ -248,11 +248,62 @@ The calculator supports all modern attention variants:
 The calculator provides detailed breakdown:
 
 - **Weight Memory**: Model parameters (divided by tensor parallelism)
-- **KV Cache**: Key-Value cache for attention (varies by attention type)
+- **KV Cache**: Key-Value cache for attention (varies by attention type and by
+  which layers hold one; see [How the KV cache is counted](#how-the-kv-cache-is-counted))
 - **Activation Memory**: Intermediate activations during forward pass
 - **State Memory**: SSM/Mamba state (constant regardless of sequence length)
 - **Image Memory**: Vision transformer image embeddings
 - **Extra/Overhead**: Framework overhead and temporary buffers
+
+### How the KV cache is counted
+
+KV is charged per layer **kind**, never as `num_hidden_layers` times a per-layer
+cost. Each layer is one of four kinds:
+
+| Kind | Holds | Tokens it caches |
+|------|-------|------------------|
+| `full` | K and V for every token | the whole sequence |
+| `sliding` | K and V for the last `sliding_window` tokens | `min(sequence, window)`, when the engine allocates per layer (`engine_capabilities={"heterogeneous_kv_layout": True}`); in a stack that also has full layers, the whole sequence by default, because vLLM rewrites windowed layers to full ones there |
+| `cross` | K and V over an encoder's or vision tower's output | `encoder_seq_length` if given, else what the config states (`max_source_positions`, or a ViT tower's `(image_size / patch_size)^2 + 1` per tile × `max_num_tiles`). It is computed once per request and does not grow with the sequence |
+| none | no growing cache: linear attention (Gated DeltaNet, Kimi Delta, lightning), Mamba/SSM, short convolutions, MLP-only slots | 0. Their fixed-size recurrent state is a separate term (**State Memory**) |
+
+The kinds come from `layer_plan.resolve_layer_plan`. It reads whichever
+per-layer dialect the config uses: `layer_types`, `cross_attention_layers`,
+`sliding_window_layout`, `linear_attn_config`, `attn_type_list`,
+`hybrid_override_pattern`, `layers_block_type`, `attn_layer_indices`,
+`full_attention_interval`, `attn_layer_period`/`attn_layer_offset`,
+`global_attn_idx`, or a parallel/pure-SSM layout. No model name is consulted. A
+`layer_types` entry is classified in one place, `_classify_layer_type_string`.
+Linear, SSM and conv spellings are tested before cross, then sliding, then full.
+This order is why `"linear_attention"` is never mistaken for an attention layer
+just because its name contains "attention".
+
+`kv_layer_counts(config)` gives the per-kind counts for any config. It returns
+`{"full", "sliding", "cross", "none", "depth", "source"}`, and a config with no
+per-layer structure is a uniform stack. Every KV reader takes its layer count
+from here:
+
+- `ModelMemoryCalculator.calculate_kv_cache`, `kv_cache_breakdown` and
+  `calculate_total_memory`; the hybrid layer count behind the MHA/GQA/MQA/MLA
+  kernels and LoRA;
+- `ModelFacts.kv_bytes_per_token` / `kv_bytes_for_context` (cross layers are
+  counted over the tower's tokens and keep their attention weights);
+- GenZ's `ModelConfig.num_kv_layers()` / `get_kv_size()`, and its op graph:
+  linear-attention layers are modelled as `Recurrent`, meaning the attention
+  block's projections with no Logit/Attend over cached tokens;
+- the serving `MemoryModel.bytes_per_token_kv`, the prefix cache
+  (`PrefixCacheAnalyzer`) and the disaggregation KV transfer.
+
+Example, Qwen3.5-4B (32 layers, `layer_types` of 3 × `linear_attention` then
+1 × `full_attention`, 4 KV heads of 256, bf16): 8 layers hold KV, which is
+32,768 bytes per token (1.07 GB at 32k tokens). Before the serving and GenZ
+readers consulted the kinds, they charged all 32 layers, 131,072 bytes per token
+(4.29 GB at 32k).
+
+Limits: GenZ's chunked-prefill graph (`create_full_chunked_model`) has no
+per-layer branch yet, so it still models every layer as full attention. Stacks
+that GenZ models with its own Mamba layout (`is_mamba`) keep that layout in the
+op graph, but their KV figures come from the layer plan.
 
 ## Supported Hardware
 
@@ -347,7 +398,7 @@ for hw_name in hardware_options:
 - **Encoder-Decoder**: T5, BART, Marian
 - **Mixture of Experts**: Mixtral, DeepSeek-MoE, Grok
 - **State-Space Models**: Mamba, S4, RWKV
-- **Hybrid Models**: Jamba (Attention + Mamba)
+- **Hybrid Models**: attention mixed with Mamba/SSM (Jamba, Nemotron-H, Bamba, Zamba2), linear attention (Qwen3.5/3.6/3-Next Gated DeltaNet, Kimi Linear, MiniMax) or short convolutions (LFM2), and interleaved cross-attention (Mllama); KV is charged on the attention layers only
 - **Multimodal**: LLaVA, CLIP, Flamingo
 - **Diffusion**: Stable Diffusion, DALL-E
 - **Speech**: Whisper, Bark

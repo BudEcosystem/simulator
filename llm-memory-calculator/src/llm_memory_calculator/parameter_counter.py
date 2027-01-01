@@ -3,7 +3,7 @@
 import warnings
 from typing import Dict, Any, Union
 from .config_normalizer import ConfigNormalizer
-from .layer_plan import resolve_layer_plan
+from .layer_plan import _classify_layer_type_string, resolve_layer_plan
 from .mixer_params import recurrent_mixer_params
 
 
@@ -495,8 +495,11 @@ class UniversalParameterCounter:
         # Some hybrids specify layer types explicitly
         layer_types = config.get('layer_types', [])
         if layer_types:
-            attention_layers = sum(1 for t in layer_types if 'attention' in str(t).lower())
-            mamba_layers = sum(1 for t in layer_types if 'mamba' in str(t).lower() or 'ssm' in str(t).lower())
+            # One reader of a layer-kind string (layer_plan), so "linear_attention"
+            # is a recurrent mixer here too, not an attention layer.
+            kinds = [_classify_layer_type_string(t) for t in layer_types]
+            attention_layers = sum(1 for k in kinds if k['attn'] is not None)
+            mamba_layers = sum(1 for k in kinds if k['recurrent'] is not None)
         else:
             # Use ratio if specified
             attention_ratio = config.get('attention_ratio', 0.5)

@@ -12,7 +12,10 @@ single consumer instead of eleven special cases.
 
 Two axes, deliberately independent:
 
-* ``attn[i]``      -- ``'full'``, ``'sliding'`` or ``None``. Drives KV cache.
+* ``attn[i]``      -- ``'full'``, ``'sliding'``, ``'cross'`` or ``None``. Drives
+  KV cache. ``'cross'`` layers attend to an encoder's or vision tower's output
+  rather than to the sequence itself, so they cache K/V over that output's
+  length -- fixed per request, not growing with the context.
 * ``recurrent[i]`` -- a mechanism name or ``None``. Drives conv/recurrent state.
 
 They are independent because *parallel* hybrids (Falcon-H1, Hymba) run attention
@@ -35,6 +38,7 @@ MECH_SHORTCONV = "shortconv"  # conv cache only, no recurrent matrix (LFM2)
 
 ATTN_FULL = "full"
 ATTN_SLIDING = "sliding"
+ATTN_CROSS = "cross"
 
 # The config keys that let a mechanism be sized from the model itself. If none
 # of them are present the sizing functions fall back to built-in defaults, which
@@ -80,10 +84,16 @@ def _blank(n: int) -> Dict[str, Any]:
 def _classify_layer_type_string(s: str) -> Dict[str, Optional[str]]:
     """Map one ``layer_types`` entry to the two axes.
 
+    This is the ONLY place a layer-kind string is read; every other module asks
+    here (or asks ``resolve_layer_plan``) instead of testing the string itself.
+
     Order matters. ``"linear_attention"`` contains the substring ``"attention"``,
-    so a naive ``'attention' in s`` test -- which is what the normalizer did --
+    so a naive ``'attention' in s`` test -- which is what the normalizer, the
+    calculator's hybrid layer count and the parameter counter all did --
     classifies Gated DeltaNet layers as full attention and charges them KV they
-    never allocate. Linear and conv must be tested first.
+    never allocate. Linear and conv must be tested first, and cross-attention
+    before the generic "attention" fallback, since its cache is over the
+    encoder's output rather than over the sequence.
     """
     s = str(s).lower()
     if "linear" in s or "mamba" in s or "ssm" in s or "recurrent" in s or "gdn" in s:
@@ -91,6 +101,8 @@ def _classify_layer_type_string(s: str) -> Dict[str, Optional[str]]:
         return {"attn": None, "recurrent": mech}
     if "conv" in s:
         return {"attn": None, "recurrent": MECH_SHORTCONV}
+    if "cross" in s:
+        return {"attn": ATTN_CROSS, "recurrent": None}
     if "sliding" in s or s == "swa":
         return {"attn": ATTN_SLIDING, "recurrent": None}
     if "full" in s or "global" in s or "attention" in s or s == "attn":
@@ -133,6 +145,16 @@ def resolve_layer_plan(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 MECH_GDN if r else None for r in plan["recurrent"]
             ]
         return _finish(plan, config, "layer_types", notes)
+
+    # --- 1a. Interleaved cross-attention: an index list of the layers that
+    # attend to a vision/audio tower's output instead of to the sequence
+    # (Mllama's `cross_attention_layers`). Every other layer is self-attention.
+    cal = tc.get("cross_attention_layers")
+    if isinstance(cal, list) and cal and all(isinstance(i, int) for i in cal):
+        s = set(cal)
+        for i in range(n):
+            plan["attn"][i] = ATTN_CROSS if i in s else ATTN_FULL
+        return _finish(plan, config, "cross_attention_layers", notes)
 
     # --- 1b. SmallThinker: a 0/1 mask over layers, 1 = sliding --------------
     # Polarity is the whole game here and it is the opposite of what the name
@@ -321,12 +343,13 @@ def _finish(
     plan["ffn"] = list(ffn) if ffn is not None else [True] * len(attn)
     n_full = sum(1 for a in attn if a == ATTN_FULL)
     n_slide = sum(1 for a in attn if a == ATTN_SLIDING)
+    n_cross = sum(1 for a in attn if a == ATTN_CROSS)
     n_rec = sum(1 for r in rec if r)
 
     # A plain transformer resolved through `layer_types` (all full, no
     # recurrence) carries no information the uniform path lacks. Returning None
     # keeps those models on their existing, already-correct code path.
-    if n_rec == 0 and n_slide == 0 and not keep_uniform:
+    if n_rec == 0 and n_slide == 0 and n_cross == 0 and not keep_uniform:
         return None
 
     # A mechanism whose defining dimensions are absent from the config gets
@@ -348,16 +371,22 @@ def _finish(
             "dialect": dialect,
             "parallel": parallel,
             "approximate": approximate,
+            # Self-attention layers: the ones whose KV grows with the sequence.
             "num_attention_layers": n_full + n_slide,
             "num_full_layers": n_full,
             "num_sliding_layers": n_slide,
+            # Cross-attention layers: KV over the encoder/tower output only.
+            "num_cross_layers": n_cross,
             "num_recurrent_layers": n_rec,
             "num_ffn_layers": sum(1 for f in plan["ffn"] if f),
             # Weight-counting layer counts. These differ from the runtime counts
             # only when blocks are SHARED across layers (Zamba2): the cache is
             # allocated per invocation, the weights exist once.
+            # A cross-attention layer carries Q/K/V/O weights like any other.
             "num_attention_param_layers": (
-                n_full + n_slide if attention_param_layers is None else attention_param_layers
+                n_full + n_slide + n_cross
+                if attention_param_layers is None
+                else attention_param_layers
             ),
             "num_ffn_param_layers": (
                 sum(1 for f in plan["ffn"] if f) if ffn_param_layers is None else ffn_param_layers
@@ -367,3 +396,99 @@ def _finish(
         }
     )
     return plan
+
+
+def kv_layer_counts(config: Dict[str, Any]) -> Dict[str, Any]:
+    """How many layers of a config hold each kind of KV cache, for ANY config.
+
+    The one answer to "how many layers pay KV" that every reader shares -- the
+    calculator, GenZ's model config and the serving memory models. It is read
+    from the per-layer plan, never by testing layer names for the substring
+    "attention", and never by model name. A config with no per-layer structure
+    is a uniform stack: every layer is self-attention, windowed if the config
+    declares a window.
+
+    Returns ``{"full", "sliding", "cross", "none", "depth", "source"}``:
+    ``full`` and ``sliding`` layers cache the sequence (``sliding`` at most
+    its window), ``cross`` layers cache the encoder's output, and ``none``
+    layers (linear attention, SSM/Mamba, short convolutions, MLP-only slots)
+    cache nothing that grows; their fixed recurrent state is a separate term.
+    """
+    tc = _text_config(config)
+    depth = int(_first(tc, "num_hidden_layers", "n_layers", "num_layers", default=0) or 0)
+    plan = resolve_layer_plan(config)
+    if plan is not None:
+        full = plan["num_full_layers"]
+        sliding = plan["num_sliding_layers"]
+        cross = plan.get("num_cross_layers", 0)
+        depth = depth or len(plan["attn"])
+        # A parallel hybrid runs attention in every layer; the rest of the plan
+        # partitions the depth, so "none" is simply what is left.
+        return {
+            "full": full,
+            "sliding": sliding,
+            "cross": cross,
+            "none": max(depth - full - sliding - cross, 0),
+            "depth": depth,
+            "source": "layer_plan:" + plan["dialect"],
+        }
+    layer_types = tc.get("layer_types")
+    if isinstance(layer_types, list) and layer_types:
+        # resolve_layer_plan drops a list with nothing but full layers (or
+        # nothing it recognises); classify it here all the same, so an entry
+        # that is no attention layer still pays nothing.
+        kinds = [_classify_layer_type_string(lt)["attn"] for lt in layer_types[: depth or None]]
+        full = sum(1 for k in kinds if k == ATTN_FULL)
+        return {
+            "full": full,
+            "sliding": 0,
+            "cross": 0,
+            "none": max((depth or len(kinds)) - full, 0),
+            "depth": depth or len(kinds),
+            "source": "layer_types",
+        }
+    windowed = bool(_first(tc, "sliding_window", "sliding_window_size", "attention_window_size"))
+    if tc.get("use_sliding_window") is False:
+        windowed = False
+    return {
+        "full": 0 if windowed else depth,
+        "sliding": depth if windowed else 0,
+        "cross": 0,
+        "none": 0,
+        "depth": depth,
+        "source": "uniform",
+    }
+
+
+#: Spellings of an encoder's output length, the tokens a cross-attention layer
+#: caches. Whisper/Speech2Text say `max_source_positions`.
+ENCODER_TOKEN_KEYS = ("max_source_positions",)
+#: Where a decoder-only stack's cross-attention layers find what they attend to.
+TOWER_KEYS = ("vision_config", "audio_config", "encoder_config", "encoder")
+
+
+def cross_attention_tokens(config: Dict[str, Any]) -> Optional[int]:
+    """Tokens each cross-attention layer caches K/V over, as the config states it.
+
+    Read from the tower the layers attend to: its ``max_source_positions``,
+    else -- for a ViT-style vision tower -- its patch grid
+    ``(image_size / patch_size)^2`` plus the class token, per tile when it
+    states ``max_num_tiles``. ``None`` when the config does not say; callers
+    then charge the cross layers over the whole sequence, an over- rather than
+    an under-estimate.
+    """
+    for key in TOWER_KEYS:
+        tower = config.get(key)
+        if not isinstance(tower, dict):
+            continue
+        v = _first(tower, *ENCODER_TOKEN_KEYS)
+        if isinstance(v, int) and v > 0:
+            return v
+        size, patch = tower.get("image_size"), tower.get("patch_size")
+        if isinstance(size, int) and isinstance(patch, int) and size > 0 and patch > 0:
+            grid = (-(-size // patch)) ** 2
+            tiles = tower.get("max_num_tiles")
+            tiles = tiles if isinstance(tiles, int) and tiles > 0 else 1
+            return (grid + 1) * tiles
+    v = _first(config, *ENCODER_TOKEN_KEYS)
+    return v if isinstance(v, int) and v > 0 else None

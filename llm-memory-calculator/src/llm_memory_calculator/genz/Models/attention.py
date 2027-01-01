@@ -216,6 +216,33 @@ def linear_attention_decode(model_config:ModelConfig, parallelism_config:Paralle
     return layers
 
 
+def _without_kv_reads(ops):
+    """The projection / sync ops of an attention block, without the Logit and
+    Attend ops that read a KV cache."""
+    def reads_kv(op_type):
+        name = getattr(op_type, "name", str(op_type))
+        return name.startswith("Logit") or name.startswith("Attend")
+    return [op for op in ops if not reads_kv(op[-1])]
+
+
+def recurrent_mixer_prefill(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int):
+    """A sequence mixer that holds a fixed-size state instead of a KV cache:
+    linear attention (Gated DeltaNet, Kimi Delta, lightning), short convolution.
+
+    Modelled as the attention block's projections (the weight traffic, same
+    shape as the attention layer it replaces in the stack) with no Logit /
+    Attend over cached tokens, so the layer adds no KV cache and no
+    sequence-length-dependent attention work."""
+    return _without_kv_reads(
+        mha_flash_attention_prefill(model_config, parallelism_config, input_sequence_length))
+
+
+def recurrent_mixer_decode(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int, output_gen_tokens:int):
+    """Decode step of :func:`recurrent_mixer_prefill`: projections only, no KV read."""
+    return _without_kv_reads(
+        mha_flash_attention_decode(model_config, parallelism_config, input_sequence_length, output_gen_tokens))
+
+
 def mla_attention_prefill(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int):
     """Multi-head Latent Attention (MLA) for prefill phase.
     Used by DeepSeek V2/V3. Compresses KV cache via low-rank projections.
