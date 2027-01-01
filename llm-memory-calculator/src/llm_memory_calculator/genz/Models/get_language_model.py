@@ -16,7 +16,9 @@ from llm_memory_calculator.genz.Models.utils import OpType, ResidencyInfo, Colle
 from llm_memory_calculator.genz.Models.attention import (mha_flash_attention_prefill, mha_flash_attention_decode,
     mha_flash_attention_chunked, mha_flash_attention_prefill_local, mha_flash_attention_decode_local,
     mla_attention_prefill, mla_attention_decode,
-    linear_attention_prefill, linear_attention_decode)
+    linear_attention_prefill, linear_attention_decode,
+    recurrent_mixer_prefill, recurrent_mixer_decode,
+    cross_attention_prefill, cross_attention_decode)
 from llm_memory_calculator.genz.Models.ffn import (ffn_prefill, ffn_decode, deepseek_ffn_prefill,
     linear_ffn_prefill, linear_ffn_decode)
 from llm_memory_calculator.genz.Models.mamba import mamba_prefill, mamba_decode
@@ -136,13 +138,27 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
     - Mamba/SSM models (Mamba, Jamba, etc.)
     - Hybrid models (Jamba with Mamba + MoE)
     """
+    # Which layers hold KV, read from the config as shipped (the layer plan
+    # finds a nested text_config itself) before the decoder block is hoisted.
+    from llm_memory_calculator.layer_plan import (
+        cross_attention_tokens, kv_layer_counts, resolve_layer_plan)
+    kv_layers = kv_layer_counts(hf_config) if isinstance(hf_config, dict) else None
+    layer_plan = resolve_layer_plan(hf_config) if isinstance(hf_config, dict) else None
+    cross_tokens = (
+        cross_attention_tokens(hf_config)
+        if isinstance(hf_config, dict) and kv_layers and kv_layers.get("cross")
+        else None
+    )
+
     # Composite (multimodal / omni) configs keep the decoder's dimensions in a nested
     # block; hoist them so every lookup below sees the real geometry instead of the
     # module defaults. Flat configs pass through untouched.
     hf_config = resolve_decoder_config(hf_config)
 
     # Extract architecture type
-    architectures = hf_config.get('architectures', [])
+    # `architectures` ships as an explicit null in some configs (a config class
+    # serialised with its defaults); treat it as absent, not as a list.
+    architectures = hf_config.get('architectures') or []
     model_type = hf_config.get('model_type', '').lower()
     is_mamba = any('mamba' in arch.lower() for arch in architectures) or 'mamba' in model_type
     is_jamba = 'jamba' in model_type or any('jamba' in arch.lower() for arch in architectures)
@@ -319,31 +335,47 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
             ))
 
     # ============================================================
-    # Per-layer attention types (e.g. gpt-oss, Gemma3-style HF configs)
+    # Per-layer attention kinds (layer_plan: gpt-oss, Qwen3.5/3.6/Next, Kimi
+    # Linear, MiniMax, LFM2, Mllama, ...)
     # ============================================================
-    # HF configs may carry a `layer_types` list like
-    # ['sliding_attention', 'full_attention', ...]: sliding layers attend to at
-    # most `sliding_window` KV tokens (MHA-local), full layers to the whole
-    # context (MHA-global). Mirror the block_configs schema above.
-    # NOTE: create_full_chunked_model has no layer_configs/local-attention
-    # branch yet, so chunked modeling still charges full attention everywhere.
-    layer_types = hf_config.get('layer_types')
-    if layer_configs is None and isinstance(layer_types, list) and len(layer_types) == num_layers:
+    # The one layer plan says which layers are full attention, windowed
+    # attention (MHA-local: at most `sliding_window` KV tokens), a fixed-state
+    # mixer (linear attention / short conv: "Recurrent", no KV) or nothing. It
+    # reads every per-layer dialect, so a Gated-DeltaNet layer spelled
+    # "linear_attention" is never charged a KV cache here. Mamba-based stacks
+    # keep GenZ's own Mamba layout (`is_mamba`), which sizes the SSM scan.
+    # NOTE: create_full_chunked_model has no layer_configs branch yet, so
+    # chunked modeling still charges full attention everywhere.
+    if (
+        layer_configs is None
+        and layer_plan is not None
+        and not is_mamba
+        and mamba_d_state is None
+        and len(layer_plan["attn"]) == num_layers
+    ):
+        from llm_memory_calculator.genz.Models.default_models import LayerConfig
+        from llm_memory_calculator.layer_plan import ATTN_CROSS, ATTN_SLIDING
         sliding_window = hf_config.get('sliding_window')
-        has_sliding = sliding_window and any('sliding' in str(lt).lower() for lt in layer_types)
-        if has_sliding:
-            from llm_memory_calculator.genz.Models.default_models import LayerConfig
-            ffn_type_val = "MoE" if num_experts > 1 else "Dense"
-            layer_configs = [
-                LayerConfig(
-                    attention_type="MHA-local" if 'sliding' in str(lt).lower() else "MHA-global",
-                    ffn_type=ffn_type_val,
-                )
-                for lt in layer_types
-            ]
+        ffn_type_val = "MoE" if num_experts > 1 else "Dense"
+        layer_configs = []
+        for attn, mixer, ffn in zip(layer_plan["attn"], layer_plan["recurrent"], layer_plan["ffn"]):
+            if attn == ATTN_SLIDING and sliding_window:
+                attention_type = "MHA-local"
+            elif attn == ATTN_CROSS:
+                attention_type = "MHA-cross"
+            elif attn is not None:
+                attention_type = "MHA-global"
+            elif mixer:
+                attention_type = "Recurrent"
+            else:
+                attention_type = "no_op"
+            layer_configs.append(LayerConfig(
+                attention_type=attention_type,
+                ffn_type=ffn_type_val if ffn else "no_op",
+            ))
 
     # Create ModelConfig with all extracted attributes
-    return ModelConfig(
+    model_config = ModelConfig(
         model=model_name,
         vocab_size=vocab_size,
         max_model_len=max_seq_len,
@@ -390,6 +422,13 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
         # Pre-quantized checkpoints store some weight roles below the caller's precision
         weight_precision=resolve_weight_precision(hf_config),
     )
+    # A stated per-layer layout decides which layers hold KV. A uniform stack
+    # states none; its layer_configs / layout answer instead (DeciLM's no-op
+    # and linear-replaced attention layers included).
+    if kv_layers is not None and kv_layers["source"] != "uniform":
+        model_config.kv_layers = kv_layers
+    model_config.cross_kv_tokens = cross_tokens
+    return model_config
 
 _CONFIG_STR_CACHE: dict = {}
 
@@ -550,6 +589,10 @@ def create_full_prefill_model(
 
     def _get_attn_prefill(attn_type, cfg=None):
         cfg = cfg or model_config
+        if attn_type == "Recurrent":
+            return recurrent_mixer_prefill(cfg, parallelism_config, input_sequence_length)
+        if attn_type == "MHA-cross":
+            return cross_attention_prefill(cfg, parallelism_config, input_sequence_length)
         if cfg.is_mla:
             return mla_attention_prefill(cfg, parallelism_config, input_sequence_length)
         if attn_type == "MHA-global":
@@ -707,6 +750,10 @@ def create_full_decode_model(
 
     def _get_attn_decode(attn_type, cfg=None):
         cfg = cfg or model_config
+        if attn_type == "Recurrent":
+            return recurrent_mixer_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
+        if attn_type == "MHA-cross":
+            return cross_attention_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
         if cfg.is_mla:
             return mla_attention_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
         if attn_type == "MHA-global":

@@ -8,7 +8,7 @@ A comprehensive ecosystem for simulating and analyzing Large Language Model (LLM
 - **Prefill phase modeling** — first token latency (TTFT) with operator-level roofline analysis
 - **Decode phase modeling** — per-token latency (TPOT) with KV cache growth tracking
 - **Speculative decoding** — draft-verify pipeline with acceptance rate estimation
-- **Memory estimation** — weights + KV cache + activations with precision-aware sizing
+- **Memory estimation** — weights + KV cache + activations with precision-aware sizing; KV is counted per layer kind (full / sliding-window / cross-attention / none for linear-attention and SSM layers), see [llm-memory-calculator/README.md](llm-memory-calculator/README.md#how-the-kv-cache-is-counted)
 - **Optimal parallelization search** — exhaustive TP/PP sweep with Pareto frontier analysis
 - **Minimum platform sizing** — calculate minimum nodes required for a given model
 

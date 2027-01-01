@@ -20,8 +20,11 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, FrozenSet, Mapping, Optional, Tuple
 
 from ..layer_plan import (
+    ATTN_CROSS,
     ATTN_FULL,
     ATTN_SLIDING,
+    cross_attention_tokens,
+    kv_layer_counts,
     resolve_layer_plan,
 )
 from ..state_memory import _per_layer_bytes  # noqa: PLC2701 - the one per-mechanism state formula
@@ -121,10 +124,14 @@ class LayerCounts:
     sliding_window: Optional[int] = None
     mechanisms: Tuple[str, ...] = ()
     mla: bool = False
+    # Cross-attention layers (Mllama's `cross_attention_layers`): K/V over the
+    # tower's output, `cross_tokens` of them (None: unstated, charged the context).
+    cross: int = 0
+    cross_tokens: Optional[int] = None
 
     @property
     def total(self) -> int:
-        return self.full + self.sliding + self.recurrent
+        return self.full + self.sliding + self.recurrent + self.cross
 
 
 @dataclass(frozen=True)
@@ -290,8 +297,9 @@ class ModelFacts:
     # ------------------------------------------------------------------ KV and state
 
     def kv_bytes_per_token(self, kv_dtype: str = "bf16") -> float:
-        """KV bytes per cached token, whole model, counting every attention layer (sliding layers too: the
-        figure vLLM allocates per block)."""
+        """KV bytes per cached token, whole model, counting every self-attention layer (sliding layers too:
+        the figure vLLM allocates per block). Cross-attention layers cache the tower's output, not the
+        sequence, so they add nothing per token; ``kv_bytes_for_context`` charges them."""
         per_layer = self._kv_bytes_per_token_layer(kv_dtype)
         return float(per_layer * (self.layers.full + self.layers.sliding))
 
@@ -307,7 +315,8 @@ class ModelFacts:
         per = self._kv_bytes_per_token_layer(kv_dtype)
         ctx = max(int(context), 0)
         window = self.layers.sliding_window or ctx
-        return float(per * (self.layers.full * ctx + self.layers.sliding * min(ctx, window)))
+        cross = self.layers.cross * (self.layers.cross_tokens or ctx)
+        return float(per * (self.layers.full * ctx + self.layers.sliding * min(ctx, window) + cross))
 
     def state_bytes_per_layer(self, state_dtype: str = "float32") -> float:
         """One recurrent layer's state for one sequence (recurrent at ``state_dtype``, conv at 16-bit)."""
@@ -369,7 +378,8 @@ class ModelFacts:
             width = self.num_heads * (self.kv_lora_rank + self.qk_rope_head_dim)
         else:
             width = self.num_heads * self.head_dim
-        attn = 4.0 * width * (self.layers.full * ctx + self.layers.sliding * min(ctx, window))
+        cross = self.layers.cross * (self.layers.cross_tokens or ctx)
+        attn = 4.0 * width * (self.layers.full * ctx + self.layers.sliding * min(ctx, window) + cross)
         recurrent = 0.0
         if self.gdn_dims and self.layers.recurrent:
             _, nv, kd, vd = self.gdn_dims
@@ -517,6 +527,7 @@ def _layer_counts(config: Mapping[str, Any], text: Mapping[str, Any], n_layers: 
         attn = plan.get("attn") or []
         full = sum(1 for a in attn if a == ATTN_FULL)
         sliding = sum(1 for a in attn if a == ATTN_SLIDING)
+        cross = sum(1 for a in attn if a == ATTN_CROSS)
         recurrent = int(plan.get("num_recurrent_layers") or 0)
         mechs = tuple(plan.get("mechanisms") or ())
         if sliding == 0:
@@ -528,6 +539,8 @@ def _layer_counts(config: Mapping[str, Any], text: Mapping[str, Any], n_layers: 
             sliding_window=window,
             mechanisms=mechs,
             mla=mla,
+            cross=cross,
+            cross_tokens=cross_attention_tokens(dict(config)) if cross else None,
         )
     # uniform model; a global sliding window (Mistral-style, use_sliding_window) slides every layer
     if (
@@ -741,6 +754,14 @@ def _build(config: Dict[str, Any], family: Optional[str]) -> ModelFacts:
         layers = _layer_counts(config, text, n_layers)
     else:
         layers = LayerCounts(full=n_layers, sliding=0, recurrent=0)
+    # One rule with the calculator and GenZ: a layer kind the plan does not know
+    # (or a layer with no stated kind) is charged full attention, and said.
+    try:
+        kind_notes = kv_layer_counts(dict(config)).get("notes") or []
+    except Exception:  # noqa: BLE001 - an exotic config must not fail the facts (NFR-5)
+        kind_notes = []
+    if any("charged full attention" in n for n in kind_notes):
+        flags.add("layer kinds: unknown, charged full attention")
 
     attn_large, attn_small = _attention_params(text, h, nh, nkv, hd)
     roles: Dict[str, int] = {"embedding": vocab * h}
@@ -750,7 +771,7 @@ def _build(config: Dict[str, Any], family: Optional[str]) -> ModelFacts:
         )
     )
     roles["lm_head"] = 0 if tied else vocab * h
-    n_attn_layers = layers.full + layers.sliding
+    n_attn_layers = layers.full + layers.sliding + layers.cross  # cross-attention has Q/K/V/O too
     roles["attention"] = n_attn_layers * attn_large
     roles["mixer_small"] = n_attn_layers * attn_small
     gdn_dims = None

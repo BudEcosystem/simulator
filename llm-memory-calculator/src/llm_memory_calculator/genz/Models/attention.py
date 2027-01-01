@@ -216,6 +216,91 @@ def linear_attention_decode(model_config:ModelConfig, parallelism_config:Paralle
     return layers
 
 
+def _without_kv_reads(ops):
+    """The projection / sync ops of an attention block, without the Logit and
+    Attend ops that read a KV cache."""
+    def reads_kv(op_type):
+        name = getattr(op_type, "name", str(op_type))
+        return name.startswith("Logit") or name.startswith("Attend")
+    return [op for op in ops if not reads_kv(op[-1])]
+
+
+def recurrent_mixer_prefill(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int):
+    """A sequence mixer that holds a fixed-size state instead of a KV cache:
+    linear attention (Gated DeltaNet, Kimi Delta, lightning), short convolution.
+
+    Modelled as the attention block's projections (the weight traffic, same
+    shape as the attention layer it replaces in the stack) with no Logit /
+    Attend over cached tokens, so the layer adds no KV cache and no
+    sequence-length-dependent attention work."""
+    return _without_kv_reads(
+        mha_flash_attention_prefill(model_config, parallelism_config, input_sequence_length))
+
+
+def recurrent_mixer_decode(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int, output_gen_tokens:int):
+    """Decode step of :func:`recurrent_mixer_prefill`: projections only, no KV read."""
+    return _without_kv_reads(
+        mha_flash_attention_decode(model_config, parallelism_config, input_sequence_length, output_gen_tokens))
+
+
+def _cross_tokens(model_config, input_sequence_length):
+    """Tokens a cross-attention layer caches: the tower's output length the
+    config states (``cross_kv_tokens``), else the sequence -- the over-estimate."""
+    return getattr(model_config, "cross_kv_tokens", None) or input_sequence_length
+
+
+def cross_attention_prefill(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int):
+    """Cross-attention (Mllama's interleaved layers, an encoder-decoder's decoder):
+    queries from the sequence, K / V projected once from the encoder's or vision
+    tower's output and cached over ITS length, not over the sequence. Every query
+    sees every cached token, so the score is dense, not causal."""
+    H = model_config.num_attention_heads
+    Hkv = model_config.num_key_value_heads
+    D = model_config.hidden_size
+    Dq = model_config.head_dim
+    T = _cross_tokens(model_config, input_sequence_length)
+
+    tp = parallelism_config.tensor_parallel
+    sp = parallelism_config.sequence_parallel
+    per_node_H = max(ceil(H / tp), 1)
+    per_node_Hkv = max(ceil(Hkv / tp), 1)
+
+    query =         [["Cross Q", per_node_H*Dq, input_sequence_length//sp, D, 1, 1, ResidencyInfo.All_offchip, OpType.GEMM]]
+    kv_proj =       [["Cross KV", 2*per_node_Hkv*Dq, T, D, 1, 1, ResidencyInfo.All_offchip, OpType.GEMM]]
+    logit =         [["Cross Logit", per_node_H, input_sequence_length//sp, T, Dq, per_node_Hkv, ResidencyInfo.C_onchip, OpType.Logit]]
+    attend =        [["Cross Attend", per_node_H, input_sequence_length//sp, T, Dq, per_node_Hkv, ResidencyInfo.A_onchip, OpType.Attend]]
+    output =        [["Out Proj", D, input_sequence_length//sp, per_node_H * Dq, 1, 1, ResidencyInfo.All_offchip, OpType.GEMM]]
+    if tp > 1:
+        sync =          [["MHA AR", input_sequence_length//sp, D, 1, 1, tp, CollectiveType.AllReduce, OpType.Sync]]
+    else:
+        sync = []
+    return query + kv_proj + logit + attend + output + sync
+
+
+def cross_attention_decode(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int, output_gen_tokens:int):
+    """Decode step of :func:`cross_attention_prefill`: one query over the cached
+    tower K / V. The cache was built at prefill and does not grow."""
+    H = model_config.num_attention_heads
+    Hkv = model_config.num_key_value_heads
+    D = model_config.hidden_size
+    Dq = model_config.head_dim
+    T = _cross_tokens(model_config, input_sequence_length)
+
+    tp = parallelism_config.tensor_parallel
+    per_node_H = max(ceil(H / tp), 1)
+    per_node_Hkv = max(ceil(Hkv / tp), 1)
+
+    query =         [["Cross Q", per_node_H*Dq, 1, D, 1, 1, ResidencyInfo.AC_onchip, OpType.GEMM]]
+    logit =         [["Cross Logit", per_node_H, 1, T, Dq, per_node_Hkv, ResidencyInfo.AC_onchip, OpType.Logit]]
+    attend =        [["Cross Attend", per_node_H, 1, T, Dq, per_node_Hkv, ResidencyInfo.AC_onchip, OpType.Attend]]
+    output =        [["Out Proj", D, 1, per_node_H * Dq, 1, 1, ResidencyInfo.AC_onchip, OpType.GEMM]]
+    if tp > 1:
+        sync =          [["MHA AR", 1, D, 1, 1, tp, CollectiveType.AllReduce, OpType.Sync]]
+    else:
+        sync = []
+    return query + logit + attend + output + sync
+
+
 def mla_attention_prefill(model_config:ModelConfig, parallelism_config:ParallelismConfig, input_sequence_length:int):
     """Multi-head Latent Attention (MLA) for prefill phase.
     Used by DeepSeek V2/V3. Compresses KV cache via low-rank projections.

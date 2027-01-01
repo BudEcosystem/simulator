@@ -2,6 +2,7 @@
 from typing import Dict, Any, Optional, List
 import warnings
 
+from ..Models.default_models import cross_kv_bytes_of, kv_layers_of
 from .constants import NS_PER_MS, NS_PER_S, GB_TO_BYTES
 from .workload import WorkloadConfig
 from .batch_scheduler import SchedulerConfig
@@ -49,7 +50,7 @@ class DisaggregationAnalyzer:
                 tensor_parallel=tensor_parallel,
             )
             weight_bytes = estimate_weight_bytes(model_config, self._precision, tensor_parallel)
-            footprint = mm.bytes_per_token_kv * max(context, 1)
+            footprint = mm.kv_bytes_for_request(max(context, 1))
             if footprint <= 0:
                 return 1
             avail = primary_capacity - weight_bytes
@@ -301,7 +302,9 @@ class DisaggregationAnalyzer:
             hidden = getattr(config, "hidden_size", 4096)
             n_heads = getattr(config, "num_attention_heads", 32)
             hdim = hidden // n_heads
-        layers = getattr(config, "num_decoder_layers", 32)
+        layers = kv_layers_of(config)  # KV-holding layers only
         # K + V, bf16 = 2 bytes per element (canonical bytes_per_token_kv, TP=1 for transfer).
         bytes_per_token = 2 * num_kv * hdim * layers * 2
-        return bytes_per_token * (input_tokens + output_tokens)
+        tokens = input_tokens + output_tokens
+        # A cross-attention cache moves with the request too (fixed, per request).
+        return bytes_per_token * tokens + cross_kv_bytes_of(config, tokens, 2)

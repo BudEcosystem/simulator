@@ -12,6 +12,7 @@ from typing import Dict, Any, List, Optional
 # "linear_attention" as an attention layer and charges it a KV cache it never
 # allocates, while layer_plan tests linear/conv FIRST and gets it right.
 from .layer_plan import (
+    ATTN_CROSS,
     ATTN_FULL,
     ATTN_SLIDING,
     MECH_MAMBA1,
@@ -317,6 +318,7 @@ class ConfigNormalizer:
         attention_layers = []
         sliding_layers = []
         full_layers = []
+        cross_layers = []
         mamba_layers = []
         recurrent_layers = []
         no_kv_layers = []
@@ -330,6 +332,10 @@ class ConfigNormalizer:
             elif kind['attn'] == ATTN_FULL:
                 attention_layers.append(idx)
                 full_layers.append(idx)
+            elif kind['attn'] == ATTN_CROSS:
+                # KV over the encoder's output, not the sequence: neither a
+                # full nor a windowed layer, and not a no-KV one either.
+                cross_layers.append(idx)
             else:
                 # No growing KV cache: a linear-attention / SSM / short-conv
                 # mixer, or an MLP-only slot. Its fixed state is a separate term.
@@ -343,6 +349,7 @@ class ConfigNormalizer:
             'attention_layers': attention_layers,
             'sliding_attention_layers': sliding_layers,
             'full_attention_layers': full_layers,
+            'cross_attention_layers': cross_layers,
             'mamba_layers': mamba_layers,
             # Any non-attention mixer: Mamba/SSM, but also Gated DeltaNet, Kimi
             # Delta, lightning attention and short convolutions. `mamba_layers`
@@ -353,6 +360,7 @@ class ConfigNormalizer:
             'num_attention_layers': len(attention_layers),
             'num_sliding_layers': len(sliding_layers),
             'num_full_layers': len(full_layers),
+            'num_cross_layers': len(cross_layers),
             'num_mamba_layers': len(mamba_layers),
             'num_recurrent_layers': len(recurrent_layers),
             'num_no_kv_layers': len(no_kv_layers),
