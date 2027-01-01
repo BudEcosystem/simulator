@@ -539,10 +539,10 @@ class ModelMemoryCalculator:
                 num_cross = metadata.get("num_cross_layers", 0)
                 if not num_full and not num_sliding and not num_cross:
                     notes.append(
-                        "KV is charged as zero: no entry in `layer_types` "
-                        f"({metadata.get('num_no_kv_layers', 0)} layers) was "
-                        "recognized as an attention layer. If this model does "
-                        "hold a cache, its dialect is unknown here."
+                        "KV is charged as zero: every `layer_types` entry "
+                        f"({metadata.get('num_no_kv_layers', 0)} layers) names "
+                        "an MLP-only slot, which holds no cache. (A kind this "
+                        "calculator does not know is charged full attention.)"
                     )
             else:
                 # Uniform stack: every layer is the same kind, so a declared

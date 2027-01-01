@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 from collections import OrderedDict
 
-from ..Models.default_models import kv_layers_of
+from ..Models.default_models import cross_kv_bytes_of, kv_layers_of
 from .constants import (
     MemoryTier, EvictionPolicy,
     GB_TO_BYTES, DEFAULT_BLOCK_SIZE, DEFAULT_PRECISION_BYTES,
@@ -134,6 +134,29 @@ class MemoryModel:
         return (2 * self._num_kv_heads * self._head_dim
                 * self._num_layers * self._precision_bytes // self._tensor_parallel)
 
+    def cross_kv_bytes(self, num_tokens: int = 0) -> int:
+        """One request's cross-attention KV (Mllama-style layers attending to a
+        vision tower), per rank: fixed per request -- the tower's stated output
+        length, else ``num_tokens`` -- and charged on top of the per-token KV.
+        Zero for a model with no cross-attention layers."""
+        return cross_kv_bytes_of(
+            self._model_config, num_tokens, self._precision_bytes, self._tensor_parallel)
+
+    def kv_bytes_for_request(self, num_tokens: int) -> int:
+        """KV one request of ``num_tokens`` holds: per-token KV plus its fixed
+        cross-attention cache."""
+        return self.bytes_per_token_kv * max(int(num_tokens), 0) + self.cross_kv_bytes(num_tokens)
+
+    def blocks_for_request(self, num_tokens: int, first: bool = True) -> int:
+        """Blocks an allocation of ``num_tokens`` takes: the tokens' blocks and,
+        on a request's first allocation, its cross-attention cache rounded up
+        to whole blocks."""
+        num_blocks = (num_tokens + self._block_size - 1) // self._block_size
+        cross = self.cross_kv_bytes(num_tokens) if first else 0
+        if cross and self.bytes_per_block:
+            num_blocks += -(-cross // self.bytes_per_block)
+        return num_blocks
+
     @property
     def bytes_per_block(self) -> int:
         """Bytes per KV block = bytes_per_token_kv * block_size."""
@@ -182,7 +205,10 @@ class MemoryModel:
         """
         if tier is None:
             tier = self.primary_tier
-        num_blocks = (num_tokens + self._block_size - 1) // self._block_size
+        # A request's first allocation also holds its cross-attention cache
+        # (fixed per request, not per token).
+        rid = getattr(request, 'request_id', request)
+        num_blocks = self.blocks_for_request(num_tokens, first=rid not in self._request_blocks)
         required_bytes = num_blocks * self.bytes_per_block
 
         # Build an ordered list of tiers to try: requested tier first, then hierarchy order

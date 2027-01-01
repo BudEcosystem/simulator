@@ -24,6 +24,7 @@ from ..layer_plan import (
     ATTN_FULL,
     ATTN_SLIDING,
     cross_attention_tokens,
+    kv_layer_counts,
     resolve_layer_plan,
 )
 from ..state_memory import _per_layer_bytes  # noqa: PLC2701 - the one per-mechanism state formula
@@ -753,6 +754,14 @@ def _build(config: Dict[str, Any], family: Optional[str]) -> ModelFacts:
         layers = _layer_counts(config, text, n_layers)
     else:
         layers = LayerCounts(full=n_layers, sliding=0, recurrent=0)
+    # One rule with the calculator and GenZ: a layer kind the plan does not know
+    # (or a layer with no stated kind) is charged full attention, and said.
+    try:
+        kind_notes = kv_layer_counts(dict(config)).get("notes") or []
+    except Exception:  # noqa: BLE001 - an exotic config must not fail the facts (NFR-5)
+        kind_notes = []
+    if any("charged full attention" in n for n in kind_notes):
+        flags.add("layer kinds: unknown, charged full attention")
 
     attn_large, attn_small = _attention_params(text, h, nh, nkv, hd)
     roles: Dict[str, int] = {"embedding": vocab * h}

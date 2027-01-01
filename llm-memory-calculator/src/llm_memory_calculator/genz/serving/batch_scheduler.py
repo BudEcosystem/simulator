@@ -124,7 +124,9 @@ class BatchScheduler:
             # evict->QUEUED retry path below is for requests that DO fit but are momentarily blocked.
             total_cap = getattr(self._memory_model, 'total_capacity_bytes', None)
             if total_cap is not None:
-                num_blocks = (req.input_tokens + self._memory_model._block_size - 1) // self._memory_model._block_size
+                blocks_for = getattr(self._memory_model, 'blocks_for_request', None)
+                num_blocks = (blocks_for(req.input_tokens) if callable(blocks_for) else
+                              (req.input_tokens + self._memory_model._block_size - 1) // self._memory_model._block_size)
                 required_bytes = num_blocks * self._memory_model.bytes_per_block
                 if required_bytes > total_cap:
                     req.set_failed(current_time_ns)

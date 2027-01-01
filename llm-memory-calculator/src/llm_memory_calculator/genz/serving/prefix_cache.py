@@ -190,7 +190,10 @@ class PrefixCacheAnalyzer:
                 hidden = getattr(model_config, 'hidden_size', 4096)
                 n_heads = getattr(model_config, 'num_attention_heads', 32)
                 head_dim = hidden // n_heads
-            num_layers = kv_layers_of(model_config)  # KV-holding layers only
+            # KV-holding layers only. A cross-attention cache (Mllama-style)
+            # is keyed by the image, not by a token prefix, so it is neither
+            # shared nor saved by a prefix hit and is not part of this figure.
+            num_layers = kv_layers_of(model_config)
             self._kv_bytes_per_token = 2 * num_kv_heads * head_dim * num_layers * 2
 
         self._cache_capacity_bytes = int(cache_capacity_gb * GB_TO_BYTES)

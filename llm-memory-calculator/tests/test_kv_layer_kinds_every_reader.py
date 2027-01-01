@@ -266,7 +266,7 @@ def test_a_dense_model_s_figures_do_not_move():
     """Pinned from main before this change."""
     calc = ModelMemoryCalculator()
     assert kv_layer_counts(LLAMA_8B) == {"full": 32, "sliding": 0, "cross": 0, "none": 0,
-                                         "depth": 32, "source": "uniform"}
+                                         "depth": 32, "source": "uniform", "notes": []}
     assert round(calc.calculate_kv_cache(copy.deepcopy(LLAMA_8B), 1, 4096, "bf16") * 1e9) == 536870912
     assert round(calc.calculate_kv_cache(copy.deepcopy(LLAMA_8B), 1, 32768, "bf16") * 1e9) == 4294967296
     report = calc.calculate_total_memory(copy.deepcopy(LLAMA_8B), batch_size=1, seq_length=8192,
@@ -278,3 +278,130 @@ def test_a_dense_model_s_figures_do_not_move():
     assert mc.layer_configs is None and mc.kv_layers is None
     assert mc.num_kv_layers() == 32
     assert mm.bytes_per_token_kv == 2 * 8 * 128 * 32 * BF16
+
+
+# ------------------------------------------- cross-attention through GenZ and serving
+# The Mllama fixture as transformers serialises the default config has
+# `architectures: null`; the hub's copies say MllamaForConditionalGeneration.
+# Both must be read, and every reader must charge the 8 cross layers over the
+# tower's 4,100 tokens on top of the 32 self-attention layers over the sequence.
+
+
+def mllama_truth(seq):
+    return MLLAMA_PER_LAYER_TOKEN * (32 * seq + 8 * 4100)
+
+
+@pytest.fixture(params=[None, ["MllamaForConditionalGeneration"]], ids=["arch-null", "arch-set"])
+def mllama(request):
+    cfg = fixture(MLLAMA)
+    cfg["architectures"] = request.param
+    return cfg
+
+
+def test_genz_reads_mllama_whatever_its_architectures_say(mllama):
+    mc = huggingface_config_to_model_config(copy.deepcopy(mllama), "mllama-case")
+    kinds = [lc.attention_type for lc in mc.layer_configs]
+    assert kinds.count("MHA-cross") == 8 and kinds.count("MHA-global") == 32
+    assert (mc.num_kv_layers(), mc.num_cross_layers(), mc.cross_kv_tokens) == (32, 8, 4100)
+
+
+@pytest.mark.parametrize("seq", [1024, 4096, 32768])
+def test_genz_s_op_graph_charges_the_cross_layers_over_the_tower(mllama, seq):
+    mc = huggingface_config_to_model_config(copy.deepcopy(mllama), "mllama-case")
+    kv_mb, _ = genz_kv_bytes(mc, seq)
+    assert kv_mb * 2**20 == pytest.approx(mllama_truth(seq))
+    # ... and the per-token and per-request sizes say the same as the graph.
+    assert (mc.get_kv_size() * seq + mc.get_cross_kv_size(seq)) * BF16 == mllama_truth(seq)
+    calc = ModelMemoryCalculator().calculate_kv_cache(copy.deepcopy(mllama), 1, seq, "bf16")
+    assert calc * 1e9 == pytest.approx(mllama_truth(seq))
+
+
+@pytest.mark.parametrize("seq", [1024, 4096, 32768])
+def test_serving_charges_the_cross_cache_once_per_request(mllama, seq):
+    mc, mm = serving_bytes_per_token(mllama)
+    assert mm.bytes_per_token_kv == MLLAMA_PER_LAYER_TOKEN * 32
+    assert mm.cross_kv_bytes(seq) == MLLAMA_PER_LAYER_TOKEN * 8 * 4100
+    assert mm.kv_bytes_for_request(seq) == mllama_truth(seq)
+    blocks, tier = mm.allocate_kv_blocks("r1", seq)
+    held = blocks * mm.bytes_per_block
+    assert mllama_truth(seq) <= held < mllama_truth(seq) + 2 * mm.bytes_per_block
+    # A second allocation for the same request adds tokens, not another cross cache.
+    more, _ = mm.allocate_kv_blocks("r1", mm._block_size)
+    assert more == 1
+
+
+def test_the_scheduler_refuses_a_request_whose_cross_cache_can_never_fit(mllama):
+    """Admission's can-it-ever-fit check counts the cross cache, as allocation does."""
+    from llm_memory_calculator.genz.serving.batch_scheduler import BatchScheduler, SchedulerConfig
+    from llm_memory_calculator.genz.serving.request import Request
+
+    mc = huggingface_config_to_model_config(copy.deepcopy(mllama), "mllama-case")
+    probe = MemoryModel(model_config=mc, tier_configs=[
+        MemoryTierConfig(tier=MemoryTier.DEVICE_HBM, capacity_bytes=1)], precision_bytes=BF16)
+    tokens_only = probe.bytes_per_block * (1024 // probe._block_size)
+    # Room for the request's tokens, not for its tokens and its cross cache.
+    cap = tokens_only + probe.bytes_per_block
+    mm = MemoryModel(model_config=mc, tier_configs=[
+        MemoryTierConfig(tier=MemoryTier.DEVICE_HBM, capacity_bytes=cap)], precision_bytes=BF16)
+    sched = BatchScheduler("mllama-case", "A100_80GB_GPU", mm, SchedulerConfig())
+    req = Request(request_id=1, model="mllama-case", input_tokens=1024,
+                  max_output_tokens=8, arrival_time_ns=0)
+    sched.add_request(req)
+    sched.schedule(0)
+    assert req in sched._failed
+    with pytest.raises(MemoryError):
+        mm.allocate_kv_blocks("r", 1024)
+
+
+def test_the_disaggregation_transfer_carries_the_cross_cache(mllama):
+    from llm_memory_calculator.genz.serving.disaggregation import DisaggregationAnalyzer
+
+    mc = huggingface_config_to_model_config(copy.deepcopy(mllama), "mllama-case")
+    moved = DisaggregationAnalyzer(mc, "A100_80GB_GPU")._estimate_kv_bytes(4000, 96)
+    assert moved == mllama_truth(4096)
+
+
+def test_a_model_without_cross_layers_has_no_cross_term():
+    mc, mm = serving_bytes_per_token(LLAMA_8B)
+    assert mc.num_cross_layers() == 0 and mm.cross_kv_bytes(4096) == 0
+    assert mm.kv_bytes_for_request(4096) == mm.bytes_per_token_kv * 4096
+
+
+# ------------------------------------------------ a layer kind nobody knows: one rule
+# A kind the plan does not recognise, or a layer the list leaves unstated, is
+# charged full attention everywhere -- calculator, GenZ, serving and ModelFacts
+# -- and each says so. Charging it nothing under-sizes the cache if it attends.
+UNKNOWN = "planner/models/unknown-arch.json"  # 28 x "frob_mixer", 8 KV heads of 128
+
+
+def test_an_unknown_layer_kind_is_charged_dense_by_every_reader_and_noted():
+    from llm_memory_calculator.model.facts import ModelFacts
+
+    cfg = fixture(UNKNOWN)
+    truth = 2 * 8 * 128 * BF16 * 28 * 4096
+    calc = ModelMemoryCalculator()
+    assert calc.calculate_kv_cache(copy.deepcopy(cfg), 1, 4096, "bf16") * 1e9 == pytest.approx(truth)
+    notes = calc.resolve_kv_layer_plan(copy.deepcopy(cfg), 4096)["notes"]
+    assert any("does not know" in n and "full attention" in n for n in notes)
+    mc, mm = serving_bytes_per_token(cfg)
+    assert mc.get_kv_size() * BF16 * 4096 == truth == mm.bytes_per_token_kv * 4096
+    facts = ModelFacts.from_config(copy.deepcopy(cfg))
+    assert facts.kv_bytes_for_context(4096) == truth
+    assert "layer kinds: unknown, charged full attention" in facts.flags
+
+
+def test_layers_a_short_layer_types_list_leaves_unstated_are_charged_dense():
+    cfg = dict(LLAMA_8B, model_type="qwen3", layer_types=["full_attention"])
+    counts = kv_layer_counts(cfg)
+    assert counts["full"] == 32 and any("no `layer_types` entry" in n for n in counts["notes"])
+    kv = ModelMemoryCalculator().calculate_kv_cache(copy.deepcopy(cfg), 1, 4096, "bf16")
+    assert kv * 1e9 == pytest.approx(2 * 8 * 128 * BF16 * 32 * 4096)
+    mc, _ = serving_bytes_per_token(cfg)
+    assert mc.num_kv_layers() == 32
+
+
+def test_an_mlp_only_slot_still_pays_nothing():
+    cfg = dict(LLAMA_8B, layer_types=["full_attention", "mlp"] * 16)
+    assert kv_layer_counts(cfg)["full"] == 16
+    kv = ModelMemoryCalculator().calculate_kv_cache(copy.deepcopy(cfg), 1, 4096, "bf16")
+    assert kv * 1e9 == pytest.approx(2 * 8 * 128 * BF16 * 16 * 4096)

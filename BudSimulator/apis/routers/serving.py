@@ -41,6 +41,11 @@ class MemoryTierResponse(BaseModel):
     model: str
     hardware: str
     bytes_per_token_kv: int
+    # Fixed per request, on top of the per-token KV: the cross-attention cache of
+    # a model whose layers attend to a vision/audio tower (0 for most models).
+    # A config that does not state the tower's output length reports 0 here; the
+    # request's own length is then charged at admission.
+    cross_kv_bytes_per_request: int = 0
     bytes_per_block: int
     tiers: Dict[str, Any]
 
@@ -139,6 +144,7 @@ async def analyze_memory_tiers(req: MemoryTierRequest):
             model=req.model,
             hardware=req.hardware,
             bytes_per_token_kv=mm.bytes_per_token_kv,
+            cross_kv_bytes_per_request=mm.cross_kv_bytes(0),
             bytes_per_block=mm.bytes_per_block,
             tiers=mm.memory_snapshot(),
         )

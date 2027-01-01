@@ -107,8 +107,28 @@ def _classify_layer_type_string(s: str) -> Dict[str, Optional[str]]:
         return {"attn": ATTN_SLIDING, "recurrent": None}
     if "full" in s or "global" in s or "attention" in s or s == "attn":
         return {"attn": ATTN_FULL, "recurrent": None}
-    # MLP-only / unrecognized: no cache of either kind.
-    return {"attn": None, "recurrent": None}
+    if any(w in s for w in _NO_MIXER_WORDS):
+        # MLP-only / identity slot: no cache of either kind.
+        return {"attn": None, "recurrent": None}
+    # A kind this module does not know. Charging it nothing would under-size the
+    # KV cache if it does attend, so it is charged full attention -- the
+    # over-estimate -- and flagged, one rule for every reader.
+    return {"attn": ATTN_FULL, "recurrent": None, "unknown": True}
+
+
+#: Spellings of a layer slot that runs no sequence mixer at all.
+_NO_MIXER_WORDS = ("mlp", "ffn", "moe", "identity", "no_op", "noop", "none", "skip")
+
+
+def _unknown_kinds_note(unknown: List[int], missing: int, n: int) -> str:
+    parts = []
+    if unknown:
+        parts.append(f"{len(unknown)} of {n} `layer_types` entries name a kind this "
+                     "calculator does not know")
+    if missing:
+        parts.append(f"{missing} of {n} layers have no `layer_types` entry")
+    return ("; ".join(parts) + ": those layers are charged full attention KV, an "
+            "over- rather than an under-estimate.")
 
 
 def resolve_layer_plan(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -134,17 +154,30 @@ def resolve_layer_plan(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     # gpt-oss, Gemma-3 via the normalizer's synthesized list) -------------------
     layer_types = tc.get("layer_types")
     if isinstance(layer_types, list) and layer_types:
+        unknown = []
         for i, lt in enumerate(layer_types[:n]):
             k = _classify_layer_type_string(lt)
             plan["attn"][i] = k["attn"]
             plan["recurrent"][i] = k["recurrent"]
+            if k.get("unknown"):
+                unknown.append(i)
+        # A list shorter than the depth leaves layers unstated: same rule as an
+        # unknown kind -- charged full attention, and said.
+        missing = max(n - len(layer_types), 0)
+        for i in range(len(layer_types), n):
+            plan["attn"][i] = ATTN_FULL
         # Qwen3.5/3.6 spell GDN as "linear_attention"; pin the mechanism by the
         # config keys actually present rather than by the string alone.
         if "linear_num_value_heads" in tc:
             plan["recurrent"] = [
                 MECH_GDN if r else None for r in plan["recurrent"]
             ]
-        return _finish(plan, config, "layer_types", notes)
+        if unknown or missing:
+            notes = notes + [_unknown_kinds_note(unknown, missing, n)]
+        # Keep the plan even when every layer ends up full, so the note reaches
+        # the caller instead of being dropped with an "all full" plan.
+        return _finish(plan, config, "layer_types", notes,
+                       keep_uniform=bool(unknown or missing))
 
     # --- 1a. Interleaved cross-attention: an index list of the layers that
     # attend to a vision/audio tower's output instead of to the sequence
@@ -408,7 +441,7 @@ def kv_layer_counts(config: Dict[str, Any]) -> Dict[str, Any]:
     is a uniform stack: every layer is self-attention, windowed if the config
     declares a window.
 
-    Returns ``{"full", "sliding", "cross", "none", "depth", "source"}``:
+    Returns ``{"full", "sliding", "cross", "none", "depth", "source", "notes"}``:
     ``full`` and ``sliding`` layers cache the sequence (``sliding`` at most
     its window), ``cross`` layers cache the encoder's output, and ``none``
     layers (linear attention, SSM/Mamba, short convolutions, MLP-only slots)
@@ -431,12 +464,14 @@ def kv_layer_counts(config: Dict[str, Any]) -> Dict[str, Any]:
             "none": max(depth - full - sliding - cross, 0),
             "depth": depth,
             "source": "layer_plan:" + plan["dialect"],
+            "notes": list(plan.get("notes") or []),
         }
     layer_types = tc.get("layer_types")
     if isinstance(layer_types, list) and layer_types:
-        # resolve_layer_plan drops a list with nothing but full layers (or
-        # nothing it recognises); classify it here all the same, so an entry
-        # that is no attention layer still pays nothing.
+        # resolve_layer_plan drops a list of nothing but full-attention and
+        # MLP-only entries covering the depth; classify it here all the same,
+        # so an MLP-only slot still pays nothing. (Unknown or missing entries
+        # keep the plan, and are charged full attention there.)
         kinds = [_classify_layer_type_string(lt)["attn"] for lt in layer_types[: depth or None]]
         full = sum(1 for k in kinds if k == ATTN_FULL)
         return {
@@ -446,6 +481,7 @@ def kv_layer_counts(config: Dict[str, Any]) -> Dict[str, Any]:
             "none": max((depth or len(kinds)) - full, 0),
             "depth": depth or len(kinds),
             "source": "layer_types",
+            "notes": [],
         }
     windowed = bool(_first(tc, "sliding_window", "sliding_window_size", "attention_window_size"))
     if tc.get("use_sliding_window") is False:
@@ -457,6 +493,7 @@ def kv_layer_counts(config: Dict[str, Any]) -> Dict[str, Any]:
         "none": 0,
         "depth": depth,
         "source": "uniform",
+        "notes": [],
     }
 
 

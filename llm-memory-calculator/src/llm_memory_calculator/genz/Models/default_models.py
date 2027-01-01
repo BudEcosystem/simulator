@@ -18,7 +18,8 @@ class LayerConfig:
     When a field is None the model-level default from ModelConfig is used.
     """
     # Attention behaviour: "MHA-global", "MHA-local", "linear", "no_op", "Mamba",
-    # "Recurrent" (a fixed-state mixer such as linear attention: no KV cache)
+    # "Recurrent" (a fixed-state mixer such as linear attention: no KV cache),
+    # "MHA-cross" (attends to an encoder/tower output; KV over that output)
     attention_type: str = "MHA-global"
     # FFN behaviour: "Dense", "MoE", "linear", "no_op"
     ffn_type: str = "Dense"
@@ -40,6 +41,9 @@ class LayerConfig:
 #: sequence. "Mamba", "linear" (an attention replaced by a projection) and
 #: "no_op" hold none.
 KV_ATTENTION_TYPES = ("MHA-global", "MHA-local")
+#: A cross-attention layer: KV over the encoder's / tower's output, fixed per
+#: request (``ModelConfig.cross_kv_tokens`` of them), not per sequence token.
+CROSS_ATTENTION_TYPE = "MHA-cross"
 
 
 def kv_layers_of(model_config) -> int:
@@ -51,6 +55,17 @@ def kv_layers_of(model_config) -> int:
     if callable(count):
         return count()
     return getattr(model_config, "num_decoder_layers", 32)
+
+
+def cross_kv_bytes_of(model_config, tokens: int = 0, precision_bytes: int = 2,
+                      tensor_parallel: int = 1) -> int:
+    """One request's cross-attention KV in bytes: every cross layer's K and V
+    over the tower's stated output length, else over ``tokens`` (the request's
+    sequence -- the over-estimate). Zero for a model with no cross layers."""
+    size = getattr(model_config, "get_cross_kv_size", None)
+    if not callable(size):
+        return 0
+    return int(size(tokens) * precision_bytes // max(tensor_parallel, 1))
 
 
 class ModelConfig():
@@ -275,6 +290,9 @@ class ModelConfig():
         # (``layer_plan.kv_layer_counts``), set by the HF reader; None for a
         # config built here, which then answers from its own layer layout.
         self.kv_layers = None
+        # Tokens each cross-attention layer caches (the tower's output length),
+        # when the HF config states it; None charges the request's sequence.
+        self.cross_kv_tokens = None
 
         # Per-layer heterogeneous configs (e.g. DeciLM / Nemotron-51B)
         self.layer_configs = layer_configs
@@ -353,7 +371,34 @@ class ModelConfig():
         kv_kinds = sum(1 for lt in self.layer_type if lt[0] in KV_ATTENTION_TYPES)
         return round(n * kv_kinds / len(self.layer_type))
 
+    def num_cross_layers(self) -> int:
+        """Cross-attention layers: KV over the encoder's / tower's output."""
+        if self.kv_layers is not None:
+            return int(self.kv_layers.get("cross", 0))
+        if self.layer_configs is not None:
+            return sum(1 for lc in self.layer_configs if lc.attention_type == CROSS_ATTENTION_TYPE)
+        return 0
+
+    def get_cross_kv_size(self, tokens: int = 0) -> int:
+        """K + V elements of one request's cross-attention cache: fixed per
+        request, over ``cross_kv_tokens`` (else ``tokens``). Together with
+        ``get_kv_size() * sequence`` it is the KV the op graph charges."""
+        n = self.num_cross_layers()
+        if not n:
+            return 0
+        t = self.cross_kv_tokens or tokens or 0
+        if self.layer_configs is not None:
+            per = sum(
+                2 * self.get_layer_view(i).head_dim * self.get_layer_view(i).num_key_value_heads
+                for i, lc in enumerate(self.layer_configs)
+                if lc.attention_type == CROSS_ATTENTION_TYPE
+            )
+            return per * t
+        return n * 2 * self.head_dim * self.num_key_value_heads * t
+
     def get_kv_size(self):
+        """K + V elements per sequence token, over the layers whose cache grows
+        with the sequence. Cross-attention is per request: ``get_cross_kv_size``."""
         if self.is_mla:
             # MLA stores compressed KV: (kv_lora_rank + qk_rope_head_dim) per token per layer
             return self.num_kv_layers() * (self.kv_lora_rank + self.qk_rope_head_dim)

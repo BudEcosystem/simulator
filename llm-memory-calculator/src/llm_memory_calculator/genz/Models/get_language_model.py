@@ -17,7 +17,8 @@ from llm_memory_calculator.genz.Models.attention import (mha_flash_attention_pre
     mha_flash_attention_chunked, mha_flash_attention_prefill_local, mha_flash_attention_decode_local,
     mla_attention_prefill, mla_attention_decode,
     linear_attention_prefill, linear_attention_decode,
-    recurrent_mixer_prefill, recurrent_mixer_decode)
+    recurrent_mixer_prefill, recurrent_mixer_decode,
+    cross_attention_prefill, cross_attention_decode)
 from llm_memory_calculator.genz.Models.ffn import (ffn_prefill, ffn_decode, deepseek_ffn_prefill,
     linear_ffn_prefill, linear_ffn_decode)
 from llm_memory_calculator.genz.Models.mamba import mamba_prefill, mamba_decode
@@ -139,9 +140,15 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
     """
     # Which layers hold KV, read from the config as shipped (the layer plan
     # finds a nested text_config itself) before the decoder block is hoisted.
-    from llm_memory_calculator.layer_plan import kv_layer_counts, resolve_layer_plan
+    from llm_memory_calculator.layer_plan import (
+        cross_attention_tokens, kv_layer_counts, resolve_layer_plan)
     kv_layers = kv_layer_counts(hf_config) if isinstance(hf_config, dict) else None
     layer_plan = resolve_layer_plan(hf_config) if isinstance(hf_config, dict) else None
+    cross_tokens = (
+        cross_attention_tokens(hf_config)
+        if isinstance(hf_config, dict) and kv_layers and kv_layers.get("cross")
+        else None
+    )
 
     # Composite (multimodal / omni) configs keep the decoder's dimensions in a nested
     # block; hoist them so every lookup below sees the real geometry instead of the
@@ -149,7 +156,9 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
     hf_config = resolve_decoder_config(hf_config)
 
     # Extract architecture type
-    architectures = hf_config.get('architectures', [])
+    # `architectures` ships as an explicit null in some configs (a config class
+    # serialised with its defaults); treat it as absent, not as a list.
+    architectures = hf_config.get('architectures') or []
     model_type = hf_config.get('model_type', '').lower()
     is_mamba = any('mamba' in arch.lower() for arch in architectures) or 'mamba' in model_type
     is_jamba = 'jamba' in model_type or any('jamba' in arch.lower() for arch in architectures)
@@ -345,13 +354,15 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
         and len(layer_plan["attn"]) == num_layers
     ):
         from llm_memory_calculator.genz.Models.default_models import LayerConfig
-        from llm_memory_calculator.layer_plan import ATTN_SLIDING
+        from llm_memory_calculator.layer_plan import ATTN_CROSS, ATTN_SLIDING
         sliding_window = hf_config.get('sliding_window')
         ffn_type_val = "MoE" if num_experts > 1 else "Dense"
         layer_configs = []
         for attn, mixer, ffn in zip(layer_plan["attn"], layer_plan["recurrent"], layer_plan["ffn"]):
             if attn == ATTN_SLIDING and sliding_window:
                 attention_type = "MHA-local"
+            elif attn == ATTN_CROSS:
+                attention_type = "MHA-cross"
             elif attn is not None:
                 attention_type = "MHA-global"
             elif mixer:
@@ -416,6 +427,7 @@ def huggingface_config_to_model_config(hf_config: dict, model_name: str) -> Mode
     # and linear-replaced attention layers included).
     if kv_layers is not None and kv_layers["source"] != "uniform":
         model_config.kv_layers = kv_layers
+    model_config.cross_kv_tokens = cross_tokens
     return model_config
 
 _CONFIG_STR_CACHE: dict = {}
@@ -579,6 +591,8 @@ def create_full_prefill_model(
         cfg = cfg or model_config
         if attn_type == "Recurrent":
             return recurrent_mixer_prefill(cfg, parallelism_config, input_sequence_length)
+        if attn_type == "MHA-cross":
+            return cross_attention_prefill(cfg, parallelism_config, input_sequence_length)
         if cfg.is_mla:
             return mla_attention_prefill(cfg, parallelism_config, input_sequence_length)
         if attn_type == "MHA-global":
@@ -738,6 +752,8 @@ def create_full_decode_model(
         cfg = cfg or model_config
         if attn_type == "Recurrent":
             return recurrent_mixer_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
+        if attn_type == "MHA-cross":
+            return cross_attention_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
         if cfg.is_mla:
             return mla_attention_decode(cfg, parallelism_config, input_sequence_length, output_gen_tokens)
         if attn_type == "MHA-global":
